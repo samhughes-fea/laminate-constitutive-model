@@ -8,6 +8,12 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- CI typechecks the package with a pinned mypy (2.4.1, in the `lint` job), at level 2:
+  function bodies are checked even where unannotated. `StrengthProperties3D`'s optional
+  strengths (`Zt`, `Zc`, `S13`, `S23`) are now typed `float`, since `__post_init__` always
+  fills them; passing `None` still works. Levels and next steps:
+  `docs/conventions/TYPING.md`.
+
 - Follows the shared development standard 0.1.1: the bug form asks for the system
   libraries the package loads (GEOS) and where they came from. (#13)
 - `__version__` is 0.4.0, the next release. The `v0.3.0` tag was made while the

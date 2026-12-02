@@ -137,7 +137,7 @@ def strain_operators_at(basis: Optional[ThroughThicknessBasis], z: float, side: 
     E[:, 3:6] = z * np.eye(3)
     G = np.zeros((2, 2 + 2 * m))
     G[:, :2] = np.eye(2)
-    if m:
+    if basis is not None and m:
         H, dH = basis.evaluate(z, side)
         for j in range(m):
             E[:, 6 + 4 * j : 10 + 4 * j] = membrane_operator(H[j])
@@ -294,7 +294,7 @@ def ply_stress_strain(
     unknown = [p for p in positions if p not in _PLY_FACE]
     if unknown:
         raise ValueError(f"positions must be bottom, mid or top; got {unknown}")
-    rows = {key: [] for key in ("ply", "pos", "z", "eg", "em", "emat", "sg", "sm")}
+    rows: dict[str, list] = {key: [] for key in ("ply", "pos", "z", "eg", "em", "emat", "sg", "sm")}
     for i, (ply, (zb, zt)) in enumerate(zip(laminate.plies, laminate.ply_bounds())):
         for pos in positions:
             z = float(_PLY_FACE[pos](zb, zt))

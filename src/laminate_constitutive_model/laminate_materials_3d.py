@@ -12,7 +12,6 @@ Conventions used throughout the package
 from __future__ import annotations
 
 from dataclasses import dataclass, fields, replace
-from typing import Optional
 
 import numpy as np
 
@@ -138,10 +137,10 @@ class StrengthProperties3D:
     Yt: float
     Yc: float
     S12: float
-    Zt: Optional[float] = None
-    Zc: Optional[float] = None
-    S13: Optional[float] = None
-    S23: Optional[float] = None
+    Zt: float = None  # type: ignore[assignment]  # None is replaced in __post_init__
+    Zc: float = None  # type: ignore[assignment]  # None is replaced in __post_init__
+    S13: float = None  # type: ignore[assignment]  # None is replaced in __post_init__
+    S23: float = None  # type: ignore[assignment]  # None is replaced in __post_init__
 
     def __post_init__(self) -> None:
         defaults = {"Zt": self.Yt, "Zc": self.Yc, "S13": self.S12, "S23": self.S12}

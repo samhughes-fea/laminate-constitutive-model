@@ -56,6 +56,15 @@ select = ["E9", "F"]
 "tests/**" = ["F841"]
 "examples/**" = ["F841", "E402"]
 
+[tool.mypy]
+# docs/conventions/TYPING.md: the whole package is at level 2 (checked bodies)
+python_version = "3.11"
+files = ["src/laminate_constitutive_model"]
+ignore_missing_imports = true
+show_error_codes = true
+check_untyped_defs = true
+warn_unused_ignores = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src", "tests"]

@@ -158,7 +158,8 @@ class PaganoPlate:
                 plies.append(k)
                 zs.append(z)
         a = np.array(rows)
-        return PaganoProfile(np.array(zs), *(a[:, i] for i in range(9)), np.array(plies))
+        u, v, w, sx, sy, sz, txz, tyz, txy = (a[:, i] for i in range(9))
+        return PaganoProfile(np.array(zs), u, v, w, sx, sy, sz, txz, tyz, txy, np.array(plies))
 
     # ----------------------------------------------------------------- fields
     def centre_deflection(self) -> float:
