@@ -12,7 +12,7 @@ All notable changes to this project are listed here. The format follows
   function bodies are checked even where unannotated. `StrengthProperties3D`'s optional
   strengths (`Zt`, `Zc`, `S13`, `S23`) are now typed `float`, since `__post_init__` always
   fills them; passing `None` still works. Levels and next steps:
-  `docs/conventions/TYPING.md`.
+  `docs/conventions/TYPING.md`. (#15)
 
 - Follows the shared development standard 0.1.1: the bug form asks for the system
   libraries the package loads (GEOS) and where they came from. (#13)
