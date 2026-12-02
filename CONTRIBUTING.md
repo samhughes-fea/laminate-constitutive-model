@@ -13,6 +13,7 @@ CI runs the same checks (`tests.yml`):
 pip install -e ".[dev]"     
 pip install -r requirements/lint.txt
 ruff check .                    # lint (pinned ruff)
+mypy                            # typecheck (pinned mypy; docs/conventions/TYPING.md)
 pytest -q                       # the test suite
 python examples/run_all.py      # every example, with its figures
 python -m build                 # sdist and wheel

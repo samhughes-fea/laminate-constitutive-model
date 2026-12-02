@@ -94,7 +94,7 @@ class MaximumStressCriterion(FailureCriterion):
             FailureMode.IN_PLANE_SHEAR.value: abs(t12) / strength.S12,
             FailureMode.DELAMINATION.value: max(abs(t13) / strength.S13, abs(t23) / strength.S23),
         }
-        mode_name = max(ratios, key=ratios.get)
+        mode_name = max(ratios, key=lambda k: ratios[k])
         index = ratios[mode_name]
         mode = FailureMode(mode_name) if index > 0.0 else FailureMode.NONE
         ratio = float("inf") if index == 0.0 else 1.0 / index
@@ -263,7 +263,7 @@ class HashinCriterion(FailureCriterion):
     def evaluate(self, stress, strength):
         s = _as_stress(stress)
         modes = self._modes_2d(s, strength) if self.variant == "2d" else self._modes_3d(s, strength)
-        mode_name = max(modes, key=modes.get)
+        mode_name = max(modes, key=lambda k: modes[k])
         index = float(modes[mode_name])
         mode = FailureMode(mode_name) if index > 0.0 else FailureMode.NONE
         ratio = self._strength_ratio(s, strength, mode_name) if index > 0.0 else float("inf")
