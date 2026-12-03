@@ -14,14 +14,14 @@ All notable changes to this project are listed here. The format follows
   search so the gradient matches central differences to about 1e-8 instead of 2e-4).
   `GRADIENT_CRITERIA` now holds all four criteria; `ply_exposure_gradients` takes
   `puck=` and returns `hashin_mode_gap` and `puck_mode_gap`, the relative distance to
-  the nearest mode, sign or (Puck) action-plane switch, plus `puck_angle`. (#PR)
+  the nearest mode, sign or (Puck) action-plane switch, plus `puck_angle`. (#25)
 
 ### Changed
 
 - The Tsai-Wu strength tensors live in a private module shared by `TsaiWuCriterion`
   and the exposures, which removes the import cycle between
   `laminate_failure_criteria` and `laminate_ply_exposure` reported by CodeQL. No
-  change in behaviour. (#PR)
+  change in behaviour. (#25)
 
 ## [0.4.0] - 2026-12-03
 
