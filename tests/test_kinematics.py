@@ -42,6 +42,18 @@ def test_cross_ply_coupling_b11(cfrp):
     assert B[0, 0] == pytest.approx((Q[1, 1] - Q[0, 0]) * (1e-3) ** 2 / 2, rel=1e-12)
 
 
+def test_offset_moves_b_and_d_by_the_parallel_axis_rule(unsymmetric):
+    # R3: B_e = B_0 + e A_0, D_e = D_0 + 2 e B_0 + e^2 A_0 for a mid-plane offset e
+    e = 0.7e-3
+    abd0 = integrate_abd(unsymmetric)
+    abde = integrate_abd(unsymmetric.with_offset(e))
+    A, B, D = abd0[:3, :3], abd0[:3, 3:], abd0[3:, 3:]
+    scale = abs(abd0).max()
+    assert np.allclose(abde[:3, :3], A, rtol=1e-12, atol=1e-12 * scale)
+    assert np.allclose(abde[:3, 3:], B + e * A, rtol=1e-12, atol=1e-12 * scale)
+    assert np.allclose(abde[3:, 3:], D + 2 * e * B + e * e * A, rtol=1e-12, atol=1e-12 * scale)
+
+
 def test_fsdt_shear_correction(unsymmetric):
     As = FSDTModel().transverse_shear_matrix(unsymmetric)
     raw = sum(p.Q_bar_s * p.thickness for p in unsymmetric.plies)

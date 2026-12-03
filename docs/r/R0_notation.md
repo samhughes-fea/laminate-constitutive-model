@@ -1,0 +1,72 @@
+# R0 · Notation and bibliography
+
+This document fixes the symbols, units and typographic rules used by every R
+document, and holds the bibliography for all four manuals. A symbol defined here
+keeps its meaning everywhere; a document that needs a new symbol adds it to the
+table in the same change.
+
+## Conventions
+
+1. **Units.** Any consistent set; the default material library is SI, so moduli and
+   stresses are in Pa, lengths in m, force resultants in N/m and moment resultants
+   in N·m/m. Ply angles are given in degrees to every public function and converted
+   to radians on entry; angles in equations are radians.
+2. **Vectors and matrices.** Bold lower case for column vectors
+   ($\boldsymbol\sigma$, $\boldsymbol\varepsilon$), bold upper case for matrices
+   ($\mathbf{Q}$, $\mathbf{T}$). A bar marks a quantity in laminate (global) axes,
+   $\bar{\mathbf{Q}}$; no bar means material axes.
+3. **Voigt order.** Three-dimensional stress and strain vectors are ordered
+   $[11, 22, 33, 23, 13, 12]$; plane vectors $[11, 22, 12]$ in material axes and
+   $[x, y, xy]$ in laminate axes; transverse shear vectors $[23, 13]$ and
+   $[yz, xz]$. Strain vectors carry engineering shear strains,
+   $\gamma_{ij} = 2\varepsilon_{ij}$ for $i \neq j$. [U4](../u/U4_conventions.md)
+   lists the same conventions for users.
+4. **Equation numbers.** Equations are numbered within their document and carry the
+   document key: (R2.4) is the fourth numbered equation of R2. Other documents cite
+   it by that number.
+5. **Figures.** Figures are numbered the same way (Figure R1.1). Each caption states
+   what is shown and names the script that draws it.
+6. **Citations.** Author and year, for example {cite:t}`jones1999`. Full entries are
+   listed at the end of this document.
+
+## Symbols
+
+| Symbol | Meaning | Unit | Defined in |
+|---|---|---|---|
+| $1, 2, 3$ | Material axes: fibre, in-plane transverse, thickness | – | [R1](R1_materials.md) |
+| $x, y, z$ | Laminate axes; $z$ is normal to the laminate, $z = x_3$ | m | R1 |
+| $E_1, E_2, E_3$ | Young's moduli in material axes | Pa | R1 |
+| $G_{23}, G_{13}, G_{12}$ | Shear moduli in material axes | Pa | R1 |
+| $\nu_{ij}$ | Poisson's ratio: contraction along $j$ under stress along $i$ | – | (R1.2) |
+| $\boldsymbol\sigma, \boldsymbol\varepsilon$ | Stress and engineering-strain vectors (3D, 6 components) | Pa, – | R1 |
+| $\mathbf{S}, \mathbf{C}$ | 3D compliance and stiffness, $\mathbf{C} = \mathbf{S}^{-1}$ | 1/Pa, Pa | (R1.2), (R1.5) |
+| $\theta$ | Ply angle, counter-clockwise about $z$ from $x$ to the fibre | rad | R1 |
+| $c, s$ | $\cos\theta$, $\sin\theta$ | – | R1 |
+| $\mathbf{a}$ | Direction-cosine matrix of the material axes | – | (R1.8) |
+| $\mathbf{T}_\sigma, \mathbf{T}_\varepsilon$ | 3D stress and strain rotations, laminate to material axes | – | (R1.10), (R1.12) |
+| $\mathbf{R}$ | Reuter matrix, tensor to engineering strain | – | (R1.11) |
+| $\bar{\mathbf{C}}$ | 3D stiffness in laminate axes | Pa | (R1.14) |
+| $\mathbf{Q}$ | Reduced (plane-stress) stiffness in material axes, $[11, 22, 12]$ | Pa | (R1.17) |
+| $\mathbf{Q}_s$ | Transverse shear stiffness, $\mathrm{diag}(G_{23}, G_{13})$ | Pa | (R1.18) |
+| $\mathbf{T}, \mathbf{T}_s$ | Plane stress rotation and transverse shear rotation | – | (R2.1), (R2.3) |
+| $\bar{\mathbf{Q}}, \bar{\mathbf{Q}}_s$ | $\mathbf{Q}$ and $\mathbf{Q}_s$ in laminate axes | Pa | (R2.5), (R2.7) |
+| $U_1, \ldots, U_5$ | Stiffness invariants of $\mathbf{Q}$ | Pa | (R2.10) |
+| $N$ | Number of plies; ply $k = 1, \ldots, N$ from the bottom | – | [R3](R3_clpt_abd.md) |
+| $h_k, h$ | Ply thickness; laminate thickness $\sum_k h_k$ | m | R3 |
+| $z_{k-1}, z_k$ | Bottom and top faces of ply $k$, measured from the reference surface | m | (R3.1) |
+| $e$ | Offset: height of the mid-plane above the reference surface | m | (R3.1) |
+| $u_0, v_0, w_0$ | Displacements of the reference surface | m | (R3.2) |
+| $\boldsymbol\varepsilon^0, \boldsymbol\kappa$ | Reference-surface strains and curvatures, $[x, y, xy]$ | –, 1/m | (R3.4) |
+| $\mathbf{N}, \mathbf{M}$ | Force and moment resultants per unit width | N/m, N·m/m | (R3.6) |
+| $\mathbf{A}, \mathbf{B}, \mathbf{D}$ | Extensional, coupling and bending stiffness | N/m, N, N·m | (R3.8) |
+| $\zeta$ | Height above the mid-plane, $z - e$ | m | (R3.12) |
+| $\boldsymbol\gamma^0$ | Section transverse shear strains $[\gamma_{yz}, \gamma_{xz}]$ | – | (R3.11) |
+| $\mathbf{q}$ | Transverse shear resultants $[Q_{yz}, Q_{xz}]$ | N/m | (R3.12) |
+| $\mathbf{A}_s$ | Transverse shear stiffness of a section | N/m | (R3.11) |
+| $p$ | Penalty factor on the CLPT shear stiffness | – | (R3.11) |
+
+## Bibliography
+
+```{bibliography}
+:all:
+```

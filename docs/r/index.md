@@ -9,10 +9,10 @@ other manuals cite these documents by key, [R2], and their equations by number,
 
 | Key | Title | Implemented in | Status |
 |---|---|---|---|
-| R0 | Notation and bibliography | all modules | Planned |
-| R1 | Orthotropic materials in 3D: stiffness, compliance and rotations | `laminate_materials_3d` | Planned |
-| R2 | Ply stiffness: Q, Q̄, the Reuter matrix and the stiffness invariants | `laminate_mechanics` | Planned |
-| R3 | Classical laminate theory and the ABD matrix, with offsets | `integrate_abd`, `CLPTModel` | Planned |
+| [R0](R0_notation.md) | Notation and bibliography | all modules | Written |
+| [R1](R1_materials.md) | Orthotropic materials in 3D: stiffness, compliance and rotations | `laminate_materials_3d` | Written |
+| [R2](R2_ply_stiffness.md) | Ply stiffness: Q, Q̄, the Reuter matrix and the stiffness invariants | `laminate_mechanics` | Written |
+| [R3](R3_clpt_abd.md) | Classical laminate theory and the ABD matrix, with offsets | `integrate_abd`, `CLPTModel` | Written |
 | R4 | Generalised section matrices and first-order shear deformation | `FSDTModel` | Planned |
 | R5 | Refined zig-zag theory | `RefinedZigZagModel` | Planned |
 | R6 | Layerwise theory and condensation | `LayerwiseModel` | Planned |
@@ -23,6 +23,16 @@ other manuals cite these documents by key, [R2], and their equations by number,
 
 Until a document is written, the [README's theory notes](../../README.md#theory-notes)
 and the docstrings in the [API reference](../api/index.md) are the reference.
+
+```{toctree}
+:maxdepth: 1
+:caption: R documents
+
+R0_notation
+R1_materials
+R2_ply_stiffness
+R3_clpt_abd
+```
 
 ## Document template
 

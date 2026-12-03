@@ -20,6 +20,11 @@ All notable changes to this project are listed here. The format follows
   name, and examples that run as doctests. The docs build checks every
   cross-reference (nitpicky), `docs.yml` runs the doctests, and docstring coverage
   must stay at 100 %. (#19)
+- R manual, first part: R0 notation and bibliography, R1 orthotropic materials in
+  3D (compliance, admissibility, rotations, plane stress), R2 ply stiffness (Q̄ with
+  the Reuter matrix and the stiffness invariants) and R3 classical laminate theory
+  (the ABD matrix, offsets, the CLPT shear penalty and parabolic shear stress), with
+  `docs/references.bib`. A new test checks the offset parallel-axis rule of R3. (#22)
 
 ### Changed
 
