@@ -239,17 +239,18 @@ class TsaiWuCriterion(FailureCriterion):
     The linear and diagonal terms follow from the uniaxial strengths; the normal
     interaction terms F12, F13 and F23 are set by ``interaction`` [R9]:
 
-    * ``"hoffman"`` (default): F12 = -1 / (2 Xt Xc) in plane stress; in 3D the
-      Hoffman values F12 = -C3, F13 = -C2, F23 = -C1, from C2 + C3 = 1 / (Xt Xc),
+    * ``"tsai-wu"`` (default): F_ij = -1/2 sqrt(F_ii F_jj), the textbook form
+      (F12* = -1/2), for every pair of normal stresses.
+    * ``"hoffman"``: F12 = -1 / (2 Xt Xc) in plane stress; in 3D the Hoffman
+      values F12 = -C3, F13 = -C2, F23 = -C1, from C2 + C3 = 1 / (Xt Xc),
       C1 + C3 = 1 / (Yt Yc) and C1 + C2 = 1 / (Zt Zc).
-    * ``"tsai-wu"``: F_ij = -1/2 sqrt(F_ii F_jj), the textbook form.
     * a number f*: F_ij = f* sqrt(F_ii F_jj) for every pair.
 
     Parameters
     ----------
-    interaction : {"hoffman", "tsai-wu"} or float, optional
+    interaction : {"tsai-wu", "hoffman"} or float, optional
         The interaction terms. A number must lie in (-1, 1). Default
-        ``"hoffman"``.
+        ``"tsai-wu"``.
 
     Raises
     ------
@@ -259,7 +260,7 @@ class TsaiWuCriterion(FailureCriterion):
 
     name = "TsaiWu"
 
-    def __init__(self, interaction: Union[str, float] = "hoffman"):
+    def __init__(self, interaction: Union[str, float] = "tsai-wu"):
         if isinstance(interaction, str) and interaction not in ("hoffman", "tsai-wu"):
             raise ValueError("interaction must be 'hoffman', 'tsai-wu' or a float")
         if not isinstance(interaction, str) and not -1.0 < float(interaction) < 1.0:
