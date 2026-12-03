@@ -24,7 +24,7 @@ All notable changes to this project are listed here. The format follows
   3D (compliance, admissibility, rotations, plane stress), R2 ply stiffness (Q̄ with
   the Reuter matrix and the stiffness invariants) and R3 classical laminate theory
   (the ABD matrix, offsets, the CLPT shear penalty and parabolic shear stress), with
-  `docs/references.bib`. A new test checks the offset parallel-axis rule of R3. (#PR)
+  `docs/references.bib`. A new test checks the offset parallel-axis rule of R3. (#22)
 
 ### Changed
 
