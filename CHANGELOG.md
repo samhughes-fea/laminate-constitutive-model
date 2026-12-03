@@ -50,6 +50,15 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- **Exposure stress gradients** `d f / d stress` for Tsai-Wu and maximum stress:
+  `tsai_wu_exposure_gradient` (closed form, by implicit differentiation of
+  `a R² + b R = 1`), `max_stress_exposure_gradient` (the governing ratio's slope) and
+  `ply_exposure_gradients`, which also gives `max_stress_mode_gap`, the relative gap to
+  the runner-up component, to flag a switch. Vectorised over `(..., 6)` like the
+  exposures and checked against central differences and Euler's identity
+  `gradient · σ = exposure`. `EXPOSURE_CRITERIA` and `GRADIENT_CRITERIA` are now
+  exported from the package. (#PR)
+
 - **`ply_stress_strain(laminate, eps0, kappa)`** returns in-plane ply stress and strain
   from mid-plane strain and curvature (`eps(z) = eps0 + z kappa`), including material-axis
   components and an optional hygrothermal state. Consumers no longer assemble

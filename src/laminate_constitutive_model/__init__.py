@@ -10,7 +10,9 @@ Kinematics      section stiffness of the through-thickness theories: integrate_a
                 ply_stress_strain (ply stress and strain from mid-plane strain and curvature),
                 CLPTModel, FSDTModel, RefinedZigZagModel, LayerwiseModel
 Failure         MaximumStressCriterion, TsaiHillCriterion, TsaiWuCriterion, HashinCriterion,
-                DelaminationOnsetCriterion; register_criterion, create_criterion
+                DelaminationOnsetCriterion; register_criterion, create_criterion;
+                array exposures (ply_exposures) and their stress gradients
+                (ply_exposure_gradients)
 Verification    PaganoPlate (exact 3D elasticity of a simply supported cross-ply plate)
 
 This package depends on numpy alone. Finite elements, solvers, meshing and blade
@@ -33,12 +35,17 @@ from .laminate_failure_criteria import (
     register_criterion,
 )
 from .laminate_ply_exposure import (
+    EXPOSURE_CRITERIA,
+    GRADIENT_CRITERIA,
     PuckParameters,
     hashin_exposure,
     max_stress_exposure,
+    max_stress_exposure_gradient,
+    ply_exposure_gradients,
     ply_exposures,
     puck_exposure,
     tsai_wu_exposure,
+    tsai_wu_exposure_gradient,
 )
 from .laminate_elasticity_3d import PaganoPlate, PaganoProfile
 from .laminate_temperature import TemperatureDependentMaterial, apply_operating_temperature, laminate_at_temperature

@@ -50,4 +50,14 @@ The criteria, their registry and the array exposures [R9].
 .. autofunction:: puck_exposure
 
 .. autofunction:: ply_exposures
+
+.. autodata:: EXPOSURE_CRITERIA
+
+.. autodata:: GRADIENT_CRITERIA
+
+.. autofunction:: max_stress_exposure_gradient
+
+.. autofunction:: tsai_wu_exposure_gradient
+
+.. autofunction:: ply_exposure_gradients
 ```
