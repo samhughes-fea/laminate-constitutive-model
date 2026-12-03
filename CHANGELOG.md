@@ -19,7 +19,7 @@ All notable changes to this project are listed here. The format follows
 - NumPy docstrings, with parameters, returns, errors and units, for every public
   name, and examples that run as doctests. The docs build checks every
   cross-reference (nitpicky), `docs.yml` runs the doctests, and docstring coverage
-  must stay at 100 %.
+  must stay at 100 %. (#19)
 
 ### Changed
 
