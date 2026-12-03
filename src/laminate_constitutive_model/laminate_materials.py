@@ -12,7 +12,28 @@ from .laminate_materials_3d import ElasticProperties3D, StrengthProperties3D
 
 @dataclass(frozen=True)
 class MaterialCard:
-    """Complete lamina definition: elastic, strength and environmental properties."""
+    """A complete ply material: elastic constants, strengths and expansion coefficients.
+
+    Parameters
+    ----------
+    name : str
+        Unique, non-empty name, the key in a :class:`MaterialLibrary`.
+    elastic : ElasticProperties3D
+        Elastic constants in material axes.
+    strength : StrengthProperties3D
+        Strengths in material axes.
+    hygrothermal : HygrothermalProperties, optional
+        Thermal and moisture expansion coefficients. ``None`` means no expansion.
+    density : float, optional
+        Mass density [kg/m^3]. Default 0.
+    description : str, optional
+        Free text, for example the data source.
+
+    Raises
+    ------
+    ValueError
+        If the name is empty or the density is negative.
+    """
 
     name: str
     elastic: ElasticProperties3D
@@ -28,39 +49,107 @@ class MaterialCard:
             raise ValueError("density must be non-negative")
 
     def with_elastic(self, elastic: ElasticProperties3D, suffix: str = "") -> "MaterialCard":
-        """Return a copy with replaced elastic constants (used by damage models)."""
+        """Copy with different elastic constants.
+
+        Parameters
+        ----------
+        elastic : ElasticProperties3D
+            The new constants.
+        suffix : str, optional
+            Appended to the name of the copy; by default the name is kept.
+
+        Returns
+        -------
+        MaterialCard
+            The copy; strengths and expansion coefficients are unchanged.
+        """
         name = f"{self.name}{suffix}" if suffix else self.name
         return replace(self, name=name, elastic=elastic)
 
 
 class MaterialNotFoundError(KeyError):
-    """Raised when a material name is not present in a repository."""
+    """Raised when no card in a repository has the requested name (a ``KeyError``)."""
 
 
 class DuplicateMaterialError(ValueError):
-    """Raised when registering a name that already exists without overwrite."""
+    """Raised when a name is registered twice without ``overwrite=True`` (a ``ValueError``)."""
 
 
 class MaterialRepository(ABC):
-    """Abstract persistence boundary for material cards (Repository Pattern)."""
+    """Interface of a store of material cards keyed by name; :class:`MaterialLibrary` is the in-memory one."""
 
     @abstractmethod
     def register(self, card: MaterialCard, overwrite: bool = False) -> None:
-        """Store a card under ``card.name``."""
+        """Store a card under ``card.name``.
+
+        Parameters
+        ----------
+        card : MaterialCard
+            The card to store.
+        overwrite : bool, optional
+            Replace a card of the same name. Default False.
+
+        Raises
+        ------
+        DuplicateMaterialError
+            If the name is taken and ``overwrite`` is False.
+        """
 
     @abstractmethod
     def get(self, name: str) -> MaterialCard:
-        """Retrieve a card by name or raise MaterialNotFoundError."""
+        """The card with this name.
+
+        Parameters
+        ----------
+        name : str
+            Card name.
+
+        Returns
+        -------
+        MaterialCard
+
+        Raises
+        ------
+        MaterialNotFoundError
+            If no card has this name.
+        """
 
     @abstractmethod
     def remove(self, name: str) -> None:
-        """Delete a card by name or raise MaterialNotFoundError."""
+        """Delete the card with this name.
+
+        Parameters
+        ----------
+        name : str
+            Card name.
+
+        Raises
+        ------
+        MaterialNotFoundError
+            If no card has this name.
+        """
 
     @abstractmethod
     def names(self) -> List[str]:
-        """Return all registered names in registration order."""
+        """Every registered name, in registration order.
+
+        Returns
+        -------
+        list of str
+        """
 
     def contains(self, name: str) -> bool:
+        """Whether a card with this name is registered; ``name in repository`` does the same.
+
+        Parameters
+        ----------
+        name : str
+            Card name.
+
+        Returns
+        -------
+        bool
+        """
         return name in self.names()
 
     def __contains__(self, name: object) -> bool:
@@ -68,7 +157,25 @@ class MaterialRepository(ABC):
 
 
 class MaterialLibrary(MaterialRepository):
-    """In-memory material repository."""
+    """An in-memory material repository.
+
+    Parameters
+    ----------
+    cards : list of MaterialCard, optional
+        Cards to register at once, in order.
+
+    Raises
+    ------
+    DuplicateMaterialError
+        If two of ``cards`` share a name.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import MaterialLibrary, create_default_library
+    >>> library = MaterialLibrary(list(create_default_library())[:2])
+    >>> library.names()
+    ['T300/5208', 'AS4/3501-6']
+    """
 
     def __init__(self, cards: Optional[List[MaterialCard]] = None) -> None:
         self._cards: Dict[str, MaterialCard] = {}
@@ -76,6 +183,22 @@ class MaterialLibrary(MaterialRepository):
             self.register(card)
 
     def register(self, card: MaterialCard, overwrite: bool = False) -> None:
+        """Store a card under ``card.name``.
+
+        Parameters
+        ----------
+        card : MaterialCard
+            The card to store.
+        overwrite : bool, optional
+            Replace a card of the same name. Default False.
+
+        Raises
+        ------
+        TypeError
+            If ``card`` is not a :class:`MaterialCard`.
+        DuplicateMaterialError
+            If the name is taken and ``overwrite`` is False.
+        """
         if not isinstance(card, MaterialCard):
             raise TypeError("MaterialLibrary only stores MaterialCard instances")
         if card.name in self._cards and not overwrite:
@@ -83,6 +206,22 @@ class MaterialLibrary(MaterialRepository):
         self._cards[card.name] = card
 
     def get(self, name: str) -> MaterialCard:
+        """The card with this name.
+
+        Parameters
+        ----------
+        name : str
+            Card name.
+
+        Returns
+        -------
+        MaterialCard
+
+        Raises
+        ------
+        MaterialNotFoundError
+            If no card has this name; the message lists the names that exist.
+        """
         try:
             return self._cards[name]
         except KeyError as exc:
@@ -91,14 +230,43 @@ class MaterialLibrary(MaterialRepository):
             ) from exc
 
     def remove(self, name: str) -> None:
+        """Delete the card with this name.
+
+        Parameters
+        ----------
+        name : str
+            Card name.
+
+        Raises
+        ------
+        MaterialNotFoundError
+            If no card has this name.
+        """
         if name not in self._cards:
             raise MaterialNotFoundError(f"Material '{name}' not found")
         del self._cards[name]
 
     def names(self) -> List[str]:
+        """Every registered name, in registration order.
+
+        Returns
+        -------
+        list of str
+        """
         return list(self._cards)
 
     def contains(self, name: str) -> bool:
+        """Whether a card with this name is registered.
+
+        Parameters
+        ----------
+        name : str
+            Card name.
+
+        Returns
+        -------
+        bool
+        """
         return name in self._cards
 
     def __len__(self) -> int:
@@ -132,10 +300,25 @@ def _transversely_isotropic_card(
 
 
 def create_default_library() -> MaterialLibrary:
-    """Library of representative unidirectional laminae in SI units (Pa, 1/K, kg/m^3).
+    """A library of five representative ply materials in SI units.
 
-    The values are typical handbook figures (Tsai, Daniel & Ishai, Herakovich)
-    intended for examples and verification; use certified allowables for design.
+    T300/5208, AS4/3501-6 and IM7/8552 carbon/epoxy, E-glass/epoxy and the
+    isotropic aluminium alloy Al-6061-T6 (yield used as strength), with typical
+    handbook values (Tsai and Hahn; Daniel and Ishai; Herakovich). They are for
+    examples and verification; use certified allowables for design. U4 lists the
+    values.
+
+    Returns
+    -------
+    MaterialLibrary
+        A new library; changing it does not affect later calls.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import create_default_library
+    >>> card = create_default_library().get("T300/5208")
+    >>> card.elastic.E1
+    181000000000.0
     """
     MPa, GPa = 1.0e6, 1.0e9
     library = MaterialLibrary()

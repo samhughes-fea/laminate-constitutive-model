@@ -58,6 +58,23 @@ class StageSlot:
         self._measures: dict[str, int | float | str] = {}
 
     def set(self, name: str, value: int | float | str) -> None:
+        """Record one measure for the stage, replacing an earlier value of the same name.
+
+        Parameters
+        ----------
+        name : str
+            A short token with no whitespace.
+        value : int, float or str
+            A finite number, or a solver name (text only for the solver measure).
+
+        Raises
+        ------
+        ValueError
+            If the name or a solver name is not a short token, or a float is not finite.
+        TypeError
+            If the value is a bool or not a number, or is text for a measure other than
+            the solver.
+        """
         if not isinstance(name, str) or not name or any(ch.isspace() for ch in name):
             raise ValueError("a measure name is a short token")
         if isinstance(value, bool) or not isinstance(value, (int, float, str)):
@@ -77,6 +94,13 @@ class StageSlot:
         self._measures[name] = int(value)
 
     def snapshot(self) -> Mapping[str, int | float | str]:
+        """Read-only copy of the measures recorded so far.
+
+        Returns
+        -------
+        Mapping of str to int, float or str
+            The measures by name.
+        """
         return MappingProxyType(dict(self._measures))
 
 
@@ -208,6 +232,7 @@ class StageCollector(logging.Handler):
         self.reports: list[StageReport] = []
 
     def emit(self, record: logging.LogRecord) -> None:
+        """Keep the stage report carried by a log record; other records are ignored."""
         name = getattr(record, "stage_name", None)
         seconds = getattr(record, "stage_seconds", None)
         if not isinstance(name, str):
@@ -257,6 +282,7 @@ class StagePrinter(logging.Handler):
         super().__init__(level=STAGE)
 
     def emit(self, record: logging.LogRecord) -> None:
+        """Write one line for the stage report carried by a log record; other records are ignored."""
         name = getattr(record, "stage_name", None)
         seconds = getattr(record, "stage_seconds", None)
         if not isinstance(name, str):

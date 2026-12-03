@@ -51,11 +51,27 @@ def _expm(M: np.ndarray) -> np.ndarray:
 
 @dataclass(frozen=True)
 class PaganoProfile:
-    """Stress and displacement amplitudes through the thickness (bottom to top).
+    """Stress and displacement amplitudes through the thickness, from bottom to top.
 
-    Multiply by the in-plane mode shapes to get field values:
-    sigma_x, sigma_y, sigma_z, w ~ sin sin; tau_xz, u ~ cos sin; tau_yz, v ~ sin cos;
-    tau_xy ~ cos cos.
+    Multiply by the in-plane mode shapes to get field values: ``sigma_x``, ``sigma_y``,
+    ``sigma_z`` and ``w`` go with ``sin(p x) sin(q y)``; ``tau_xz`` and ``u`` with
+    ``cos(p x) sin(q y)``; ``tau_yz`` and ``v`` with ``sin(p x) cos(q y)``; ``tau_xy`` with
+    ``cos(p x) cos(q y)``. ``PaganoPlate.profile`` builds it. Every field is a 1D array
+    with one entry per sample point.
+
+    Attributes
+    ----------
+    z : numpy.ndarray
+        Through-thickness coordinate of each point in m, in the laminate's z (ply
+        interfaces appear twice, once for each ply).
+    u, v, w : numpy.ndarray
+        Displacement amplitudes in m.
+    sigma_x, sigma_y, sigma_z : numpy.ndarray
+        Normal stress amplitudes in Pa, in plate axes.
+    tau_xz, tau_yz, tau_xy : numpy.ndarray
+        Shear stress amplitudes in Pa, in plate axes.
+    ply_index : numpy.ndarray of int
+        The ply each point lies in, 0 at the bottom.
     """
 
     z: np.ndarray
@@ -72,7 +88,38 @@ class PaganoProfile:
 
 
 class PaganoPlate:
-    """Exact 3D solution of a simply supported cross-ply laminate under sinusoidal load."""
+    """Exact 3D solution of a simply supported cross-ply laminate under sinusoidal load.
+
+    The plate is solved when it is constructed; the methods then evaluate the solution.
+
+    Parameters
+    ----------
+    laminate : Laminate
+        The stack; every ply must be at 0 or 90 degrees.
+    a, b : float
+        Plate lengths along x and y in m.
+    q0 : float, default 1.0
+        Amplitude of the transverse load on the top face in Pa.
+    m, n : int, default 1
+        Half-wave numbers of the load along x and y.
+    sublayers : int, default 8
+        Sub-layers per ply for the transfer matrices; more improves conditioning for
+        thick plies.
+
+    Raises
+    ------
+    ValueError
+        If a ply is not at 0 or 90 degrees.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import Laminate, PaganoPlate, create_default_library
+    >>> card = create_default_library().get("T300/5208")
+    >>> lam = Laminate.from_angles(card, [0, 90, 0], ply_thickness=1e-3)
+    >>> plate = PaganoPlate(lam, a=0.03, b=0.03)  # a / h = 10
+    >>> round(plate.nondimensional()["w"], 4)
+    0.7443
+    """
 
     def __init__(
         self,
@@ -135,6 +182,22 @@ class PaganoPlate:
         return np.concatenate([U0, np.zeros(3)])
 
     def state_at(self, z: float) -> Tuple[np.ndarray, int]:
+        """State vector at a height in the laminate.
+
+        Parameters
+        ----------
+        z : float
+            Through-thickness coordinate in m, in the laminate's z.
+
+        Returns
+        -------
+        state : numpy.ndarray, shape (6,)
+            ``[U, V, W, Tx, Ty, Z]``: the amplitudes of ``u``, ``v`` and ``w`` in m and of
+            ``tau_xz``, ``tau_yz`` and ``sigma_z`` in Pa.
+        ply : int
+            Index of the ply containing ``z``; a height on an interface belongs to the
+            lower ply.
+        """
         X = self._bottom.copy()
         for z0, z1, k in self._segments():
             if z <= z1 + 1e-15:
@@ -143,6 +206,18 @@ class PaganoPlate:
         return X, self.laminate.n_plies - 1
 
     def profile(self, points_per_ply: int = 21) -> PaganoProfile:
+        """Stresses and displacements sampled through the thickness.
+
+        Parameters
+        ----------
+        points_per_ply : int, default 21
+            Evenly spaced points in each ply, faces included.
+
+        Returns
+        -------
+        PaganoProfile
+            Amplitudes at ``n_plies * points_per_ply`` points, from bottom to top.
+        """
         rows, plies, zs = [], [], []
         p, q = self.p, self.q
         for k, (z_b, z_t) in enumerate(self.laminate.ply_bounds()):
@@ -163,16 +238,29 @@ class PaganoPlate:
 
     # ----------------------------------------------------------------- fields
     def centre_deflection(self) -> float:
-        """w at (a/2, b/2) on the mid-plane."""
+        """Deflection ``w`` at the plate centre ``(a/2, b/2)`` on the mid-plane, in m.
+
+        Returns
+        -------
+        float
+            The amplitude ``W`` at the mid-plane (exact at the centre when ``m`` and ``n``
+            are 1).
+        """
         return float(self.state_at(self.laminate.mid_plane)[0][2])
 
     def nondimensional(self) -> Dict[str, float]:
-        """Pagano's normalised values for m = n = 1 with S = a / h.
+        """Pagano's normalised values for ``m = n = 1``, with ``S = a / h``.
 
-        w = 100 E2 h^3 w(a/2, b/2, 0) / (q0 a^4) uses E2 of the first ply;
-        sigma_x, sigma_y at (a/2, b/2) on the top face (sigma_y at the top of the second
-        ply from the top for three-ply laminates follows the convention of reporting
-        the faces); tau_xz at (0, b/2, 0) and tau_yz at (a/2, 0, 0).
+        ``w = 100 E2 h^3 w(a/2, b/2, 0) / (q0 a^4)`` uses ``E2`` of the first ply. The stresses
+        are divided by ``q0 S^2`` (normal) or ``q0 S`` (shear): ``sigma_x`` and ``sigma_y`` at
+        ``(a/2, b/2)`` on the top and bottom faces, ``tau_xz`` at ``(0, b/2, 0)`` and ``tau_yz``
+        at ``(a/2, 0, 0)``.
+
+        Returns
+        -------
+        dict of str to float
+            ``"w"``, ``"sigma_x_top"``, ``"sigma_x_bottom"``, ``"sigma_y_top"``,
+            ``"tau_xz_mid"`` and ``"tau_yz_mid"``. Dimensionless.
         """
         lam = self.laminate
         h = lam.thickness

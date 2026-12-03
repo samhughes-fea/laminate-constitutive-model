@@ -16,6 +16,10 @@ All notable changes to this project are listed here. The format follows
   (`scripts/tracker.py`), `docs.yml` (build with warnings as errors, docstring
   coverage, link check, deploy from `main`), a `docs` extra, `CITATION.cff` and
   `src/laminate_constitutive_model/README.md`. The README's conventions moved to U4. (#18)
+- NumPy docstrings, with parameters, returns, errors and units, for every public
+  name, and examples that run as doctests. The docs build checks every
+  cross-reference (nitpicky), `docs.yml` runs the doctests, and docstring coverage
+  must stay at 100 %.
 
 ### Changed
 

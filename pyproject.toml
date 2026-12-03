@@ -74,14 +74,13 @@ check_untyped_defs = true
 warn_unused_ignores = true
 
 [tool.interrogate]
-# Docstring coverage of public functions, classes and methods: 61.7 % when the docs
-# site was added. Raise fail-under as coverage rises, never lower it.
+# Docstring coverage of public functions, classes and methods: every one is documented.
 ignore-private = true
 ignore-semiprivate = true
 ignore-magic = true
 ignore-init-method = true
 ignore-nested-functions = true
-fail-under = 61
+fail-under = 100
 verbose = 1
 
 [tool.pytest.ini_options]

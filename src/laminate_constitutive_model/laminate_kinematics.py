@@ -63,7 +63,18 @@ _GAUSS3 = (np.array([-np.sqrt(0.6), 0.0, np.sqrt(0.6)]), np.array([5.0, 8.0, 5.0
 # ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class SectionStiffness:
-    """Condensed (6-DOF) shell section matrices produced by a kinematic model."""
+    """The 6-DOF shell section of a laminate under one kinematic theory.
+
+    Parameters
+    ----------
+    abd : numpy.ndarray
+        6 x 6 matrix relating [N; M] to [eps0; kappa].
+    shear : numpy.ndarray
+        2 x 2 matrix A_s relating the shear forces [Q_yz, Q_xz] [N/m] to the mean
+        shear strains [gamma_yz, gamma_xz] [-].
+    model_name : str
+        Name of the theory that produced it.
+    """
 
     abd: np.ndarray
     shear: np.ndarray
@@ -71,14 +82,17 @@ class SectionStiffness:
 
     @property
     def A(self) -> np.ndarray:
+        """Extensional stiffness A, the upper-left 3 x 3 block of ABD [N/m]."""
         return self.abd[:3, :3]
 
     @property
     def B(self) -> np.ndarray:
+        """Coupling stiffness B, the off-diagonal 3 x 3 block of ABD [N]."""
         return self.abd[:3, 3:]
 
     @property
     def D(self) -> np.ndarray:
+        """Bending stiffness D, the lower-right 3 x 3 block of ABD [N m]."""
         return self.abd[3:, 3:]
 
 
@@ -86,11 +100,22 @@ class SectionStiffness:
 class ThroughThicknessBasis:
     """Continuous, piecewise-linear in-plane enrichment functions H_j(z).
 
-    ``z_nodes`` (n,) are the heights where the functions are tabulated; they include
-    every ply interface. ``values`` (m, n, 2, 2) hold H_j at those heights, mapping the
-    amplitude [a_x, a_y] to the displacement [u_x, u_y]. ``signature`` identifies the
-    meaning of the amplitudes: elements may share enriched nodal DOFs only when their
-    signatures match.
+    The displacement through the thickness is u(z) = u0 + z beta + sum_j H_j(z) a_j,
+    where the amplitudes a_j = [a_jx, a_jy] are extra fields of the shell [R4].
+
+    Parameters
+    ----------
+    z_nodes : numpy.ndarray
+        Shape (n,): heights where the functions are tabulated, including every
+        ply interface [m].
+    values : numpy.ndarray
+        Shape (m, n, 2, 2): H_j at those heights, mapping the amplitude
+        [a_x, a_y] to the displacement [u_x, u_y] [-].
+    signature : tuple
+        Identifies the meaning of the amplitudes; two sections may share enriched
+        degrees of freedom only when their signatures are equal.
+    labels : tuple of str, optional
+        A name per function.
     """
 
     z_nodes: np.ndarray
@@ -100,9 +125,23 @@ class ThroughThicknessBasis:
 
     @property
     def n_functions(self) -> int:
+        """Number of enrichment functions m."""
         return int(self.values.shape[0])
 
     def segment(self, z: float, side: str = "above") -> int:
+        """Index of the tabulation interval that contains ``z``.
+
+        Parameters
+        ----------
+        z : float
+            Height [m].
+        side : {"above", "below"}, optional
+            At a node, take the interval above or below it. Default ``"above"``.
+
+        Returns
+        -------
+        int
+        """
         tol = 1e-12 * max(abs(self.z_nodes[-1] - self.z_nodes[0]), 1.0)
         if side == "above":
             i = int(np.searchsorted(self.z_nodes, z + tol, side="right")) - 1
@@ -111,7 +150,22 @@ class ThroughThicknessBasis:
         return int(np.clip(i, 0, len(self.z_nodes) - 2))
 
     def evaluate(self, z: float, side: str = "above") -> Tuple[np.ndarray, np.ndarray]:
-        """(H, dH/dz) at z, each of shape (m, 2, 2)."""
+        """The functions and their z-derivatives at height ``z``.
+
+        Parameters
+        ----------
+        z : float
+            Height [m].
+        side : {"above", "below"}, optional
+            At a node, use the interval above or below it. Default ``"above"``.
+
+        Returns
+        -------
+        H : numpy.ndarray
+            Shape (m, 2, 2) [-].
+        dH : numpy.ndarray
+            Shape (m, 2, 2), dH/dz [1/m].
+        """
         i = self.segment(z, side)
         z0, z1 = self.z_nodes[i], self.z_nodes[i + 1]
         slope = (self.values[:, i + 1] - self.values[:, i]) / (z1 - z0)
@@ -119,7 +173,20 @@ class ThroughThicknessBasis:
 
 
 def membrane_operator(H: np.ndarray) -> np.ndarray:
-    """3x4 matrix Phi with eps_inplane = Phi [a_x,x, a_x,y, a_y,x, a_y,y] for u = H a."""
+    """In-plane strain operator of one enrichment function.
+
+    For u = H a, the in-plane strain is Phi @ [a_x,x, a_x,y, a_y,x, a_y,y].
+
+    Parameters
+    ----------
+    H : numpy.ndarray
+        2 x 2 value of the function at one height.
+
+    Returns
+    -------
+    numpy.ndarray
+        3 x 4 matrix Phi.
+    """
     return np.array(
         [
             [H[0, 0], 0.0, H[0, 1], 0.0],
@@ -130,7 +197,28 @@ def membrane_operator(H: np.ndarray) -> np.ndarray:
 
 
 def strain_operators_at(basis: Optional[ThroughThicknessBasis], z: float, side: str = "above") -> Tuple[np.ndarray, np.ndarray]:
-    """E(z) (3 x (6+4m)) and G(z) (2 x (2+2m)) of the generalised section."""
+    """Strain operators E(z) and G(z) of the generalised section at height ``z``.
+
+    eps(z) = E(z) e with e = [eps0, kappa, grad a_1, ...] and
+    gamma(z) = G(z) s with s = [gamma0, a_1, ...] [R4].
+
+    Parameters
+    ----------
+    basis : ThroughThicknessBasis or None
+        The enrichment; ``None`` for the 6-DOF theories.
+    z : float
+        Height [m].
+    side : {"above", "below"}, optional
+        At a node of the basis, use the interval above or below. Default
+        ``"above"``.
+
+    Returns
+    -------
+    E : numpy.ndarray
+        Shape (3, 6 + 4 m).
+    G : numpy.ndarray
+        Shape (2, 2 + 2 m).
+    """
     m = 0 if basis is None else basis.n_functions
     E = np.zeros((3, 6 + 4 * m))
     E[:, :3] = np.eye(3)
@@ -156,11 +244,23 @@ def _segments(laminate: Laminate, basis: Optional[ThroughThicknessBasis]) -> Lis
 
 @dataclass(frozen=True)
 class GeneralizedSection:
-    """Section matrices of the (possibly enriched) shell.
+    """Section matrices of a shell with optional through-thickness enrichment.
 
-    ``C_ee`` relates in-plane resultants to e = [eps0, kappa, grad a_1, ...] and ``C_ss``
-    relates shear resultants to s = [gamma0, a_1, ...]. Without enrichment C_ee = ABD
-    and C_ss = A_s, so the classical theories are the m = 0 case.
+    ``C_ee`` relates the in-plane resultants to e = [eps0, kappa, grad a_1, ...]
+    and ``C_ss`` the shear resultants to s = [gamma0, a_1, ...]. Without
+    enrichment C_ee is ABD and C_ss is A_s, so the classical theories are the
+    case m = 0 [R4].
+
+    Parameters
+    ----------
+    C_ee : numpy.ndarray
+        Shape (6 + 4 m, 6 + 4 m).
+    C_ss : numpy.ndarray
+        Shape (2 + 2 m, 2 + 2 m).
+    basis : ThroughThicknessBasis or None
+        The enrichment.
+    condensed : SectionStiffness
+        The 6-DOF section of the same theory.
     """
 
     C_ee: np.ndarray
@@ -170,23 +270,41 @@ class GeneralizedSection:
 
     @property
     def n_functions(self) -> int:
+        """Number of enrichment functions m (0 without enrichment)."""
         return 0 if self.basis is None else self.basis.n_functions
 
     @property
     def n_extra_dofs(self) -> int:
+        """Extra degrees of freedom per node, 2 m."""
         return 2 * self.n_functions
 
     # condensed views kept for callers that only need ABD / A_s
-    abd = property(lambda self: self.condensed.abd)
-    shear = property(lambda self: self.condensed.shear)
-    A = property(lambda self: self.condensed.A)
-    B = property(lambda self: self.condensed.B)
-    D = property(lambda self: self.condensed.D)
-    model_name = property(lambda self: self.condensed.model_name)
+    abd = property(lambda self: self.condensed.abd, doc="ABD of the 6-DOF section (6 x 6).")
+    shear = property(lambda self: self.condensed.shear, doc="A_s of the 6-DOF section (2 x 2) [N/m].")
+    A = property(lambda self: self.condensed.A, doc="Extensional stiffness A [N/m].")
+    B = property(lambda self: self.condensed.B, doc="Coupling stiffness B [N].")
+    D = property(lambda self: self.condensed.D, doc="Bending stiffness D [N m].")
+    model_name = property(lambda self: self.condensed.model_name, doc="Name of the theory.")
 
 
 def generalized_section(model: "SectionModel", laminate: Laminate) -> GeneralizedSection:
-    """Section stiffness of one laminate. Reports ``laminate_mechanics`` when it returns."""
+    """Generalised section matrices of one laminate under one theory.
+
+    C_ee = int E^T Qbar E dz and C_ss = int G^T Qbar_s G dz, integrated exactly with
+    three Gauss points per interval [R4]. A stage report named
+    ``laminate_mechanics`` is logged when it returns.
+
+    Parameters
+    ----------
+    model : SectionModel
+        The kinematic theory.
+    laminate : Laminate
+        The laminate.
+
+    Returns
+    -------
+    GeneralizedSection
+    """
     with stage("laminate_constitutive_model", "laminate_mechanics") as rec:
         rec.set("stations", 1)
         condensed = model.section_stiffness(laminate)
@@ -210,7 +328,26 @@ def generalized_section(model: "SectionModel", laminate: Laminate) -> Generalize
 def generalized_hygrothermal(
     laminate: Laminate, basis: Optional[ThroughThicknessBasis], state: HygrothermalState, engine: HygrothermalEngine
 ) -> np.ndarray:
-    """Environmental resultants int E(z)^T Qbar eps_ht(z) dz, length 6 + 4m."""
+    """Hygrothermal resultants of the generalised section.
+
+    int E(z)^T Qbar eps_ht(z) dz; without enrichment, [N_ht; M_ht] [R7].
+
+    Parameters
+    ----------
+    laminate : Laminate
+        The laminate.
+    basis : ThroughThicknessBasis or None
+        The enrichment.
+    state : HygrothermalState
+        The environmental change.
+    engine : HygrothermalEngine
+        Computes the free strains.
+
+    Returns
+    -------
+    numpy.ndarray
+        Shape (6 + 4 m,).
+    """
     m = 0 if basis is None else basis.n_functions
     out = np.zeros(6 + 4 * m)
     if state.is_null:
@@ -231,7 +368,32 @@ def generalized_hygrothermal(
 
 
 def integrate_abd(laminate: Laminate) -> np.ndarray:
-    """Classical laminate ABD matrix: A = sum Qb h, B = sum Qb (z_t^2-z_b^2)/2, D = sum Qb (z_t^3-z_b^3)/3."""
+    """The classical laminate ABD matrix.
+
+    A = sum Qbar h, B = sum Qbar (z_t^2 - z_b^2) / 2 and
+    D = sum Qbar (z_t^3 - z_b^3) / 3, with z measured from the reference surface,
+    so an offset laminate has B != 0 [R3].
+
+    Parameters
+    ----------
+    laminate : Laminate
+        The laminate.
+
+    Returns
+    -------
+    numpy.ndarray
+        6 x 6 matrix [[A, B], [B, D]] relating [N; M] to [eps0; kappa]:
+        A [N/m], B [N], D [N m].
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import Laminate, create_default_library, integrate_abd
+    >>> card = create_default_library().get("T300/5208")
+    >>> lam = Laminate.from_angles(card, [0, 90, 90, 0], ply_thickness=0.25e-3)
+    >>> ABD = integrate_abd(lam)
+    >>> ABD.shape, bool(abs(ABD[:3, 3:]).max() < 1e-6)
+    ((6, 6), True)
+    """
     A = np.zeros((3, 3))
     B = np.zeros((3, 3))
     D = np.zeros((3, 3))
@@ -251,14 +413,30 @@ _PLY_FACE = {
 
 @dataclass(frozen=True)
 class PlyStressStrain:
-    """CLPT ply stress and strain from mid-plane strain and curvature.
+    """Ply stress and strain sampled through a laminate, one row per sample.
 
-    One row per ply sample. ``eps(z) = eps0 + z kappa`` with ``z`` measured from
-    the laminate reference surface (the same pair ``integrate_abd`` uses).
-    ``strain_global`` is that total in-plane strain [ex, ey, gxy];
-    ``strain_mechanical`` subtracts the free hygrothermal expansion, and it is
-    the strain that produces ``stress_global = Qbar @ strain_mechanical``.
-    Material-axis arrays are in the ply fibre axes.
+    eps(z) = eps0 + z kappa, with z measured from the reference surface (the pair
+    :func:`integrate_abd` uses). ``strain_mechanical`` is the total strain less the
+    free hygrothermal expansion, and stress_global = Qbar @ strain_mechanical [R8].
+
+    Parameters
+    ----------
+    ply_index : numpy.ndarray
+        Shape (n,): index of the ply of each sample, 0 at the bottom.
+    position : numpy.ndarray
+        Shape (n,): ``"bottom"``, ``"mid"`` or ``"top"``.
+    z : numpy.ndarray
+        Shape (n,): height of each sample [m].
+    strain_global : numpy.ndarray
+        Shape (n, 3): total strain [ex, ey, gxy] [-].
+    strain_mechanical : numpy.ndarray
+        Shape (n, 3): mechanical strain in global axes [-].
+    strain_material : numpy.ndarray
+        Shape (n, 3): mechanical strain [e1, e2, g12] in ply axes [-].
+    stress_global : numpy.ndarray
+        Shape (n, 3): stress [sx, sy, txy] [Pa].
+    stress_material : numpy.ndarray
+        Shape (n, 3): stress [s1, s2, t12] in ply axes [Pa].
     """
 
     ply_index: np.ndarray
@@ -280,11 +458,46 @@ def ply_stress_strain(
     state: Optional[HygrothermalState] = None,
     engine: Optional[HygrothermalEngine] = None,
 ) -> PlyStressStrain:
-    """Ply in-plane stress and strain from mid-plane strain ``eps0`` and curvature ``kappa``.
+    """In-plane ply stress and strain from mid-plane strain and curvature.
 
-    ``eps0`` and ``kappa`` are the CLPT pair about the laminate reference surface:
-    ``eps(z) = eps0 + z kappa``. ``positions`` are ``bottom``, ``mid`` and/or ``top``
-    of each ply. A hygrothermal ``state`` is taken off the mechanical strain.
+    Parameters
+    ----------
+    laminate : Laminate
+        The laminate.
+    eps0 : array_like
+        Mid-plane strain [ex, ey, gxy] about the reference surface [-].
+    kappa : array_like
+        Curvature [kx, ky, kxy] [1/m].
+    positions : sequence of str, optional
+        Where in each ply: any of ``"bottom"``, ``"mid"``, ``"top"``. Default all
+        three.
+    state : HygrothermalState, optional
+        An environmental change; its free expansion is taken off the strain
+        before the stress is computed.
+    engine : HygrothermalEngine, optional
+        Computes the free expansion; a new one by default.
+
+    Returns
+    -------
+    PlyStressStrain
+        One row per ply and position, bottom ply first.
+
+    Raises
+    ------
+    ValueError
+        If a position is not bottom, mid or top.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from laminate_constitutive_model import (
+    ...     Laminate, create_default_library, integrate_abd, ply_stress_strain)
+    >>> card = create_default_library().get("T300/5208")
+    >>> lam = Laminate.from_angles(card, [0, 90, 90, 0], ply_thickness=0.25e-3)
+    >>> eps0 = np.linalg.solve(integrate_abd(lam)[:3, :3], [100e3, 0.0, 0.0])
+    >>> out = ply_stress_strain(lam, eps0, np.zeros(3), positions=("mid",))
+    >>> out.stress_material.shape
+    (4, 3)
     """
     e0 = np.asarray(eps0, dtype=float).reshape(3)
     k = np.asarray(kappa, dtype=float).reshape(3)
@@ -323,12 +536,36 @@ def ply_stress_strain(
 
 
 def integrate_shear(laminate: Laminate) -> np.ndarray:
-    """Raw transverse shear stiffness sum Qb_s h (no correction)."""
+    """Transverse shear stiffness sum Qbar_s h, without a correction factor.
+
+    Parameters
+    ----------
+    laminate : Laminate
+        The laminate.
+
+    Returns
+    -------
+    numpy.ndarray
+        2 x 2 matrix [N/m].
+    """
     return sum(p.Q_bar_s * p.thickness for p in laminate.plies)
 
 
 def harmonic_shear_stiffness(laminate: Laminate) -> np.ndarray:
-    """Series (uniform-stress) shear modulus matrix G = (sum S_k h_k / h)^-1, S_k = Qb_s^-1."""
+    """Effective transverse shear modulus of plies in series (uniform shear stress).
+
+    G = (sum S_k h_k / h)^-1 with S_k = (Qbar_s^k)^-1 [R5].
+
+    Parameters
+    ----------
+    laminate : Laminate
+        The laminate.
+
+    Returns
+    -------
+    numpy.ndarray
+        2 x 2 matrix [Pa].
+    """
     h = laminate.thickness
     S_mean = sum(np.linalg.inv(p.Q_bar_s) * p.thickness for p in laminate.plies) / h
     return np.linalg.inv(S_mean)
@@ -338,46 +575,135 @@ def harmonic_shear_stiffness(laminate: Laminate) -> np.ndarray:
 # Interfaces
 # ---------------------------------------------------------------------------
 class SectionModel(ABC):
-    """Maps a laminate to shell section stiffness."""
+    """Interface of a theory that turns a laminate into shell section stiffness."""
 
     name: str = "section-model"
 
     @abstractmethod
     def abd_matrix(self, laminate: Laminate) -> np.ndarray:
-        """6x6 membrane-bending stiffness relating [N; M] to [eps0; kappa]."""
+        """Membrane-bending stiffness of the section.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            6 x 6 matrix relating [N; M] to [eps0; kappa]: N [N/m], M [N m/m].
+        """
 
     @abstractmethod
     def transverse_shear_matrix(self, laminate: Laminate) -> np.ndarray:
-        """2x2 matrix A_s relating shear forces [Q_yz, Q_xz] to mean shear strains."""
+        """Transverse shear stiffness A_s, relating [Q_yz, Q_xz] to the mean shear strains.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            2 x 2 matrix [N/m].
+        """
 
     def section_stiffness(self, laminate: Laminate) -> SectionStiffness:
+        """The 6-DOF section: ABD and A_s together.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        SectionStiffness
+        """
         return SectionStiffness(self.abd_matrix(laminate), self.transverse_shear_matrix(laminate), self.name)
 
     def enrichment(self, laminate: Laminate) -> Optional[ThroughThicknessBasis]:
-        """Through-thickness enrichment carried as extra nodal DOFs (None for 6-DOF theories)."""
+        """Through-thickness enrichment carried as extra fields of the shell.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        ThroughThicknessBasis or None
+            ``None`` for theories with 6 degrees of freedom per node.
+        """
         return None
 
     def generalized_section(self, laminate: Laminate) -> GeneralizedSection:
+        """Generalised section matrices; see :func:`generalized_section`.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        GeneralizedSection
+        """
         return generalized_section(self, laminate)
 
 
 class ThroughThicknessRecovery(ABC):
-    """Distribution of transverse shear through the thickness for stress recovery."""
+    """Interface of a theory's distribution of transverse shear through the thickness, used for stress recovery."""
 
     def shear_strain_operator(self, laminate: Laminate, z: float, side: str = "above") -> np.ndarray:
-        """2x2 matrix M(z) such that the local shear strain is gamma(z) = M(z) gamma0."""
+        """Matrix M(z) such that the local shear strain is gamma(z) = M(z) gamma0.
+
+        The default is the identity: uniform shear strain.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+        z : float
+            Height [m].
+        side : {"above", "below"}, optional
+            At an interface, use the ply above or below. Default ``"above"``.
+
+        Returns
+        -------
+        numpy.ndarray
+            2 x 2 matrix.
+        """
         return np.eye(2)
 
     def transverse_shear_stress(
         self, laminate: Laminate, z: float, gamma0: np.ndarray, side: str = "above"
     ) -> np.ndarray:
-        """Global transverse shear stress [tau_yz, tau_xz] at height z from the mean shear strain."""
+        """Transverse shear stress at height ``z`` from the mean shear strain.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+        z : float
+            Height [m].
+        gamma0 : array_like
+            Mean shear strain [gamma_yz, gamma_xz] [-].
+        side : {"above", "below"}, optional
+            At an interface, use the ply above or below. Default ``"above"``.
+
+        Returns
+        -------
+        numpy.ndarray
+            [tau_yz, tau_xz] in global axes [Pa].
+        """
         ply = laminate.plies[laminate.ply_index_at(z, side)]
         return ply.Q_bar_s @ (self.shear_strain_operator(laminate, z, side) @ np.asarray(gamma0, float))
 
 
 class KinematicModel(SectionModel, ThroughThicknessRecovery):
-    """A complete kinematic theory: section stiffness plus shear recovery."""
+    """A complete kinematic theory: section stiffness and shear recovery."""
 
     name: str = "kinematic-model"
 
@@ -389,15 +715,23 @@ class KinematicModel(SectionModel, ThroughThicknessRecovery):
 # Theories
 # ---------------------------------------------------------------------------
 class CLPTModel(KinematicModel):
-    """Classical lamination (Kirchhoff) theory.
+    """Classical laminated plate theory (Kirchhoff), shear-rigid.
 
-    The element is a C0 Mindlin element, so the Kirchhoff constraint gamma = 0 is
-    imposed with a penalty shear stiffness ``penalty * sum(Qb_s h)``. Assumed-strain
-    shear interpolation keeps this free of locking. Transverse shear stresses are
-    recovered from the shear force resultant with the parabolic (equilibrium) profile
-    tau(z) = 3/(2h) (1 - 4 zeta^2/h^2) Q, zeta measured from the mid-plane. This is a
-    different contract from the strain-based recovery of the other theories: the
-    profile comes from the resultant, not from Qbar_s gamma(z).
+    A C0 shell element imposes the Kirchhoff constraint gamma = 0 with a penalty
+    shear stiffness A_s = penalty * sum Qbar_s h. Transverse shear stress is
+    recovered from the shear resultant with the parabolic equilibrium profile
+    tau(z) = 3 / (2 h) (1 - 4 zeta^2 / h^2) Q, zeta measured from the mid-plane,
+    rather than from Qbar_s gamma(z) as in the other theories [R3].
+
+    Parameters
+    ----------
+    penalty : float, optional
+        Penalty factor on sum Qbar_s h. Default 1000.
+
+    Raises
+    ------
+    ValueError
+        If ``penalty`` is not positive.
     """
 
     name = "CLPT"
@@ -408,12 +742,54 @@ class CLPTModel(KinematicModel):
         self.penalty = float(penalty)
 
     def abd_matrix(self, laminate: Laminate) -> np.ndarray:
+        """ABD from :func:`integrate_abd`.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            6 x 6 matrix relating [N; M] to [eps0; kappa]: N [N/m], M [N m/m].
+        """
         return integrate_abd(laminate)
 
     def transverse_shear_matrix(self, laminate: Laminate) -> np.ndarray:
+        """Penalty shear stiffness, penalty * sum Qbar_s h.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            2 x 2 matrix [N/m].
+        """
         return self.penalty * integrate_shear(laminate)
 
     def transverse_shear_stress(self, laminate, z, gamma0, side="above"):
+        """Transverse shear stress from the parabolic profile of the shear resultant.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+        z : float
+            Height [m].
+        gamma0 : array_like
+            Mean shear strain [gamma_yz, gamma_xz] [-].
+        side : {"above", "below"}, optional
+            Not used: the profile is continuous.
+
+        Returns
+        -------
+        numpy.ndarray
+            [tau_yz, tau_xz] [Pa].
+        """
         h = laminate.thickness
         zeta = z - laminate.offset
         resultant = self.transverse_shear_matrix(laminate) @ np.asarray(gamma0, float)
@@ -421,7 +797,20 @@ class CLPTModel(KinematicModel):
 
 
 class FSDTModel(KinematicModel):
-    """First-order shear deformation (Mindlin-Reissner) theory: A_s = k * sum(Qb_s h)."""
+    """First-order shear deformation theory (Mindlin-Reissner).
+
+    A_s = k sum Qbar_s h, with shear correction factor k [R4].
+
+    Parameters
+    ----------
+    shear_correction : float, optional
+        k, in (0, 1]. Default 5/6.
+
+    Raises
+    ------
+    ValueError
+        If ``shear_correction`` is outside (0, 1].
+    """
 
     name = "FSDT"
 
@@ -431,30 +820,55 @@ class FSDTModel(KinematicModel):
         self.shear_correction = float(shear_correction)
 
     def abd_matrix(self, laminate: Laminate) -> np.ndarray:
+        """ABD from :func:`integrate_abd`.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            6 x 6 matrix relating [N; M] to [eps0; kappa]: N [N/m], M [N m/m].
+        """
         return integrate_abd(laminate)
 
     def transverse_shear_matrix(self, laminate: Laminate) -> np.ndarray:
+        """Corrected shear stiffness, k sum Qbar_s h.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            2 x 2 matrix [N/m].
+        """
         return self.shear_correction * integrate_shear(laminate)
 
 
 class RefinedZigZagModel(KinematicModel):
-    """Refined zig-zag theory (Tessler / Di Sciuva / Gherlone).
+    """Refined zig-zag theory (Tessler, Di Sciuva and Gherlone).
 
-    In-plane displacement: u(z) = u0 + z theta + phi(z) psi, with phi piecewise linear.
-    Requiring the transverse shear stress to be continuous across every interface gives
-    the layer shear strains gamma_k = S_k G gamma0 with S_k = (Qb_s^k)^-1 and
-    G = (sum S_k h_k / h)^-1. The zig-zag slope of ply k is beta_k = S_k G - I, so the
-    slope discontinuity at the interface between ply k-1 and ply k is
+    The in-plane displacement is u(z) = u0 + z theta + phi(z) psi with phi
+    piecewise linear. Continuity of transverse shear stress across every interface
+    gives the ply shear strains gamma_k = S_k G gamma0, with S_k = (Qbar_s^k)^-1
+    and G the series shear modulus (``harmonic_shear_stiffness``). The zig-zag
+    slope of ply k is beta_k = S_k G - I, and phi vanishes on both faces [R5].
 
-        psi_k = beta_k - beta_{k-1} = (S_k - S_{k-1}) G = Delta S G.
+    By default the zig-zag amplitudes are independent fields of the shell (8
+    degrees of freedom per node), with gamma(z) = gamma0 + beta_k psi. With
+    ``condensed=True`` they are tied to the mean shear, psi = gamma0, which keeps 6
+    per node with A_s = h G. A laminate whose plies all have the same shear
+    stiffness has no zig-zag and has 6 per node either way.
 
-    phi vanishes on both faces by construction.
-
-    By default the zig-zag amplitudes are independent nodal DOFs (a full RZT element,
-    8 DOF per node), with gamma(z) = gamma0 + beta_k psi. ``condensed=True`` slaves
-    psi = gamma0 instead, which keeps a 6-DOF shell with A_s = h G.
-    Laminates whose plies all share one shear stiffness have no zig-zag (beta = 0) and
-    fall back to 6 DOF per node.
+    Parameters
+    ----------
+    condensed : bool, optional
+        Tie the amplitudes to the mean shear. Default False.
     """
 
     name = "RZT"
@@ -466,31 +880,111 @@ class RefinedZigZagModel(KinematicModel):
         return f"RefinedZigZagModel(condensed={self.condensed})"
 
     def abd_matrix(self, laminate: Laminate) -> np.ndarray:
+        """ABD from :func:`integrate_abd`.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            6 x 6 matrix relating [N; M] to [eps0; kappa]: N [N/m], M [N m/m].
+        """
         return integrate_abd(laminate)
 
     def effective_shear_modulus(self, laminate: Laminate) -> np.ndarray:
+        """Series shear modulus G, see ``harmonic_shear_stiffness``.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            2 x 2 matrix [Pa].
+        """
         return harmonic_shear_stiffness(laminate)
 
     def transverse_shear_matrix(self, laminate: Laminate) -> np.ndarray:
+        """Shear stiffness A_s = h G.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            2 x 2 matrix [N/m].
+        """
         return laminate.thickness * self.effective_shear_modulus(laminate)
 
     def compliance_jumps(self, laminate: Laminate) -> np.ndarray:
-        """(N-1, 2, 2) array of Delta S = Q_curr^-1 - Q_prev^-1 at each internal interface."""
+        """Jump of the shear compliance, Delta S = S_k - S_{k-1}, at each internal interface.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            Shape (n_plies - 1, 2, 2) [1/Pa].
+        """
         S = [np.linalg.inv(p.Q_bar_s) for p in laminate.plies]
         return np.array([S[k] - S[k - 1] for k in range(1, len(S))]).reshape(-1, 2, 2)
 
     def zigzag_slopes(self, laminate: Laminate) -> np.ndarray:
-        """(N, 2, 2) zig-zag slope matrices beta_k = S_k G - I."""
+        """Zig-zag slope of each ply, beta_k = S_k G - I.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            Shape (n_plies, 2, 2) [-].
+        """
         G = self.effective_shear_modulus(laminate)
         return np.array([np.linalg.inv(p.Q_bar_s) @ G - np.eye(2) for p in laminate.plies])
 
     def slope_discontinuities(self, laminate: Laminate) -> np.ndarray:
-        """(N-1, 2, 2) slope jumps psi = Delta S G at the internal interfaces."""
+        """Jump of the zig-zag slope at each internal interface, Delta S G.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            Shape (n_plies - 1, 2, 2) [-].
+        """
         G = self.effective_shear_modulus(laminate)
         return np.array([dS @ G for dS in self.compliance_jumps(laminate)]).reshape(-1, 2, 2)
 
     def zigzag_interface_values(self, laminate: Laminate) -> np.ndarray:
-        """(N+1, 2, 2) values of phi at the interfaces (zero at both faces)."""
+        """Value of the zig-zag function phi at each interface; zero at both faces.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            Shape (n_plies + 1, 2, 2) [m].
+        """
         betas = self.zigzag_slopes(laminate)
         values = [np.zeros((2, 2))]
         for beta, ply in zip(betas, laminate.plies):
@@ -498,15 +992,59 @@ class RefinedZigZagModel(KinematicModel):
         return np.array(values)
 
     def zigzag_function(self, laminate: Laminate, z: float, side: str = "above") -> np.ndarray:
+        """The zig-zag function phi at height ``z``.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+        z : float
+            Height [m].
+        side : {"above", "below"}, optional
+            At an interface, use the ply above or below. Default ``"above"``.
+
+        Returns
+        -------
+        numpy.ndarray
+            2 x 2 matrix [m].
+        """
         k = laminate.ply_index_at(z, side)
         phi_bottom = self.zigzag_interface_values(laminate)[k]
         return phi_bottom + self.zigzag_slopes(laminate)[k] * (z - laminate.z_interfaces[k])
 
     def shear_strain_operator(self, laminate, z, side="above"):
+        """Shear strain operator I + beta_k of the ply at ``z``.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+        z : float
+            Height [m].
+        side : {"above", "below"}, optional
+            At an interface, use the ply above or below. Default ``"above"``.
+
+        Returns
+        -------
+        numpy.ndarray
+            2 x 2 matrix.
+        """
         k = laminate.ply_index_at(z, side)
         return np.eye(2) + self.zigzag_slopes(laminate)[k]
 
     def enrichment(self, laminate: Laminate) -> Optional[ThroughThicknessBasis]:
+        """The zig-zag function as a one-function enrichment.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        ThroughThicknessBasis or None
+            ``None`` when ``condensed`` is True or the laminate has no zig-zag.
+        """
         if self.condensed:
             return None
         betas = self.zigzag_slopes(laminate)
@@ -518,13 +1056,24 @@ class RefinedZigZagModel(KinematicModel):
         return ThroughThicknessBasis(laminate.z_interfaces.copy(), values, ("RZT",), ("zigzag",))
 
     def zigzag_stiffness(self, laminate: Laminate) -> dict:
-        """Generalised RZT section stiffnesses for the in-plane zig-zag field.
+        """Generalised section stiffnesses of the zig-zag field.
 
         The zig-zag displacement is [u_x, u_y] = H(z) psi with psi = [psi_yz, psi_xz]
         and H = P phi(z), P swapping the [yz, xz] rows into [x, y]. With the amplitude
-        gradient g = [psi_yz,x, psi_yz,y, psi_xz,x, psi_xz,y], the extra in-plane strain
-        is Phi(z) g. Returned: 'B_phi' = int Qb Phi dz, 'D_phi' = int z Qb Phi dz,
-        'D_phiphi' = int Phi^T Qb Phi dz and the effective shear modulus 'G'.
+        gradient g = [psi_yz,x, psi_yz,y, psi_xz,x, psi_xz,y] the extra in-plane strain
+        is Phi(z) g.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        dict
+            ``"B_phi"`` = int Qbar Phi dz (3 x 4), ``"D_phi"`` = int z Qbar Phi dz
+            (3 x 4), ``"D_phiphi"`` = int Phi^T Qbar Phi dz (4 x 4) and the series
+            shear modulus ``"G"`` (2 x 2).
         """
         G = self.effective_shear_modulus(laminate)
         betas = self.zigzag_slopes(laminate)
@@ -546,11 +1095,20 @@ class RefinedZigZagModel(KinematicModel):
 
 @dataclass(frozen=True)
 class LayerwiseThicknessMatrices:
-    """Global thickness matrices of the linear layerwise theory.
+    """Thickness matrices of the linear layerwise theory.
 
-    ``membrane``: (3(N+1), 3(N+1)) blocks A^{IJ} = sum_k int Qb_k Phi_I Phi_J dz.
-    ``shear``:    (2(N+2), 2(N+2)) matrix for unknowns [U_0..U_N, grad w] (2 components each).
-    ``projection``: (3(N+1), 6) map from ESL [eps0; kappa] to interface strains.
+    Parameters
+    ----------
+    membrane : numpy.ndarray
+        Shape (3 (N + 1), 3 (N + 1)): blocks A^{IJ} = sum_k int Qbar_k Phi_I Phi_J dz
+        over the N + 1 interfaces.
+    shear : numpy.ndarray
+        Shape (2 (N + 2), 2 (N + 2)): shear energy matrix for the unknowns
+        [U_0, ..., U_N, grad w], two components each.
+    projection : numpy.ndarray
+        Shape (3 (N + 1), 6): map from [eps0; kappa] to the interface strains.
+    z_interfaces : numpy.ndarray
+        Interface heights [m].
     """
 
     membrane: np.ndarray
@@ -562,19 +1120,28 @@ class LayerwiseThicknessMatrices:
 class LayerwiseModel(KinematicModel):
     """Linear (Reddy-type) layerwise theory with independent interface planes.
 
-    Each interface I carries its own in-plane displacement U_I(x, y); within a layer,
-    u(z) = U_bottom Phi_bottom(z) + U_top Phi_top(z), and w is constant through the
-    thickness. The element writes this as the ESL field u0 + z beta plus hat functions
-    at the internal interfaces, so the full layerwise space is spanned with 6 standard
-    DOFs and 2 (n_layers - 1) enrichment DOFs per node. ``sublayers`` splits each ply
-    into that many numerical layers.
+    Each interface I carries its own in-plane displacement U_I(x, y); inside a
+    layer the displacement is linear between the interfaces, and w is constant
+    through the thickness. As an enrichment this is the field u0 + z beta plus hat
+    functions at the internal interfaces: 6 standard and 2 (n_layers - 1) extra
+    degrees of freedom per node [R6].
 
-    ``condensed=True`` instead reduces the theory to the 6-DOF section:
+    With ``condensed=True`` the theory is reduced to a 6-DOF section: ABD =
+    P^T A_LW P, where P imposes the planar interface field eps_I = eps0 + z_I kappa,
+    and A_s by static condensation of the interface sliding modes for a given mean
+    shear strain.
 
-    * ABD = P^T A_LW P, where P imposes the planar (ESL) interface field
-      eps_I = eps0 + z_I kappa (exact for linear-in-z strains);
-    * A_s by static condensation of the interface sliding modes for a prescribed
-      mean shear strain gamma0 = (U_N - U_0)/h + grad w.
+    Parameters
+    ----------
+    condensed : bool, optional
+        Reduce to the 6-DOF section. Default False.
+    sublayers : int, optional
+        Numerical layers per ply, for thick plies. Default 1.
+
+    Raises
+    ------
+    ValueError
+        If ``sublayers`` is less than 1.
     """
 
     name = "Layerwise"
@@ -589,13 +1156,36 @@ class LayerwiseModel(KinematicModel):
         return f"LayerwiseModel(condensed={self.condensed}, sublayers={self.sublayers})"
 
     def layer_heights(self, laminate: Laminate) -> np.ndarray:
-        """Numerical layer interfaces (every ply split into ``sublayers`` layers)."""
+        """Interfaces of the numerical layers, every ply split into ``sublayers`` layers.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            Heights, bottom to top [m].
+        """
         z = [laminate.z_interfaces[0]]
         for z_b, z_t in laminate.ply_bounds():
             z.extend(np.linspace(z_b, z_t, self.sublayers + 1)[1:])
         return np.array(z, dtype=float)
 
     def enrichment(self, laminate: Laminate) -> Optional[ThroughThicknessBasis]:
+        """Hat functions at the internal layer interfaces.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        ThroughThicknessBasis or None
+            ``None`` when ``condensed`` is True or there is a single layer.
+        """
         if self.condensed:
             return None
         z = self.layer_heights(laminate)
@@ -609,6 +1199,17 @@ class LayerwiseModel(KinematicModel):
         return ThroughThicknessBasis(z, values, ("Layerwise", len(z)), labels)
 
     def thickness_matrices(self, laminate: Laminate) -> LayerwiseThicknessMatrices:
+        """Thickness matrices of the theory, one layer per ply.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        LayerwiseThicknessMatrices
+        """
         n_if = laminate.n_plies + 1
         membrane = np.zeros((3 * n_if, 3 * n_if))
         shear = np.zeros((2 * (n_if + 1), 2 * (n_if + 1)))
@@ -640,6 +1241,18 @@ class LayerwiseModel(KinematicModel):
         return LayerwiseThicknessMatrices(membrane, shear, projection, laminate.z_interfaces.copy())
 
     def abd_matrix(self, laminate: Laminate) -> np.ndarray:
+        """ABD as the projection of the layerwise membrane matrix onto planar fields.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            6 x 6 matrix relating [N; M] to [eps0; kappa]: N [N/m], M [N m/m].
+        """
         tm = self.thickness_matrices(laminate)
         return tm.projection.T @ tm.membrane @ tm.projection
 
@@ -667,9 +1280,37 @@ class LayerwiseModel(KinematicModel):
         return A_s, slopes
 
     def transverse_shear_matrix(self, laminate: Laminate) -> np.ndarray:
+        """Shear stiffness A_s by static condensation of the interface sliding modes.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+
+        Returns
+        -------
+        numpy.ndarray
+            2 x 2 matrix [N/m].
+        """
         A_s, _ = self._condensation(laminate)
         return 0.5 * (A_s + A_s.T)
 
     def shear_strain_operator(self, laminate, z, side="above"):
+        """Shear strain operator of the condensed field in the ply at ``z``.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+        z : float
+            Height [m].
+        side : {"above", "below"}, optional
+            At an interface, use the ply above or below. Default ``"above"``.
+
+        Returns
+        -------
+        numpy.ndarray
+            2 x 2 matrix.
+        """
         _, slopes = self._condensation(laminate)
         return slopes[laminate.ply_index_at(z, side)]

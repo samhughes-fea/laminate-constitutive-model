@@ -25,11 +25,32 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
 
 @dataclass(frozen=True)
 class HygrothermalProperties:
-    """Coefficients of thermal (alpha) and moisture (beta) expansion in material axes.
+    """Coefficients of thermal and moisture expansion of a ply in material axes.
 
-    ``alpha3`` / ``beta3`` default to the transverse values (transverse isotropy).
-    ``reference_temperature`` is the stress-free temperature, recorded for decks
-    written to external solvers; analyses here always work with temperature changes.
+    The free expansion strain in material axes is
+    eps_ht = alpha dT + beta dC, with dT the temperature change and dC the change
+    in moisture content [R7].
+
+    Parameters
+    ----------
+    alpha1, alpha2 : float
+        Thermal expansion along the fibre and in-plane transverse [1/K].
+    alpha3 : float, optional
+        Through-thickness thermal expansion [1/K]. Default ``alpha2``.
+    beta1, beta2 : float, optional
+        Moisture expansion along the fibre and in-plane transverse, per unit
+        moisture content (mass fraction) [-]. Default 0.
+    beta3 : float, optional
+        Through-thickness moisture expansion [-]. Default ``beta2``.
+    reference_temperature : float, optional
+        Stress-free temperature [K or degC], recorded for input decks written to
+        other solvers. The analyses here work with temperature changes only.
+        Default 0.
+
+    Raises
+    ------
+    ValueError
+        If a coefficient is not finite.
     """
 
     alpha1: float
@@ -50,11 +71,24 @@ class HygrothermalProperties:
                 raise ValueError(f"{name} must be finite")
 
     def alpha_vector(self) -> np.ndarray:
-        """3D thermal expansion vector in Voigt order [11, 22, 33, 23, 13, 12]."""
+        """Thermal expansion as a 3D strain vector.
+
+        Returns
+        -------
+        numpy.ndarray
+            [alpha1, alpha2, alpha3, 0, 0, 0] in Voigt order [11, 22, 33, 23, 13, 12]
+            [1/K].
+        """
         return np.array([self.alpha1, self.alpha2, self.alpha3, 0.0, 0.0, 0.0])
 
     def beta_vector(self) -> np.ndarray:
-        """3D moisture expansion vector in Voigt order [11, 22, 33, 23, 13, 12]."""
+        """Moisture expansion as a 3D strain vector.
+
+        Returns
+        -------
+        numpy.ndarray
+            [beta1, beta2, beta3, 0, 0, 0] in Voigt order [11, 22, 33, 23, 13, 12] [-].
+        """
         return np.array([self.beta1, self.beta2, self.beta3, 0.0, 0.0, 0.0])
 
 
@@ -63,11 +97,23 @@ ZERO_EXPANSION = HygrothermalProperties(alpha1=0.0, alpha2=0.0, alpha3=0.0)
 
 @dataclass(frozen=True)
 class HygrothermalState:
-    """Environmental change relative to the stress-free state.
+    """A change of temperature and moisture from the stress-free state.
 
-    The fields at height z (measured from the laminate mid-plane) are
-    ``dT(z) = delta_temperature + temperature_gradient * z`` and
-    ``dC(z) = delta_moisture + moisture_gradient * z``.
+    At height z above the laminate mid-plane the changes are
+    dT(z) = delta_temperature + temperature_gradient z and
+    dC(z) = delta_moisture + moisture_gradient z [R7]. States add (``a + b``) and
+    scale (:meth:`scaled`).
+
+    Parameters
+    ----------
+    delta_temperature : float, optional
+        Temperature change at the mid-plane [K]. Default 0.
+    delta_moisture : float, optional
+        Moisture content change at the mid-plane (mass fraction) [-]. Default 0.
+    temperature_gradient : float, optional
+        Through-thickness temperature gradient [K/m]. Default 0.
+    moisture_gradient : float, optional
+        Through-thickness moisture gradient [1/m]. Default 0.
     """
 
     delta_temperature: float = 0.0
@@ -77,6 +123,7 @@ class HygrothermalState:
 
     @property
     def is_null(self) -> bool:
+        """True when every field is zero."""
         return (
             self.delta_temperature == 0.0
             and self.delta_moisture == 0.0
@@ -86,12 +133,37 @@ class HygrothermalState:
 
     @property
     def is_uniform(self) -> bool:
+        """True when both gradients are zero."""
         return self.temperature_gradient == 0.0 and self.moisture_gradient == 0.0
 
     def temperature_at(self, z: float) -> float:
+        """Temperature change at height ``z`` above the mid-plane.
+
+        Parameters
+        ----------
+        z : float
+            Height above the laminate mid-plane [m].
+
+        Returns
+        -------
+        float
+            dT(z) [K].
+        """
         return self.delta_temperature + self.temperature_gradient * z
 
     def moisture_at(self, z: float) -> float:
+        """Moisture content change at height ``z`` above the mid-plane.
+
+        Parameters
+        ----------
+        z : float
+            Height above the laminate mid-plane [m].
+
+        Returns
+        -------
+        float
+            dC(z) [-].
+        """
         return self.delta_moisture + self.moisture_gradient * z
 
     def __add__(self, other: "HygrothermalState") -> "HygrothermalState":
@@ -103,6 +175,17 @@ class HygrothermalState:
         )
 
     def scaled(self, factor: float) -> "HygrothermalState":
+        """Every field multiplied by ``factor``.
+
+        Parameters
+        ----------
+        factor : float
+            Scale factor.
+
+        Returns
+        -------
+        HygrothermalState
+        """
         return HygrothermalState(
             self.delta_temperature * factor,
             self.delta_moisture * factor,
@@ -118,10 +201,34 @@ _PLANE_INDICES = (0, 1, 5)
 
 
 class HygrothermalEngine:
-    """Transforms ply expansion vectors into global strains and laminate resultants."""
+    """Free expansion strains of plies and the equivalent laminate resultants.
+
+    The engine is stateless; one instance serves any number of laminates [R7].
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import (
+    ...     HygrothermalEngine, HygrothermalState, Laminate, create_default_library)
+    >>> card = create_default_library().get("T300/5208")
+    >>> lam = Laminate.from_angles(card, [0, 90, 90, 0], ply_thickness=0.25e-3)
+    >>> N, M = HygrothermalEngine().resultants(lam, HygrothermalState(delta_temperature=-150.0))
+    >>> bool(N[0] < 0 and abs(M).max() < 1e-9)
+    True
+    """
 
     @staticmethod
     def properties_of(ply: "Ply") -> HygrothermalProperties:
+        """The ply's expansion coefficients, or zero expansion when its material has none.
+
+        Parameters
+        ----------
+        ply : Ply
+            The ply.
+
+        Returns
+        -------
+        HygrothermalProperties
+        """
         props = ply.material.hygrothermal
         return props if props is not None else ZERO_EXPANSION
 
@@ -130,17 +237,47 @@ class HygrothermalEngine:
     def material_free_strain(
         props: HygrothermalProperties, delta_temperature: float, delta_moisture: float
     ) -> np.ndarray:
-        """3D free expansion strain in material axes (engineering shear, Voigt)."""
+        """3D free expansion strain in material axes.
+
+        Parameters
+        ----------
+        props : HygrothermalProperties
+            Expansion coefficients.
+        delta_temperature : float
+            Temperature change [K].
+        delta_moisture : float
+            Moisture content change [-].
+
+        Returns
+        -------
+        numpy.ndarray
+            Strain in Voigt order [11, 22, 33, 23, 13, 12], engineering shear [-].
+        """
         return props.alpha_vector() * delta_temperature + props.beta_vector() * delta_moisture
 
     def global_free_strain_3d(
         self, ply: "Ply", state: HygrothermalState, z: float, mid_plane: float = 0.0
     ) -> np.ndarray:
-        """3D free strain at height z in global axes: eps_x = T_eps^-1 eps_1.
+        """3D free expansion strain of a ply at height ``z``, in global axes.
 
-        ``z`` is measured from the element reference surface and ``mid_plane`` is the
-        laminate mid-plane height on the same axis (``Laminate.offset``); the state's
-        gradients act about the mid-plane.
+        eps_global = T_eps^-1 eps_material [R7].
+
+        Parameters
+        ----------
+        ply : Ply
+            The ply that contains ``z``.
+        state : HygrothermalState
+            The environmental change.
+        z : float
+            Height above the reference surface [m].
+        mid_plane : float, optional
+            Height of the laminate mid-plane on the same axis (``Laminate.offset``);
+            the state's gradients act about it. Default 0.
+
+        Returns
+        -------
+        numpy.ndarray
+            Strain in Voigt order [xx, yy, zz, yz, xz, xy] [-].
         """
         props = self.properties_of(ply)
         zeta = z - mid_plane
@@ -148,11 +285,41 @@ class HygrothermalEngine:
         return np.linalg.solve(strain_rotation_3d(ply.angle), eps_material)
 
     def global_free_strain(self, ply: "Ply", state: HygrothermalState, z: float, mid_plane: float = 0.0) -> np.ndarray:
-        """In-plane free strain [eps_x, eps_y, gamma_xy] at height z in global axes."""
+        """In-plane free expansion strain of a ply at height ``z``, in global axes.
+
+        Parameters
+        ----------
+        ply : Ply
+            The ply that contains ``z``.
+        state : HygrothermalState
+            The environmental change.
+        z : float
+            Height above the reference surface [m].
+        mid_plane : float, optional
+            Height of the laminate mid-plane (``Laminate.offset``). Default 0.
+
+        Returns
+        -------
+        numpy.ndarray
+            [eps_x, eps_y, gamma_xy] [-].
+        """
         return self.global_free_strain_3d(ply, state, z, mid_plane)[list(_PLANE_INDICES)]
 
     def global_expansion_coefficients(self, ply: "Ply") -> Tuple[np.ndarray, np.ndarray]:
-        """Global in-plane (alpha_x, alpha_y, alpha_xy) and (beta_x, beta_y, beta_xy)."""
+        """In-plane expansion coefficients of a ply in global axes.
+
+        Parameters
+        ----------
+        ply : Ply
+            The ply.
+
+        Returns
+        -------
+        alpha : numpy.ndarray
+            [alpha_x, alpha_y, alpha_xy] [1/K].
+        beta : numpy.ndarray
+            [beta_x, beta_y, beta_xy] [-].
+        """
         props = self.properties_of(ply)
         T_inv = np.linalg.inv(strain_rotation_3d(ply.angle))
         alpha = (T_inv @ props.alpha_vector())[list(_PLANE_INDICES)]
@@ -163,13 +330,28 @@ class HygrothermalEngine:
     def resultants(
         self, laminate: "Laminate", state: HygrothermalState
     ) -> Tuple[np.ndarray, np.ndarray]:
-        """Exact environmental force and moment resultants {N_ht}, {M_ht}.
+        """Force and moment resultants equivalent to the free expansion.
 
-        With eps_ht(z) = e0 + e1 z inside each ply (linear fields)::
+        The free strain is linear in z inside each ply, eps_ht(z) = e0 + e1 z, so the
+        integrals are exact::
 
             N = sum_k Qbar_k (e0 h1 + e1 h2),  M = sum_k Qbar_k (e0 h2 + e1 h3)
 
-        where h1 = z_t - z_b, h2 = (z_t^2 - z_b^2)/2, h3 = (z_t^3 - z_b^3)/3.
+        with h1 = z_t - z_b, h2 = (z_t^2 - z_b^2) / 2 and h3 = (z_t^3 - z_b^3) / 3 [R7].
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+        state : HygrothermalState
+            The environmental change.
+
+        Returns
+        -------
+        N_ht : numpy.ndarray
+            [Nx, Ny, Nxy] [N/m].
+        M_ht : numpy.ndarray
+            [Mx, My, Mxy] [N m/m].
         """
         N = np.zeros(3)
         M = np.zeros(3)
@@ -189,6 +371,19 @@ class HygrothermalEngine:
         return N, M
 
     def resultant_vector(self, laminate: "Laminate", state: HygrothermalState) -> np.ndarray:
-        """Stacked 6-vector [N_ht; M_ht]."""
+        """The resultants stacked as one vector.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+        state : HygrothermalState
+            The environmental change.
+
+        Returns
+        -------
+        numpy.ndarray
+            [N_ht; M_ht], shape (6,).
+        """
         N, M = self.resultants(laminate, state)
         return np.concatenate([N, M])

@@ -25,11 +25,37 @@ def _require_positive(name: str, value: float) -> None:
 
 @dataclass(frozen=True)
 class ElasticProperties3D:
-    """Orthotropic elastic constants in principal material axes.
+    """Orthotropic elastic constants of a ply in its principal material axes.
 
-    ``v12``, ``v13`` and ``v23`` are the major Poisson ratios (strain in the second
-    direction caused by stress in the first). The minor ratios follow from the
-    reciprocity relation ``v_ji = v_ij * E_j / E_i``.
+    The nine constants define the 6 x 6 compliance in Voigt order
+    [11, 22, 33, 23, 13, 12] with engineering shear strains [R1]. ``v12``, ``v13``
+    and ``v23`` are the major Poisson ratios: the contraction in the second
+    direction under stress in the first. The minor ratios follow from reciprocity,
+    ``v_ji = v_ij E_j / E_i`` (see :attr:`v21`, :attr:`v31`, :attr:`v32`).
+
+    Parameters
+    ----------
+    E1, E2, E3 : float
+        Young's moduli along the fibre, in-plane transverse and through-thickness
+        axes [Pa].
+    v12, v23, v13 : float
+        Major Poisson ratios [-].
+    G12, G23, G13 : float
+        Shear moduli in the 1-2, 2-3 and 1-3 planes [Pa].
+
+    Raises
+    ------
+    ValueError
+        If a modulus is not positive and finite, a Poisson ratio is not finite, or
+        the compliance matrix is not positive definite (the constants are not
+        thermodynamically admissible).
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import ElasticProperties3D
+    >>> e = ElasticProperties3D.transversely_isotropic(181e9, 10.3e9, 0.28, 7.17e9, 0.40)
+    >>> round(e.G23 / 1e9, 3)
+    3.679
     """
 
     E1: float
@@ -59,6 +85,21 @@ class ElasticProperties3D:
     # ------------------------------------------------------------------ factories
     @classmethod
     def isotropic(cls, E: float, nu: float) -> "ElasticProperties3D":
+        """Isotropic material from Young's modulus and Poisson's ratio.
+
+        Parameters
+        ----------
+        E : float
+            Young's modulus [Pa].
+        nu : float
+            Poisson's ratio [-].
+
+        Returns
+        -------
+        ElasticProperties3D
+            Constants with E1 = E2 = E3 = E, all Poisson ratios ``nu`` and every shear
+            modulus G = E / (2 (1 + nu)).
+        """
         G = E / (2.0 * (1.0 + nu))
         return cls(E, E, E, nu, nu, nu, G, G, G)
 
@@ -66,25 +107,55 @@ class ElasticProperties3D:
     def transversely_isotropic(
         cls, E1: float, E2: float, v12: float, G12: float, v23: float
     ) -> "ElasticProperties3D":
-        """Transversely isotropic about the fibre axis (2-3 plane of isotropy)."""
+        """Transversely isotropic material, isotropic in the 2-3 plane.
+
+        Parameters
+        ----------
+        E1 : float
+            Fibre-direction modulus [Pa].
+        E2 : float
+            Transverse modulus, also used for E3 [Pa].
+        v12 : float
+            In-plane major Poisson ratio, also used for v13 [-].
+        G12 : float
+            In-plane shear modulus, also used for G13 [Pa].
+        v23 : float
+            Transverse Poisson ratio [-].
+
+        Returns
+        -------
+        ElasticProperties3D
+            Constants with E3 = E2, v13 = v12, G13 = G12 and
+            G23 = E2 / (2 (1 + v23)).
+        """
         G23 = E2 / (2.0 * (1.0 + v23))
         return cls(E1, E2, E2, v12, v23, v12, G12, G23, G12)
 
     # ----------------------------------------------------------- derived values
     @property
     def v21(self) -> float:
+        """Minor Poisson ratio v21 = v12 E2 / E1 [-]."""
         return self.v12 * self.E2 / self.E1
 
     @property
     def v31(self) -> float:
+        """Minor Poisson ratio v31 = v13 E3 / E1 [-]."""
         return self.v13 * self.E3 / self.E1
 
     @property
     def v32(self) -> float:
+        """Minor Poisson ratio v32 = v23 E3 / E2 [-]."""
         return self.v23 * self.E3 / self.E2
 
     def compliance_matrix(self) -> np.ndarray:
-        """6x6 compliance matrix S (strain = S @ stress) in Voigt order 11,22,33,23,13,12."""
+        """3D compliance matrix S, such that strain = S @ stress.
+
+        Returns
+        -------
+        numpy.ndarray
+            6 x 6 symmetric matrix in Voigt order [11, 22, 33, 23, 13, 12] with
+            engineering shear strains [1/Pa].
+        """
         S = np.zeros((6, 6))
         S[0, 0] = 1.0 / self.E1
         S[1, 1] = 1.0 / self.E2
@@ -98,11 +169,25 @@ class ElasticProperties3D:
         return S
 
     def stiffness_matrix(self) -> np.ndarray:
-        """6x6 stiffness matrix C (stress = C @ strain)."""
+        """3D stiffness matrix C, such that stress = C @ strain.
+
+        Returns
+        -------
+        numpy.ndarray
+            6 x 6 matrix, the inverse of :meth:`compliance_matrix` [Pa].
+        """
         return np.linalg.inv(self.compliance_matrix())
 
     def reduced_stiffness(self) -> np.ndarray:
-        """3x3 plane-stress reduced stiffness Q in order [11, 22, 12]."""
+        """Plane-stress reduced stiffness Q of the ply in material axes.
+
+        Returns
+        -------
+        numpy.ndarray
+            3 x 3 matrix in order [11, 22, 12] [Pa], with
+            Q11 = E1 / (1 - v12 v21), Q22 = E2 / (1 - v12 v21),
+            Q12 = v12 E2 / (1 - v12 v21) and Q66 = G12 [R2].
+        """
         denominator = 1.0 - self.v12 * self.v21
         Q11 = self.E1 / denominator
         Q22 = self.E2 / denominator
@@ -112,24 +197,63 @@ class ElasticProperties3D:
         )
 
     def transverse_shear_stiffness(self) -> np.ndarray:
-        """2x2 out-of-plane shear stiffness Q_s in order [23, 13]."""
+        """Transverse shear stiffness Q_s of the ply in material axes.
+
+        Returns
+        -------
+        numpy.ndarray
+            2 x 2 matrix diag(G23, G13), in order [23, 13] [Pa].
+        """
         return np.array([[self.G23, 0.0], [0.0, self.G13]], dtype=float)
 
     def with_updates(self, **changes: float) -> "ElasticProperties3D":
+        """Copy with some constants replaced.
+
+        Parameters
+        ----------
+        **changes : float
+            New values by field name, for example ``E2=8e9``.
+
+        Returns
+        -------
+        ElasticProperties3D
+            A new, validated instance.
+        """
         return replace(self, **changes)
 
     def as_dict(self) -> dict:
+        """The nine constants as a dictionary.
+
+        Returns
+        -------
+        dict
+            Field name to value.
+        """
         return {f.name: getattr(self, f.name) for f in fields(self)}
 
 
 @dataclass(frozen=True)
 class StrengthProperties3D:
-    """Lamina strength allowables in principal material axes (all positive magnitudes).
+    """Ply strengths in principal material axes, all as positive magnitudes.
 
-    ``Zt``/``Zc`` are through-thickness normal strengths; ``S13``/``S23`` are the
-    interlaminar (transverse) shear strengths. When omitted, the through-thickness
-    values default to the transversely isotropic assumption (Zt=Yt, Zc=Yc, S13=S12)
-    and S23 defaults to S12.
+    Parameters
+    ----------
+    Xt, Xc : float
+        Fibre-direction tensile and compressive strengths [Pa].
+    Yt, Yc : float
+        In-plane transverse tensile and compressive strengths [Pa].
+    S12 : float
+        In-plane shear strength [Pa].
+    Zt, Zc : float, optional
+        Through-thickness tensile and compressive strengths [Pa]. Default ``Yt``
+        and ``Yc`` (transverse isotropy).
+    S13, S23 : float, optional
+        Transverse (interlaminar) shear strengths [Pa]. Default ``S12``.
+
+    Raises
+    ------
+    ValueError
+        If a strength is not positive and finite.
     """
 
     Xt: float
@@ -152,6 +276,13 @@ class StrengthProperties3D:
             object.__setattr__(self, f.name, float(getattr(self, f.name)))
 
     def as_dict(self) -> dict:
+        """The nine strengths as a dictionary.
+
+        Returns
+        -------
+        dict
+            Field name to value.
+        """
         return {f.name: getattr(self, f.name) for f in fields(self)}
 
 
@@ -159,14 +290,31 @@ class StrengthProperties3D:
 # 3D rotations about the thickness axis (Bond matrices)
 # ---------------------------------------------------------------------------
 def reuter_matrix_3d() -> np.ndarray:
-    """Reuter matrix converting tensor to engineering shear strains (Voigt order)."""
+    """Reuter matrix that converts tensor shear strains to engineering shear strains.
+
+    Returns
+    -------
+    numpy.ndarray
+        diag(1, 1, 1, 2, 2, 2), in Voigt order [11, 22, 33, 23, 13, 12].
+    """
     return np.diag([1.0, 1.0, 1.0, 2.0, 2.0, 2.0])
 
 
 def stress_rotation_3d(theta_deg: float) -> np.ndarray:
-    """Bond matrix T_sigma mapping global stresses to material axes: sigma_1 = T @ sigma_x.
+    """Bond matrix that rotates stresses from global to material axes.
 
-    Voigt ordering [11, 22, 33, 23, 13, 12] with rotation theta about the 3-axis.
+    The rotation is about the 3 (thickness) axis by the ply angle, so that
+    sigma_material = T_sigma @ sigma_global [R1].
+
+    Parameters
+    ----------
+    theta_deg : float
+        Ply angle, counter-clockwise from the global x axis to the fibre [deg].
+
+    Returns
+    -------
+    numpy.ndarray
+        6 x 6 matrix in Voigt order [11, 22, 33, 23, 13, 12].
     """
     t = np.radians(theta_deg)
     c, s = np.cos(t), np.sin(t)
@@ -183,11 +331,40 @@ def stress_rotation_3d(theta_deg: float) -> np.ndarray:
 
 
 def strain_rotation_3d(theta_deg: float) -> np.ndarray:
-    """Engineering-strain rotation T_eps = R T_sigma R^-1 (eps_1 = T_eps @ eps_x)."""
+    """Bond matrix that rotates engineering strains from global to material axes.
+
+    T_eps = R T_sigma R^-1, with R the Reuter matrix, so that
+    eps_material = T_eps @ eps_global [R1].
+
+    Parameters
+    ----------
+    theta_deg : float
+        Ply angle [deg].
+
+    Returns
+    -------
+    numpy.ndarray
+        6 x 6 matrix in Voigt order [11, 22, 33, 23, 13, 12].
+    """
     R = reuter_matrix_3d()
     return R @ stress_rotation_3d(theta_deg) @ np.linalg.inv(R)
 
 
 def rotate_stiffness_3d(C: np.ndarray, theta_deg: float) -> np.ndarray:
-    """Rotate a 6x6 material stiffness into global axes: C_bar = T_sigma^-1 C T_eps."""
+    """Rotate a 3D stiffness from material to global axes.
+
+    C_bar = T_sigma^-1 C T_eps [R1].
+
+    Parameters
+    ----------
+    C : numpy.ndarray
+        6 x 6 stiffness in material axes [Pa].
+    theta_deg : float
+        Ply angle [deg].
+
+    Returns
+    -------
+    numpy.ndarray
+        6 x 6 stiffness in global axes [Pa].
+    """
     return np.linalg.inv(stress_rotation_3d(theta_deg)) @ C @ strain_rotation_3d(theta_deg)
