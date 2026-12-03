@@ -6,6 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-03
+
+The `v0.3.0` tag (2026-11-05) was made while `__version__` still said 0.2.0 and has no
+section of its own; it contained Puck's criterion and the array exposures, listed under
+**Added** below. Everything else here is new since `v0.3.0`.
+
 ### Documentation
 
 - A documentation site on GitHub Pages, <https://samhughes-fea.github.io/laminate-constitutive-model/>,
