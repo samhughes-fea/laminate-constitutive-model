@@ -133,10 +133,14 @@ dsigma_dp = np.zeros_like(stresses)  # from the model, for one design parameter
 df_dp = np.einsum("...i,...i->...", out["tsai_wu_gradient"], dsigma_dp)
 ```
 
-The criteria with a gradient are listed in `GRADIENT_CRITERIA`; each also has its own
-function (`tsai_wu_exposure_gradient`, `max_stress_exposure_gradient`). Tsai-Wu is
-smooth, so its gradient is exact for any non-zero state. Maximum stress is piecewise
-linear: its gradient is exact while the governing component stays the same, and
-`out["max_stress_mode_gap"]`, the relative gap to the runner-up ratio, warns when it
-is about to switch. Every exposure is degree-one homogeneous, so
+All four criteria have a gradient (`GRADIENT_CRITERIA`), and each also has its own
+function (`max_stress_exposure_gradient`, `tsai_wu_exposure_gradient`,
+`hashin_exposure_gradient`, `puck_exposure_gradient`). Tsai-Wu is smooth, so its
+gradient is exact for any non-zero state. The other three are maxima over components,
+modes or (Puck) action planes: their gradients are exact while the governing one stays
+the same, and `out["<criterion>_mode_gap"]`, the relative distance to the nearest
+switch, warns when it is about to change. Puck's gradient is taken at the fracture
+angle by the envelope theorem, after refining that angle by Newton steps, so its
+exposure here can exceed `puck_exposure`'s by about 1e-8 relative.
+Every exposure is degree-one homogeneous, so
 `gradient · σ = exposure`; the gradient of a zero state is returned as zero.

@@ -16,6 +16,7 @@ from typing import Callable, Dict, Union
 
 import numpy as np
 
+from ._tsai_wu import check_interaction, tsai_wu_coefficients
 from .laminate_materials_3d import StrengthProperties3D
 
 
@@ -260,10 +261,7 @@ class TsaiWuCriterion(FailureCriterion):
     name = "TsaiWu"
 
     def __init__(self, interaction: Union[str, float] = "hoffman"):
-        if isinstance(interaction, str) and interaction not in ("hoffman", "tsai-wu"):
-            raise ValueError("interaction must be 'hoffman', 'tsai-wu' or a float")
-        if not isinstance(interaction, str) and not -1.0 < float(interaction) < 1.0:
-            raise ValueError("a numeric interaction coefficient must lie in (-1, 1)")
+        check_interaction(interaction)
         self.interaction = interaction
 
     def coefficients(self, strength: StrengthProperties3D):
@@ -281,25 +279,7 @@ class TsaiWuCriterion(FailureCriterion):
         FF : numpy.ndarray
             Shape (6, 6), quadratic coefficients [1/Pa^2].
         """
-        Xt, Xc, Yt, Yc, Zt, Zc = strength.Xt, strength.Xc, strength.Yt, strength.Yc, strength.Zt, strength.Zc
-        F = np.array([1 / Xt - 1 / Xc, 1 / Yt - 1 / Yc, 1 / Zt - 1 / Zc, 0.0, 0.0, 0.0])
-        Fd = np.array([1 / (Xt * Xc), 1 / (Yt * Yc), 1 / (Zt * Zc),
-                       1 / strength.S23**2, 1 / strength.S13**2, 1 / strength.S12**2])
-        FF = np.diag(Fd)
-        if self.interaction == "hoffman":
-            C3 = 0.5 * (Fd[0] + Fd[1] - Fd[2])
-            C2 = Fd[0] - C3
-            C1 = Fd[1] - C3
-            F12, F13, F23 = -C3, -C2, -C1
-        else:
-            f = -0.5 if self.interaction == "tsai-wu" else float(self.interaction)
-            F12 = f * np.sqrt(Fd[0] * Fd[1])
-            F13 = f * np.sqrt(Fd[0] * Fd[2])
-            F23 = f * np.sqrt(Fd[1] * Fd[2])
-        FF[0, 1] = FF[1, 0] = F12
-        FF[0, 2] = FF[2, 0] = F13
-        FF[1, 2] = FF[2, 1] = F23
-        return F, FF
+        return tsai_wu_coefficients(strength, self.interaction)
 
     def evaluate(self, stress, strength):
         """Evaluate the criterion at one stress state.
