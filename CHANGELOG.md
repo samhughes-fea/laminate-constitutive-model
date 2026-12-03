@@ -29,7 +29,7 @@ All notable changes to this project are listed here. The format follows
   deformation (with the derivation of k = 5/6), R5 refined zig-zag theory and R6
   layerwise theory and its condensation, which is shown to equal condensed RZT. Two
   new tests check the generalised section's classical blocks and the shear
-  correction energy. (#PR)
+  correction energy. (#24)
 
 ### Changed
 
