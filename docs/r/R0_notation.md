@@ -64,6 +64,24 @@ table in the same change.
 | $\mathbf{q}$ | Transverse shear resultants $[Q_{yz}, Q_{xz}]$ | N/m | (R3.12) |
 | $\mathbf{A}_s$ | Transverse shear stiffness of a section | N/m | (R3.11) |
 | $p$ | Penalty factor on the CLPT shear stiffness | – | (R3.11) |
+| $\boldsymbol\beta$ | Rotations of the normal, $[\beta_x, \beta_y]$ | rad | [R4](R4_generalised_fsdt.md), (R4.1) |
+| $m$; $\mathbf{H}_j$, $\mathbf{a}_j$ | Number of enrichment functions; function $j$ (2 x 2) and its amplitudes | –; –, m | (R4.1) |
+| $\mathbf{M}(\mathbf{H})$ | Membrane operator of an enrichment function | – | (R4.2) |
+| $\mathbf{E}(z)$, $\mathbf{e}$ | In-plane strain operator; generalised membrane strains | – | (R4.3) |
+| $\mathbf{E}_s(z)$, $\mathbf{s}$ | Shear strain operator; generalised shear strains | – | (R4.4) |
+| $\mathbf{P}$ | Swap from displacement order $[x, y]$ to shear order $[yz, xz]$ | – | (R4.4) |
+| $\mathcal{U}$ | Strain energy per unit area | J/m² | (R4.5) |
+| $\mathbf{C}_{ee}, \mathbf{C}_{ss}$ | Generalised section matrices | N/m, N, N·m | (R4.6) |
+| $k$ | Shear correction factor (in R4 only; elsewhere the ply index) | – | (R4.10) |
+| $\mathbf{S}_k$ | Ply transverse shear compliance, $\bar{\mathbf{Q}}_{s,k}^{-1}$ | 1/Pa | [R5](R5_refined_zigzag.md) |
+| $\boldsymbol\phi(z)$, $\boldsymbol\psi$ | Zig-zag function (2 x 2); zig-zag amplitudes | m, – | (R5.1) |
+| $\mathbf{b}_k$ | Zig-zag slope in ply $k$ | – | (R5.3) |
+| $\mathbf{G}$ | Effective (series) transverse shear stiffness | Pa | (R5.5) |
+| $L$, $n_s$ | Number of numerical layers; sub-layers per ply | – | [R6](R6_layerwise.md) |
+| $\mathbf{U}_I$, $\Phi_I(z)$ | Displacement of interface $I$; its hat function | m, – | (R6.1), (R6.2) |
+| $\mathbf{A}_{LW}$, $\mathbf{P}_{LW}$ | Layerwise membrane thickness matrix; planar-field projection | N/m, m | (R6.4), (R6.5) |
+| $\mathbf{K}$, $\mathbf{J}$ | Layerwise shear energy matrix; mean-shear constraint | –, 1/m | (R6.7), (R6.8) |
+| $\boldsymbol\Gamma_\ell$ | Shear strain of layer $\ell$ per unit mean shear strain | – | (R6.9) |
 
 ## Bibliography
 

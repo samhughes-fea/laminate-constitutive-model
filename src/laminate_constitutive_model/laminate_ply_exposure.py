@@ -34,6 +34,7 @@ from typing import Dict, Tuple, Union
 
 import numpy as np
 
+from ._tsai_wu import tsai_wu_coefficients
 from .laminate_materials_3d import StrengthProperties3D
 
 __all__ = [
@@ -41,11 +42,13 @@ __all__ = [
     "GRADIENT_CRITERIA",
     "PuckParameters",
     "hashin_exposure",
+    "hashin_exposure_gradient",
     "max_stress_exposure",
     "max_stress_exposure_gradient",
     "ply_exposure_gradients",
     "ply_exposures",
     "puck_exposure",
+    "puck_exposure_gradient",
     "tsai_wu_exposure",
     "tsai_wu_exposure_gradient",
 ]
@@ -195,10 +198,8 @@ def tsai_wu_exposure(stress, strength: StrengthProperties3D,
     ValueError
         If the last axis of ``stress`` does not have 6 components.
     """
-    from .laminate_failure_criteria import TsaiWuCriterion
-
     s = _stress(stress)
-    F, FF = TsaiWuCriterion(interaction).coefficients(strength)
+    F, FF = tsai_wu_coefficients(strength, interaction)
     a = np.einsum("...i,ij,...j->...", s, FF, s)
     b = s @ F
     return _quadratic_exposure(a, b)
@@ -397,7 +398,7 @@ def ply_exposures(stress, strength: StrengthProperties3D, tsai_wu_interaction: U
 # sign of a stress); at a zero stress state it is returned as zero.
 
 #: criteria with a stress gradient, in ``ply_exposure_gradients`` output order
-GRADIENT_CRITERIA = ("max_stress", "tsai_wu")
+GRADIENT_CRITERIA = ("max_stress", "tsai_wu", "hashin", "puck")
 
 _STRENGTH_ATTRS = (("Xt", "Xc"), ("Yt", "Yc"), ("Zt", "Zc"), ("S23", "S23"), ("S13", "S13"), ("S12", "S12"))
 
@@ -526,10 +527,8 @@ def tsai_wu_exposure_gradient(stress, strength: StrengthProperties3D,
     >>> bool(np.isclose(g @ stress, f))  # Euler's identity: f is degree-one homogeneous
     True
     """
-    from .laminate_failure_criteria import TsaiWuCriterion
-
     s = _stress(stress)
-    F, FF = TsaiWuCriterion(interaction).coefficients(strength)
+    F, FF = tsai_wu_coefficients(strength, interaction)
     a_raw = np.einsum("...i,ij,...j->...", s, FF, s)
     b = s @ F
     f = _quadratic_exposure(a_raw, b)
@@ -548,7 +547,8 @@ def _mode_gap(terms: np.ndarray) -> np.ndarray:
 
 
 def ply_exposure_gradients(stress, strength: StrengthProperties3D, criteria=GRADIENT_CRITERIA,
-                           tsai_wu_interaction: Union[str, float] = "tsai-wu") -> Dict[str, np.ndarray]:
+                           tsai_wu_interaction: Union[str, float] = "tsai-wu",
+                           puck: PuckParameters = PuckParameters()) -> Dict[str, np.ndarray]:
     """Exposures and their stress gradients for an array of stress states.
 
     The gradient ``d f / d stress`` is the ply-level half of a design sensitivity: a
@@ -566,16 +566,20 @@ def ply_exposure_gradients(stress, strength: StrengthProperties3D, criteria=GRAD
         Which criteria to evaluate, from ``GRADIENT_CRITERIA``.
     tsai_wu_interaction : str or float, default "tsai-wu"
         Passed to ``tsai_wu_exposure_gradient``.
+    puck : PuckParameters, optional
+        Passed to ``puck_exposure_gradient``.
 
     Returns
     -------
     dict of str to numpy.ndarray
         For each criterion ``c``: ``c`` (the exposure, shape ``(...)``) and
-        ``c + "_gradient"`` (shape ``(..., 6)``, 1/Pa). For ``"max_stress"`` also
-        ``"max_stress_mode"`` and ``"max_stress_mode_gap"``: the relative gap
-        ``(f - f_2) / f`` to the runner-up component ratio ``f_2``, so a small gap warns
-        that the governing component, and with it the gradient, is about to switch
-        (infinite for a zero state).
+        ``c + "_gradient"`` (shape ``(..., 6)``, 1/Pa). For ``"max_stress"``,
+        ``"hashin"`` and ``"puck"`` also ``c + "_mode"`` and ``c + "_mode_gap"``, the
+        relative distance, in exposure, to the nearest switch of the governing
+        component, mode, stress sign or (Puck) fracture plane: 0 at a switch, where
+        the gradient jumps, and infinite for a zero state. For max stress it is
+        ``(f - f_2) / f`` with ``f_2`` the runner-up component ratio. For ``"puck"``
+        also ``"puck_angle"``, the refined fracture-plane angle in degrees.
 
     Raises
     ------
@@ -602,4 +606,244 @@ def ply_exposure_gradients(stress, strength: StrengthProperties3D, criteria=GRAD
         out["max_stress_mode_gap"] = _mode_gap(_max_stress_terms(s, strength))
     if "tsai_wu" in criteria:
         out["tsai_wu"], out["tsai_wu_gradient"] = tsai_wu_exposure_gradient(s, strength, tsai_wu_interaction)
+    if "hashin" in criteria:
+        f, g, mode, gap = _hashin_gradient(s, strength)
+        out["hashin"], out["hashin_gradient"], out["hashin_mode"], out["hashin_mode_gap"] = f, g, mode, gap
+    if "puck" in criteria:
+        f, g, mode, angle, gap = _puck_gradient(s, strength, puck)
+        out["puck"], out["puck_gradient"], out["puck_mode"], out["puck_angle"] = f, g, mode, angle
+        out["puck_mode_gap"] = gap
     return out
+
+
+def _relative(x, f) -> np.ndarray:
+    """``x / f`` where ``f > 0``, else infinite."""
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(f > 0, np.abs(x) / np.where(f > 0, f, 1.0), np.inf)
+
+
+def _hashin_gradient(s: np.ndarray, st: StrengthProperties3D):
+    """Hashin exposure, gradient, mode and mode gap (see ``hashin_exposure_gradient``)."""
+    f, mode = hashin_exposure(s, st)
+    s1, s2, s3, t23, t13, t12 = np.moveaxis(s, -1, 0)
+    zero = np.zeros_like(s1)
+    # d(long_shear): long_shear = (t12/S12)^2 + (t13/S13)^2
+    d_long = np.stack([zero, zero, zero, zero, 2 * t13 / st.S13**2, 2 * t12 / st.S12**2], -1)
+    # fibre tension sqrt((s1/Xt)^2 + long_shear); fibre compression -s1/Xc
+    long_shear = (t12 / st.S12) ** 2 + (t13 / st.S13) ** 2
+    ft = np.sqrt((s1 / st.Xt) ** 2 + long_shear)
+    d_ft_sq = d_long + np.stack([2 * s1 / st.Xt**2, zero, zero, zero, zero, zero], -1)
+    g_ft = np.where((ft > 0)[..., None], d_ft_sq / (2 * np.where(ft > 0, ft, 1.0))[..., None], 0.0)
+    g_fc = np.zeros(s.shape)
+    g_fc[..., 0] = -1.0 / st.Xc
+    fibre = np.where(s1 >= 0, ft, -s1 / st.Xc)
+    g_fibre = np.where((s1 >= 0)[..., None], g_ft, g_fc)
+    # matrix: sn = s2 + s3, trans_shear = (t23^2 - s2 s3) / S23^2
+    sn = s2 + s3
+    d_trans = np.stack([zero, -s3 / st.S23**2, -s2 / st.S23**2, 2 * t23 / st.S23**2, zero, zero], -1)
+    d_sn = np.zeros(s.shape)
+    d_sn[..., 1:3] = 1.0
+    q = (sn / st.Yt) ** 2 + (t23**2 - s2 * s3) / st.S23**2 + long_shear
+    mt = np.sqrt(np.maximum(q, 0.0))
+    d_q = (2 * sn / st.Yt**2)[..., None] * d_sn + d_trans + d_long
+    g_mt = np.where((mt > 0)[..., None], d_q / (2 * np.where(mt > 0, mt, 1.0))[..., None], 0.0)
+    a_c = (sn / (2 * st.S23)) ** 2 + (t23**2 - s2 * s3) / st.S23**2 + long_shear
+    c_b = ((st.Yc / (2 * st.S23)) ** 2 - 1.0) / st.Yc
+    b_c = c_b * sn
+    mc = _quadratic_exposure(a_c, b_c)
+    d_a = (sn / (2 * st.S23**2))[..., None] * d_sn + d_trans + d_long
+    d_a = np.where((a_c > 0)[..., None], d_a, 0.0)
+    g_mc = _quadratic_exposure_gradient(mc, b_c, d_a, c_b * d_sn)
+    matrix = np.where(sn >= 0, mt, mc)
+    g_matrix = np.where((sn >= 0)[..., None], g_mt, g_mc)
+    fibre_governs = fibre >= matrix
+    g = np.where(fibre_governs[..., None], g_fibre, g_matrix)
+    # switches: fibre <-> matrix, the sign of s1 (the fibre value jumps there) and the
+    # sign of sn (the matrix gradient kinks there)
+    gap = np.minimum(_relative(fibre - matrix, f),
+                     np.where(fibre_governs, _relative(s1 / np.where(s1 >= 0, st.Xt, st.Xc), f),
+                              _relative(sn / np.where(sn >= 0, st.Yt, st.Yc), f)))
+    return f, g, mode, gap
+
+
+def hashin_exposure_gradient(stress, strength: StrengthProperties3D
+                             ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Hashin (1980, 3D) exposure, its gradient with respect to the stress, and the mode.
+
+    The gradient is that of the governing mode, each in closed form: the fibre and
+    matrix tension modes are square roots of quadratics, and matrix compression is
+    differentiated implicitly like Tsai-Wu. It is exact within a mode; it jumps where
+    the governing mode changes, where ``s1`` changes sign (the fibre exposure itself
+    jumps there when the longitudinal shear is non-zero) and where ``s2 + s3`` changes
+    sign. ``ply_exposure_gradients`` reports the distance to these switches
+    (``"hashin_mode_gap"``).
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D
+        Ply strengths in Pa.
+
+    Returns
+    -------
+    exposure : numpy.ndarray, shape (...)
+        As ``hashin_exposure``. Dimensionless.
+    gradient : numpy.ndarray, shape (..., 6)
+        ``d exposure / d stress`` in 1/Pa; zero for a zero stress state.
+    mode : numpy.ndarray of str, shape (...)
+        As ``hashin_exposure``.
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import StrengthProperties3D, hashin_exposure_gradient
+    >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+    >>> f, g, mode = hashin_exposure_gradient([-600e6, 0, 0, 0, 0, 0], s)
+    >>> float(f), float(g[0] * 1.2e9), str(mode)
+    (0.5, -1.0, 'FC')
+    """
+    f, g, mode, _ = _hashin_gradient(_stress(stress), strength)
+    return f, g, mode
+
+
+def _puck_iff_gradient(s2, s3, t23, t13, t12, strength, puck: PuckParameters, theta):
+    """Puck's inter-fibre exposure at a fixed plane ``theta`` and its stress gradient."""
+    c, sn_ = np.cos(theta), np.sin(theta)
+    sig_n = s2 * c * c + s3 * sn_ * sn_ + 2 * t23 * sn_ * c
+    tau_nt = (s3 - s2) * sn_ * c + t23 * (c * c - sn_ * sn_)
+    tau_n1 = t13 * sn_ + t12 * c
+    z = np.zeros_like(c)
+    d_sig = np.stack([z, c * c, sn_ * sn_, 2 * sn_ * c, z, z], -1)
+    d_nt = np.stack([z, -sn_ * c, sn_ * c, c * c - sn_ * sn_, z, z], -1)
+    d_n1 = np.stack([z, z, z, z, sn_, c], -1)
+    RTp, RTT, RTL = strength.Yt, puck.R_TT(strength), strength.S12
+    A, B = tau_nt**2, tau_n1**2
+    shear2 = A + B
+    pos = shear2 > 0
+    safe2 = np.where(pos, shear2, 1.0)
+    cos2 = np.where(pos, A / safe2, 0.0)
+    sin2 = np.where(pos, B / safe2, 1.0)
+    # d cos2 / d tau_nt and d tau_n1; sin2 = 1 - cos2
+    dc_nt = np.where(pos, 2 * tau_nt * B / safe2**2, 0.0)
+    dc_n1 = np.where(pos, -2 * tau_n1 * A / safe2**2, 0.0)
+    tension = sig_n >= 0
+    alpha = puck.p_TT / RTT
+    beta = np.where(tension, puck.p_TL_t, puck.p_TL_c) / RTL
+    p = alpha * cos2 + beta * sin2
+    dp_nt, dp_n1 = (alpha - beta) * dc_nt, (alpha - beta) * dc_n1
+    k = np.where(tension, 1.0 / RTp - p, p)  # coefficient of sig_n under the root
+    W = np.sqrt((k * sig_n) ** 2 + (tau_nt / RTT) ** 2 + (tau_n1 / RTL) ** 2)
+    f = W + p * sig_n
+    safeW = np.where(W > 0, W, 1.0)
+    df_dsig = k * k * sig_n / safeW + p
+    dk_dp = np.where(tension, -1.0, 1.0)
+    df_dp = k * dk_dp * sig_n**2 / safeW + sig_n
+    df_dnt = tau_nt / (RTT**2 * safeW) + df_dp * dp_nt
+    df_dn1 = tau_n1 / (RTL**2 * safeW) + df_dp * dp_n1
+    g = df_dsig[..., None] * d_sig + df_dnt[..., None] * d_nt + df_dn1[..., None] * d_n1
+    return f, np.where((W > 0)[..., None], g, 0.0), sig_n
+
+
+def _puck_refine(s2, s3, t23, t13, t12, strength, puck, theta, iterations=4, h=1e-4):
+    """Newton steps on ``d f_IFF / d theta = 0`` from the grid-and-parabola angle."""
+    for _ in range(iterations):
+        f0 = _puck_iff(s2, s3, t23, t13, t12, strength, puck, theta)
+        fp = _puck_iff(s2, s3, t23, t13, t12, strength, puck, theta + h)
+        fm = _puck_iff(s2, s3, t23, t13, t12, strength, puck, theta - h)
+        d1, d2 = (fp - fm) / (2 * h), (fp - 2 * f0 + fm) / h**2
+        with np.errstate(invalid="ignore", divide="ignore"):
+            step = np.where(d2 < 0, -d1 / d2, 0.0)
+        step = np.clip(step, -np.radians(1.0), np.radians(1.0))
+        new = theta + step
+        better = _puck_iff(s2, s3, t23, t13, t12, strength, puck, new) >= f0
+        theta = np.where(better, new, theta)
+    return theta
+
+
+def _puck_gradient(s: np.ndarray, strength: StrengthProperties3D, puck: PuckParameters):
+    """Puck exposure, gradient, mode, angle and mode gap (see ``puck_exposure_gradient``)."""
+    _, _, angle0 = puck_exposure(s, strength, puck)
+    s1, s2, s3, t23, t13, t12 = np.moveaxis(s, -1, 0)
+    theta = _puck_refine(s2, s3, t23, t13, t12, strength, puck, np.radians(angle0))
+    iff, g_iff, sig_n = _puck_iff_gradient(s2, s3, t23, t13, t12, strength, puck, theta)
+    ff = np.where(s1 >= 0, s1 / strength.Xt, -s1 / strength.Xc)
+    g_ff = np.zeros(s.shape)
+    g_ff[..., 0] = np.where(s1 >= 0, 1.0 / strength.Xt, -1.0 / strength.Xc)
+    f = np.maximum(ff, iff)
+    ff_governs = ff >= iff
+    g = np.where(ff_governs[..., None], np.where((f > 0)[..., None], g_ff, 0.0), g_iff)
+    iff_mode = np.where(sig_n >= 0, "IFF-A", np.where(np.abs(np.degrees(theta)) < 0.5, "IFF-B", "IFF-C"))
+    mode = np.where(ff_governs, np.where(s1 >= 0, "FFT", "FFC"), iff_mode)
+    # switches: FF <-> IFF, the sign of the action-plane normal stress, and a second
+    # action plane overtaking the first (the two best local maxima of the grid search)
+    f_all = _puck_iff(s2[..., None], s3[..., None], t23[..., None], t13[..., None], t12[..., None],
+                      strength, puck, _THETA)
+    peak = (f_all >= np.roll(f_all, 1, -1)) & (f_all >= np.roll(f_all, -1, -1))
+    peaks = np.sort(np.where(peak, f_all, -np.inf), axis=-1)
+    second = np.where(np.isfinite(peaks[..., -2]), peaks[..., -2], -np.inf)
+    plane_gap = np.where(np.isfinite(second), _relative(iff - second, f), np.inf)
+    R = np.where(sig_n >= 0, strength.Yt, strength.Yc)
+    iff_gap = np.minimum(_relative(sig_n / R, f), plane_gap)
+    gap = np.minimum(_relative(ff - iff, f), np.where(ff_governs, np.inf, iff_gap))
+    return f, g, mode, np.degrees(theta), gap
+
+
+def puck_exposure_gradient(stress, strength: StrengthProperties3D, puck: PuckParameters = PuckParameters()
+                           ) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Puck exposure, its gradient with respect to the stress, the mode and the angle.
+
+    The inter-fibre exposure is a maximum over the action-plane angle, so by the
+    envelope theorem its gradient is the partial derivative at the fracture angle
+    ``theta*`` with the angle held fixed, taken here in closed form. Because that
+    gradient is only as good as ``theta*``, the angle of ``puck_exposure`` (a 1-degree
+    search and a parabola) is first refined by Newton steps on
+    ``d f / d theta = 0``. The exposure returned is evaluated at the refined angle, so
+    it can exceed ``puck_exposure``'s by a small amount (below 1e-6 relative in the
+    tests). Without the refinement the gradient would be off by about 2e-4 relative;
+    with it, it matches central differences to about 1e-8.
+
+    The gradient jumps where fibre and inter-fibre failure swap, where the normal
+    stress on the fracture plane changes sign, and where another action plane takes
+    over; ``ply_exposure_gradients`` reports the distance to these
+    (``"puck_mode_gap"``).
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D
+        Ply strengths in Pa.
+    puck : PuckParameters, optional
+        The inclination parameters; glass-epoxy defaults.
+
+    Returns
+    -------
+    exposure : numpy.ndarray, shape (...)
+        The larger of the fibre and inter-fibre exposures. Dimensionless.
+    gradient : numpy.ndarray, shape (..., 6)
+        ``d exposure / d stress`` in 1/Pa; zero for a zero stress state.
+    mode : numpy.ndarray of str, shape (...)
+        As ``puck_exposure``.
+    angle : numpy.ndarray, shape (...)
+        The refined fracture-plane angle in degrees.
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import StrengthProperties3D, puck_exposure_gradient
+    >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+    >>> f, g, mode, angle = puck_exposure_gradient([0, 25e6, 0, 0, 0, 0], s)
+    >>> float(f), g * 1e9, str(mode), float(angle)
+    (0.5, array([ 0., 20.,  0.,  0.,  0.,  0.]), 'IFF-A', 0.0)
+    """
+    f, g, mode, angle, _ = _puck_gradient(_stress(stress), strength, puck)
+    return f, g, mode, angle

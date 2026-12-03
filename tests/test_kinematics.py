@@ -153,3 +153,29 @@ def test_rzt_generalised_stiffness_shapes(unsymmetric):
     assert out["B_phi"].shape == (3, 4) and out["D_phiphi"].shape == (4, 4)
     assert np.allclose(out["D_phiphi"], out["D_phiphi"].T)
     assert np.all(np.linalg.eigvalsh(out["D_phiphi"]) >= -1e-12)
+
+
+@pytest.mark.parametrize("model", [RefinedZigZagModel(), LayerwiseModel(), LayerwiseModel(sublayers=3)])
+def test_generalised_section_contains_the_classical_blocks(unsymmetric, model):
+    # R4: the [eps0, kappa] and gamma0 blocks of C_ee and C_ss are ABD and sum Qbar_s h
+    gs = model.generalized_section(unsymmetric)
+    assert gs.n_functions > 0
+    abd = integrate_abd(unsymmetric)
+    raw = sum(p.Q_bar_s * p.thickness for p in unsymmetric.plies)
+    assert np.allclose(gs.C_ee[:6, :6], abd, rtol=1e-10, atol=1e-10 * abs(abd).max())
+    assert np.allclose(gs.C_ss[:2, :2], raw, rtol=1e-10)
+
+
+def test_shear_correction_matches_parabolic_shear_energy(cfrp):
+    # R4: k = 5/6 makes the uniform-strain energy of FSDT equal to that of the
+    # parabolic stress profile in a homogeneous ply
+    lam = Laminate.from_angles(cfrp, [0], 2e-3)
+    q = np.array([150.0, 400.0])
+    z = np.linspace(-1e-3, 1e-3, 4001)
+    clpt = CLPTModel()
+    gamma0 = np.linalg.solve(clpt.transverse_shear_matrix(lam), q)
+    tau = np.array([clpt.transverse_shear_stress(lam, zi, gamma0) for zi in z])
+    S = np.linalg.inv(lam.plies[0].Q_bar_s)
+    parabolic = 0.5 * trapezoid(np.einsum("ni,ij,nj->n", tau, S, tau), z)
+    uniform = 0.5 * q @ np.linalg.solve(FSDTModel().transverse_shear_matrix(lam), q)
+    assert parabolic == pytest.approx(uniform, rel=1e-6)
