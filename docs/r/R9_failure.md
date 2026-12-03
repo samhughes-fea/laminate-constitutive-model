@@ -150,8 +150,9 @@ C_3 = \tfrac12(F_{11} + F_{22} - F_{33}),
   $F_{12} = -C_3$, $F_{13} = -C_2$, $F_{23} = -C_1$. With the default
   $Z_t = Y_t$, $Z_c = Y_c$, $F_{33} = F_{22}$ and so $F_{12} = -1/(2X_tX_c)$.
 
-The default closure is the one stated in the API reference of
-{py:class}`~laminate_constitutive_model.TsaiWuCriterion`. Along a load path
+The default closure is the textbook one, for consistency across the repositories
+that use these criteria ([decision 0001](../decisions/0001-tsai-wu-default.md)).
+Along a load path
 (R9.6) has the third form of Section 3.1, with $a = F_{ij}\sigma_i\sigma_j$ and
 $b = F_i\sigma_i$, so the exposure is (R9.2). Since $a \ge 0$ for a closed surface,
 the root is real; the code clamps $a$ at zero against round-off.
