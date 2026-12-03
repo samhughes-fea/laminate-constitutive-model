@@ -57,7 +57,10 @@ select = ["E9", "F"]
 "examples/**" = ["F841", "E402"]
 
 [tool.mypy]
-# docs/conventions/TYPING.md: the whole package is at level 2 (checked bodies)
+# Typing levels: https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/typing.md
+# This repository: the whole package is at level 2 (checked bodies)
+# Next 1: The whole package to level 3: about 30 unannotated signatures, most in
+#   `laminate_failure_criteria.py` and `laminate_ply_exposure.py`.
 python_version = "3.11"
 files = ["src/laminate_constitutive_model"]
 ignore_missing_imports = true
