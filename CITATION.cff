@@ -1,0 +1,23 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "laminate-constitutive-model: ply and laminate constitutive behaviour of composites"
+type: software
+authors:
+  - family-names: Hughes
+    given-names: Sam
+version: 0.3.0
+license: MIT
+repository-code: "https://github.com/samhughes-fea/laminate-constitutive-model"
+url: "https://samhughes-fea.github.io/laminate-constitutive-model/"
+abstract: >-
+  The constitutive behaviour of composite plies and laminates, with NumPy alone:
+  3D orthotropic materials and a material library, plies and laminates with Q,
+  Q-bar and ABD, section stiffness of CLPT, FSDT, refined zig-zag and layerwise
+  theories, hygrothermal resultants, failure criteria and array exposures, and
+  Pagano's exact solution as a benchmark.
+keywords:
+  - composites
+  - classical laminate theory
+  - ABD matrix
+  - zig-zag theory
+  - failure criteria

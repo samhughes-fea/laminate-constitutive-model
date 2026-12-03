@@ -1,0 +1,72 @@
+# U4 · Conventions, defaults and errors
+
+## Conventions
+
+| Item | Convention |
+|---|---|
+| Units | Any consistent set. The default material library is SI: Pa, m, kg/m³, 1/K. |
+| Material axes | 1 = fibre, 2 = in-plane transverse, 3 = thickness. |
+| 3D Voigt order | [11, 22, 33, 23, 13, 12], with engineering shear strains. |
+| Plane order | [11, 22, 12] in material axes, [x, y, xy] in global axes. |
+| Shear vectors | [γyz, γxz] in global axes and [γ23, γ13] in material axes, so Q_s = diag(G23, G13). |
+| Ply angle | Degrees, counter-clockwise about the laminate normal, from the global x axis to the fibre. In shell-fem, x is the element's `material_axis` projected onto the element plane. |
+| Stacking | Plies are listed bottom to top. |
+| Thickness coordinate | z is measured from the reference surface, which is the mid-plane unless the laminate has an `offset`. |
+| Resultants | N in force per unit width, M in moment per unit width; ABD relates [N; M] to [ε⁰; κ]. |
+| Strengths | Positive magnitudes, compressive ones included. |
+| Exposure | 1 / strength ratio: linear in the load, 1 at failure. Margin = 1 / exposure − 1. |
+
+## The default material library
+
+`create_default_library()` returns typical handbook values for examples and
+verification. Use certified allowables for design.
+
+| Name | Type | E1 (GPa) | E2 (GPa) | G12 (GPa) | Xt / Xc (MPa) | Source |
+|---|---|---|---|---|---|---|
+| `T300/5208` | carbon/epoxy | 181 | 10.3 | 7.17 | 1500 / 1500 | Tsai and Hahn |
+| `AS4/3501-6` | carbon/epoxy | 142 | 10.3 | 7.2 | 2280 / 1725 | Daniel and Ishai |
+| `IM7/8552` | carbon/epoxy | 171.4 | 9.08 | 5.29 | 2326 / 1200 | handbook |
+| `E-glass/epoxy` | glass/epoxy | 38.6 | 8.27 | 4.14 | 1062 / 610 | Tsai and Hahn |
+| `Al-6061-T6` | isotropic aluminium | 68.9 | 68.9 | 25.9 | 276 / 276 (yield) | handbook |
+
+## Defaults
+
+| Where | Parameter | Default | Meaning |
+|---|---|---|---|
+| `Ply` | `angle` | 0.0 | degrees |
+| `Laminate`, `Laminate.from_angles` | `offset` | 0.0 | reference surface at the mid-plane |
+| `CLPTModel` | `penalty` | 1000 | shear penalty factor on Σ Q̄_s h |
+| `FSDTModel` | `shear_correction` | 5/6 | must lie in (0, 1] |
+| `RefinedZigZagModel` | `condensed` | False | zig-zag amplitudes kept as extra DOFs |
+| `LayerwiseModel` | `condensed`, `sublayers` | False, 1 | interface DOFs kept; one sub-layer per ply |
+| `ply_stress_strain` | `positions` | `("bottom", "mid", "top")` | where in each ply |
+| `TsaiWuCriterion`, `tsai_wu_exposure`, `ply_exposures` | `interaction` | `"hoffman"` | F12 = −1/(2 Xt Xc) in plane stress |
+| `HashinCriterion` | `variant` | `"3d"` | `"2d"` for the plane-stress form |
+| `DelaminationOnsetCriterion` | `compression_factor` | 0.0 | through-thickness compression does not help |
+| `PuckParameters` | `p_TL_t`, `p_TL_c`, `p_TT` | 0.30, 0.25, 0.25 | inclination parameters (glass/epoxy values; carbon/epoxy is about 0.35, 0.30, 0.25 to 0.30) |
+| `TemperatureDependentMaterial` | `extrapolate` | False | raise outside the table |
+| `PaganoPlate` | `q0`, `m`, `n`, `sublayers` | 1.0, 1, 1, 8 | load amplitude, half-waves, transfer-matrix sub-layers |
+| failure results | `FAILURE_TOLERANCE` | 1e-9 | an index within this of 1 counts as failure |
+
+## Errors
+
+Every error is raised when an object is built or a function is called, never later.
+
+| Error | Raised by | When |
+|---|---|---|
+| `ValueError` | `ElasticProperties3D` | a modulus is not positive and finite, a Poisson ratio is not finite, or the compliance matrix is not positive definite |
+| `ValueError` | `StrengthProperties3D` | a strength is not positive and finite |
+| `ValueError` | `MaterialCard` | the name is empty or the density is negative |
+| `DuplicateMaterialError` (a `ValueError`) | `MaterialLibrary.register` | the name is taken and `overwrite` is False |
+| `MaterialNotFoundError` (a `KeyError`) | `MaterialLibrary.get`, `remove` | no card has that name |
+| `TypeError`, `ValueError` | `Ply` | the material is not a `MaterialCard`, or the thickness is not positive |
+| `TypeError`, `ValueError` | `Laminate` | no plies, a ply that is not a `Ply`, or a non-finite offset |
+| `ValueError` | `Laminate.ply_index_at` | z is outside the laminate, or `side` is not `"above"` or `"below"` |
+| `ValueError` | the model constructors | `penalty` ≤ 0, `shear_correction` outside (0, 1], or `sublayers` < 1 |
+| `ValueError` | `ply_stress_strain` | a position other than bottom, mid or top |
+| `ValueError` | `HygrothermalProperties` | a coefficient is not finite |
+| `ValueError` | `TemperatureDependentMaterial` | no cards, hygrothermal data on some cards only, or a temperature outside the table |
+| `ValueError` | the criteria | a stress with other than 3 or 6 components; an unknown `interaction` or `variant`; a numeric interaction outside (−1, 1); a negative `compression_factor` |
+| `ValueError` | the exposures | stresses not of shape `(..., 6)`; a Puck parameter outside [0, 1) |
+| `KeyError`, `TypeError` | `register_criterion`, `create_criterion` | a name already taken, an unknown name, or a factory that is not callable or returns something other than a `FailureCriterion` |
+| `ValueError` | `PaganoPlate` | a ply that is not at 0° or 90° |

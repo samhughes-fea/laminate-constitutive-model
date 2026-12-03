@@ -20,4 +20,12 @@ python -m build                 # sdist and wheel
 python -m twine check --strict dist/*
 ```
 
+The documentation site (`docs.yml`) builds with warnings as errors:
+
+```bash
+pip install -e ".[docs]"
+interrogate src/laminate_constitutive_model      # docstring coverage
+sphinx-build -W --keep-going -b html docs docs/_build/html
+```
+
 Commit regenerated example figures only when the example's subject changed.
