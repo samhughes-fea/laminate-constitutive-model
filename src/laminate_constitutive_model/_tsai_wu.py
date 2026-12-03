@@ -23,7 +23,7 @@ def check_interaction(interaction: Union[str, float]) -> None:
 
 
 def tsai_wu_coefficients(strength: StrengthProperties3D,
-                         interaction: Union[str, float] = "hoffman") -> Tuple[np.ndarray, np.ndarray]:
+                         interaction: Union[str, float] = "tsai-wu") -> Tuple[np.ndarray, np.ndarray]:
     """The linear (6,) [1/Pa] and quadratic (6, 6) [1/Pa^2] Tsai-Wu strength tensors."""
     check_interaction(interaction)
     Xt, Xc, Yt, Yc, Zt, Zc = strength.Xt, strength.Xc, strength.Yt, strength.Yc, strength.Zt, strength.Zc

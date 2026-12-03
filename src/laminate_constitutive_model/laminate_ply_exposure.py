@@ -15,7 +15,7 @@ and ``S23`` for ``t23``.
 
 - **Maximum stress:** each stress against its strength.
 - **Tsai-Wu:** the 3D tensor polynomial with the same interaction options as
-  ``TsaiWuCriterion`` (``"hoffman"``, ``"tsai-wu"`` or a number).
+  ``TsaiWuCriterion`` (``"tsai-wu"``, the default, ``"hoffman"`` or a number).
 - **Hashin (1980, 3D):** fibre and matrix tension and compression. Unlike
   ``HashinCriterion("3d")`` it has no separate delamination mode.
 - **Puck** (Puck and Schuermann 2002; VDI 2014): fibre failure ``s1 / X``, and
@@ -172,7 +172,7 @@ def max_stress_exposure(stress, strength: StrengthProperties3D) -> Tuple[np.ndar
 
 
 def tsai_wu_exposure(stress, strength: StrengthProperties3D,
-                     interaction: Union[str, float] = "hoffman") -> np.ndarray:
+                     interaction: Union[str, float] = "tsai-wu") -> np.ndarray:
     """Tsai-Wu exposure, with the interaction terms of ``TsaiWuCriterion(interaction)``.
 
     The 3D tensor polynomial ``F_i s_i + F_ij s_i s_j = 1`` is solved for the strength
@@ -184,7 +184,7 @@ def tsai_wu_exposure(stress, strength: StrengthProperties3D,
         Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
     strength : StrengthProperties3D
         Ply strengths in Pa.
-    interaction : str or float, default "hoffman"
+    interaction : str or float, default "tsai-wu"
         The normal-stress interaction terms: ``"hoffman"``, ``"tsai-wu"`` or a number,
         as in ``TsaiWuCriterion``.
 
@@ -340,7 +340,7 @@ def puck_exposure(stress, strength: StrengthProperties3D,
     return np.maximum(ff, iff), mode, np.degrees(th_fp)
 
 
-def ply_exposures(stress, strength: StrengthProperties3D, tsai_wu_interaction: Union[str, float] = "hoffman",
+def ply_exposures(stress, strength: StrengthProperties3D, tsai_wu_interaction: Union[str, float] = "tsai-wu",
                   puck: PuckParameters = PuckParameters()) -> Dict[str, np.ndarray]:
     """Every criterion's exposure and mode for an array of stress states.
 
@@ -350,7 +350,7 @@ def ply_exposures(stress, strength: StrengthProperties3D, tsai_wu_interaction: U
         Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
     strength : StrengthProperties3D
         Ply strengths in Pa.
-    tsai_wu_interaction : str or float, default "hoffman"
+    tsai_wu_interaction : str or float, default "tsai-wu"
         Passed to ``tsai_wu_exposure``.
     puck : PuckParameters, optional
         Passed to ``puck_exposure``.
@@ -485,7 +485,7 @@ def _max_stress_terms(s: np.ndarray, st: StrengthProperties3D) -> np.ndarray:
 
 
 def tsai_wu_exposure_gradient(stress, strength: StrengthProperties3D,
-                              interaction: Union[str, float] = "hoffman") -> Tuple[np.ndarray, np.ndarray]:
+                              interaction: Union[str, float] = "tsai-wu") -> Tuple[np.ndarray, np.ndarray]:
     """Tsai-Wu exposure and its gradient with respect to the stress.
 
     With ``a = s . FF s`` and ``b = F . s``, the exposure solves ``f^2 - b f - a = 0``.
@@ -502,7 +502,7 @@ def tsai_wu_exposure_gradient(stress, strength: StrengthProperties3D,
         Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
     strength : StrengthProperties3D
         Ply strengths in Pa.
-    interaction : str or float, default "hoffman"
+    interaction : str or float, default "tsai-wu"
         As in ``tsai_wu_exposure``.
 
     Returns
@@ -547,7 +547,7 @@ def _mode_gap(terms: np.ndarray) -> np.ndarray:
 
 
 def ply_exposure_gradients(stress, strength: StrengthProperties3D, criteria=GRADIENT_CRITERIA,
-                           tsai_wu_interaction: Union[str, float] = "hoffman",
+                           tsai_wu_interaction: Union[str, float] = "tsai-wu",
                            puck: PuckParameters = PuckParameters()) -> Dict[str, np.ndarray]:
     """Exposures and their stress gradients for an array of stress states.
 
@@ -564,7 +564,7 @@ def ply_exposure_gradients(stress, strength: StrengthProperties3D, criteria=GRAD
         Ply strengths in Pa.
     criteria : sequence of str, default ``GRADIENT_CRITERIA``
         Which criteria to evaluate, from ``GRADIENT_CRITERIA``.
-    tsai_wu_interaction : str or float, default "hoffman"
+    tsai_wu_interaction : str or float, default "tsai-wu"
         Passed to ``tsai_wu_exposure_gradient``.
     puck : PuckParameters, optional
         Passed to ``puck_exposure_gradient``.

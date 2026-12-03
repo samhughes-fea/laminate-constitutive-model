@@ -65,6 +65,12 @@ section of its own; it contained Puck's criterion and the array exposures, liste
 
 ### Changed
 
+- **Tsai–Wu default (golden change).** `TsaiWuCriterion`, `tsai_wu_exposure`,
+  `ply_exposures` and the exposure gradients now default to the textbook interaction
+  `"tsai-wu"`, F12 = −½ √(F11 F22), instead of `"hoffman"`, so that "Tsai–Wu" means
+  the same in every repository of the suite (decision 0001). Results change wherever
+  two normal stresses act together; pass `interaction="hoffman"` for the old ones.
+  Example 01's σ1–σ2 envelope is regenerated. (#26)
 - Follows the shared development standard 0.2.1, which lives only in the
   development guidelines: the copy in `docs/conventions/standard/`,
   `.github/repo.yml` and `.github/labels.base.yml` are gone, and `pr-title`,
