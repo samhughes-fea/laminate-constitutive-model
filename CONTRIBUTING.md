@@ -24,7 +24,8 @@ The documentation site (`docs.yml`) builds with warnings as errors:
 
 ```bash
 pip install -e ".[docs]"
-interrogate src/laminate_constitutive_model      # docstring coverage
+interrogate src/laminate_constitutive_model      # docstring coverage, 100 %
+python -m pytest --doctest-modules src/laminate_constitutive_model  # docstring examples
 sphinx-build -W --keep-going -b html docs docs/_build/html
 ```
 

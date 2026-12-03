@@ -1,11 +1,10 @@
-"""Ply and laminate geometry containers with plane-stress tensor transformations.
+"""Plies and laminates, with the plane-stress transformations between global and material axes.
 
-In-plane vectors use the order [x, y, xy] (engineering shear strain); transverse
-shear vectors use [yz, xz] globally and [23, 13] in material axes, so that the
-transverse shear stiffness is Q_s = diag(G23, G13).
-
-The laminate z axis has its origin on the mid-plane; plies are listed from the
-bottom (z = -h/2) to the top (z = +h/2).
+In-plane vectors are in the order [x, y, xy] with engineering shear strain;
+transverse shear vectors are [yz, xz] in global axes and [23, 13] in material
+axes, so that the transverse shear stiffness is Q_s = diag(G23, G13). The
+laminate z axis is measured from the reference surface, which is the mid-plane
+unless the laminate has an offset; plies are listed bottom to top [R2, R3].
 """
 
 from __future__ import annotations
@@ -21,12 +20,31 @@ from .laminate_materials import MaterialCard
 # Transformation matrices
 # ---------------------------------------------------------------------------
 def reuter_matrix() -> np.ndarray:
-    """Reuter matrix R = diag(1, 1, 2): engineering strain = R @ tensor strain."""
+    """Reuter matrix R = diag(1, 1, 2), so that engineering strain = R @ tensor strain.
+
+    Returns
+    -------
+    numpy.ndarray
+        3 x 3 matrix in order [x, y, xy].
+    """
     return np.diag([1.0, 1.0, 2.0])
 
 
 def stress_transformation(theta_deg: float) -> np.ndarray:
-    """In-plane stress transformation T: {s1, s2, t12} = T {sx, sy, txy}."""
+    """In-plane stress rotation T from global to material axes.
+
+    {s1, s2, t12} = T {sx, sy, txy} [R2].
+
+    Parameters
+    ----------
+    theta_deg : float
+        Ply angle, counter-clockwise from the global x axis to the fibre [deg].
+
+    Returns
+    -------
+    numpy.ndarray
+        3 x 3 matrix.
+    """
     t = np.radians(theta_deg)
     c, s = np.cos(t), np.sin(t)
     return np.array(
@@ -39,33 +57,101 @@ def stress_transformation(theta_deg: float) -> np.ndarray:
 
 
 def strain_transformation(theta_deg: float) -> np.ndarray:
-    """Engineering strain transformation R T R^-1: {e1, e2, g12} = T_eps {ex, ey, gxy}."""
+    """In-plane engineering-strain rotation T_eps = R T R^-1 from global to material axes.
+
+    {e1, e2, g12} = T_eps {ex, ey, gxy} [R2].
+
+    Parameters
+    ----------
+    theta_deg : float
+        Ply angle [deg].
+
+    Returns
+    -------
+    numpy.ndarray
+        3 x 3 matrix.
+    """
     R = reuter_matrix()
     return R @ stress_transformation(theta_deg) @ np.linalg.inv(R)
 
 
 def shear_transformation(theta_deg: float) -> np.ndarray:
-    """Transverse shear rotation T_s: {g23, g13} = T_s {g_yz, g_xz} (same for stresses)."""
+    """Transverse shear rotation T_s from global to material axes.
+
+    {g23, g13} = T_s {g_yz, g_xz}; the same matrix rotates the transverse shear
+    stresses.
+
+    Parameters
+    ----------
+    theta_deg : float
+        Ply angle [deg].
+
+    Returns
+    -------
+    numpy.ndarray
+        2 x 2 orthogonal matrix.
+    """
     t = np.radians(theta_deg)
     c, s = np.cos(t), np.sin(t)
     return np.array([[c, -s], [s, c]])
 
 
 def transform_reduced_stiffness(Q: np.ndarray, theta_deg: float) -> np.ndarray:
-    """Q_bar = T^-1 Q R T R^-1 (rotation of the plane-stress stiffness to global axes)."""
+    """Rotate the plane-stress stiffness from material to global axes.
+
+    Q_bar = T^-1 Q R T R^-1 [R2].
+
+    Parameters
+    ----------
+    Q : numpy.ndarray
+        3 x 3 reduced stiffness in material axes [Pa].
+    theta_deg : float
+        Ply angle [deg].
+
+    Returns
+    -------
+    numpy.ndarray
+        3 x 3 stiffness Q_bar in global axes [Pa].
+    """
     T = stress_transformation(theta_deg)
     R = reuter_matrix()
     return np.linalg.inv(T) @ Q @ R @ T @ np.linalg.inv(R)
 
 
 def transform_shear_stiffness(Q_s: np.ndarray, theta_deg: float) -> np.ndarray:
-    """Q_bar_s = T_s^T Q_s T_s (T_s is orthogonal)."""
+    """Rotate the transverse shear stiffness from material to global axes.
+
+    Q_bar_s = T_s^T Q_s T_s, since T_s is orthogonal.
+
+    Parameters
+    ----------
+    Q_s : numpy.ndarray
+        2 x 2 transverse shear stiffness in material axes [Pa].
+    theta_deg : float
+        Ply angle [deg].
+
+    Returns
+    -------
+    numpy.ndarray
+        2 x 2 stiffness in global axes [Pa].
+    """
     T_s = shear_transformation(theta_deg)
     return T_s.T @ Q_s @ T_s
 
 
 def stiffness_invariants(Q: np.ndarray) -> Tuple[float, float, float, float, float]:
-    """Tsai-Pagano invariants U1..U5 of a plane-stress orthotropic stiffness."""
+    """Tsai-Pagano invariants of a plane-stress orthotropic stiffness.
+
+    Parameters
+    ----------
+    Q : numpy.ndarray
+        3 x 3 reduced stiffness in material axes [Pa].
+
+    Returns
+    -------
+    tuple of float
+        U1, U2, U3, U4, U5 [Pa]; they do not change with the ply angle [R2].
+    """
     Q11, Q22, Q12, Q66 = Q[0, 0], Q[1, 1], Q[0, 1], Q[2, 2]
     U1 = (3.0 * Q11 + 3.0 * Q22 + 2.0 * Q12 + 4.0 * Q66) / 8.0
     U2 = (Q11 - Q22) / 2.0
@@ -76,7 +162,23 @@ def stiffness_invariants(Q: np.ndarray) -> Tuple[float, float, float, float, flo
 
 
 def q_bar_from_invariants(Q: np.ndarray, theta_deg: float) -> np.ndarray:
-    """Q_bar assembled from the invariant (multiple-angle) form; equals transform_reduced_stiffness."""
+    """Q_bar assembled from the invariants and multiple angles.
+
+    Equal to :func:`transform_reduced_stiffness` to round-off; the tests use it as
+    an independent check [V1].
+
+    Parameters
+    ----------
+    Q : numpy.ndarray
+        3 x 3 reduced stiffness in material axes [Pa].
+    theta_deg : float
+        Ply angle [deg].
+
+    Returns
+    -------
+    numpy.ndarray
+        3 x 3 stiffness in global axes [Pa].
+    """
     U1, U2, U3, U4, U5 = stiffness_invariants(Q)
     t = np.radians(theta_deg)
     c2, s2, c4, s4 = np.cos(2 * t), np.sin(2 * t), np.cos(4 * t), np.sin(4 * t)
@@ -93,10 +195,29 @@ def q_bar_from_invariants(Q: np.ndarray, theta_deg: float) -> np.ndarray:
 # Ply
 # ---------------------------------------------------------------------------
 class Ply:
-    """Single lamina; stiffness matrices are precomputed at construction.
+    """A single ply: material, thickness and angle, with its stiffness matrices.
 
-    Attributes (read-only): ``Q``, ``Q_s`` (material axes), ``Q_bar``, ``Q_bar_s``
-    (global shell axes), ``T`` (stress rotation), ``T_s`` (shear rotation).
+    The stiffness and rotation matrices are computed once, when the ply is made,
+    and are read-only.
+
+    Parameters
+    ----------
+    material : MaterialCard
+        The ply material.
+    thickness : float
+        Ply thickness [m].
+    angle : float, optional
+        Ply angle, counter-clockwise from the global x axis to the fibre [deg].
+        Default 0.
+    name : str, optional
+        Label; default ``"<material>@<angle>"``.
+
+    Raises
+    ------
+    TypeError
+        If ``material`` is not a :class:`MaterialCard`.
+    ValueError
+        If the thickness is not positive and finite.
     """
 
     __slots__ = ("_material", "_thickness", "_angle", "_name", "_Q", "_Q_s", "_Q_bar", "_Q_bar_s", "_T", "_T_s")
@@ -120,32 +241,81 @@ class Ply:
             array.setflags(write=False)
 
     # -------------------------------------------------------------- properties
-    material = property(lambda self: self._material)
-    thickness = property(lambda self: self._thickness)
-    angle = property(lambda self: self._angle)
-    name = property(lambda self: self._name)
-    Q = property(lambda self: self._Q)
-    Q_s = property(lambda self: self._Q_s)
-    Q_bar = property(lambda self: self._Q_bar)
-    Q_bar_s = property(lambda self: self._Q_bar_s)
-    T = property(lambda self: self._T)
-    T_s = property(lambda self: self._T_s)
+    material = property(lambda self: self._material, doc="The ply material (:class:`MaterialCard`).")
+    thickness = property(lambda self: self._thickness, doc="Ply thickness [m].")
+    angle = property(lambda self: self._angle, doc="Ply angle [deg].")
+    name = property(lambda self: self._name, doc="Ply label.")
+    Q = property(lambda self: self._Q, doc="Reduced stiffness in material axes, 3 x 3, order [11, 22, 12] [Pa].")
+    Q_s = property(lambda self: self._Q_s, doc="Transverse shear stiffness in material axes, diag(G23, G13) [Pa].")
+    Q_bar = property(lambda self: self._Q_bar, doc="Reduced stiffness in global axes, 3 x 3, order [x, y, xy] [Pa].")
+    Q_bar_s = property(
+        lambda self: self._Q_bar_s, doc="Transverse shear stiffness in global axes, 2 x 2, order [yz, xz] [Pa]."
+    )
+    T = property(lambda self: self._T, doc="In-plane stress rotation from global to material axes (3 x 3).")
+    T_s = property(lambda self: self._T_s, doc="Transverse shear rotation from global to material axes (2 x 2).")
 
     @property
     def T_strain(self) -> np.ndarray:
+        """In-plane engineering-strain rotation from global to material axes (3 x 3)."""
         return strain_transformation(self._angle)
 
     def with_material(self, material: MaterialCard) -> "Ply":
-        """New ply with the same geometry and a different material (e.g. degraded)."""
+        """Copy with a different material and the same thickness, angle and name.
+
+        Parameters
+        ----------
+        material : MaterialCard
+            The new material.
+
+        Returns
+        -------
+        Ply
+        """
         return Ply(material, self._thickness, self._angle, self._name)
 
     def to_material_stress(self, sigma_global: np.ndarray) -> np.ndarray:
+        """Rotate an in-plane stress from global to material axes.
+
+        Parameters
+        ----------
+        sigma_global : array_like
+            [sx, sy, txy] [Pa].
+
+        Returns
+        -------
+        numpy.ndarray
+            [s1, s2, t12] [Pa].
+        """
         return self._T @ np.asarray(sigma_global, dtype=float)
 
     def to_material_strain(self, eps_global: np.ndarray) -> np.ndarray:
+        """Rotate an in-plane engineering strain from global to material axes.
+
+        Parameters
+        ----------
+        eps_global : array_like
+            [ex, ey, gxy] [-].
+
+        Returns
+        -------
+        numpy.ndarray
+            [e1, e2, g12] [-].
+        """
         return self.T_strain @ np.asarray(eps_global, dtype=float)
 
     def to_material_shear(self, tau_global: np.ndarray) -> np.ndarray:
+        """Rotate a transverse shear stress or strain from global to material axes.
+
+        Parameters
+        ----------
+        tau_global : array_like
+            [yz, xz] components.
+
+        Returns
+        -------
+        numpy.ndarray
+            [23, 13] components.
+        """
         return self._T_s @ np.asarray(tau_global, dtype=float)
 
     def __repr__(self) -> str:
@@ -156,14 +326,38 @@ class Ply:
 # Laminate
 # ---------------------------------------------------------------------------
 class Laminate:
-    """Immutable ordered stack of plies, bottom to top.
+    """An immutable stack of plies, listed bottom to top.
 
-    ``offset`` is the height of the laminate mid-plane above the element reference
-    surface (Nastran ZOFFS). The default 0 puts the reference surface on the
-    mid-plane; ``offset = h/2`` puts it on the bottom face (a skin laid up on a tool),
-    ``offset = -h/2`` on the top face. Every z coordinate in the package is measured
-    from the reference surface, so ``z_interfaces`` runs from ``offset - h/2`` to
-    ``offset + h/2``.
+    ``offset`` is the height of the laminate mid-plane above the reference surface
+    (as Nastran's ZOFFS). The default 0 puts the reference surface on the
+    mid-plane; ``offset = h/2`` puts it on the bottom face (a skin laid up on a
+    tool) and ``offset = -h/2`` on the top face. Every z in the package is measured
+    from the reference surface, so :attr:`z_interfaces` runs from
+    ``offset - h/2`` to ``offset + h/2`` [R3].
+
+    Parameters
+    ----------
+    plies : sequence of Ply
+        The plies, bottom to top.
+    name : str, optional
+        Label; default the stacking sequence, for example ``"[0/90/90/0]"``.
+    offset : float, optional
+        Mid-plane height above the reference surface [m]. Default 0.
+
+    Raises
+    ------
+    ValueError
+        If there are no plies or the offset is not finite.
+    TypeError
+        If a ply is not a :class:`Ply`.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import Laminate, create_default_library
+    >>> card = create_default_library().get("T300/5208")
+    >>> lam = Laminate.from_angles(card, [0, 90, 90, 0], ply_thickness=0.25e-3)
+    >>> lam.name, lam.thickness, lam.is_symmetric()
+    ('[0/90/90/0]', 0.001, True)
     """
 
     __slots__ = ("_plies", "_name", "_z", "_offset")
@@ -188,6 +382,25 @@ class Laminate:
     def from_angles(
         cls, material: MaterialCard, angles: Iterable[float], ply_thickness: float, name: str = "", offset: float = 0.0
     ) -> "Laminate":
+        """A laminate of one material and one ply thickness from a list of angles.
+
+        Parameters
+        ----------
+        material : MaterialCard
+            Material of every ply.
+        angles : iterable of float
+            Ply angles, bottom to top [deg].
+        ply_thickness : float
+            Thickness of every ply [m].
+        name : str, optional
+            Label; default the stacking sequence.
+        offset : float, optional
+            Mid-plane height above the reference surface [m]. Default 0.
+
+        Returns
+        -------
+        Laminate
+        """
         angles = list(angles)
         return cls([Ply(material, ply_thickness, a) for a in angles], name or cls._sequence(angles), offset)
 
@@ -195,47 +408,106 @@ class Laminate:
     def _sequence(angles: Sequence[float]) -> str:
         return "[" + "/".join(f"{a:g}" for a in angles) + "]"
 
-    plies = property(lambda self: self._plies)
-    name = property(lambda self: self._name or self.stacking_sequence)
-    offset = property(lambda self: self._offset)
+    plies = property(lambda self: self._plies, doc="The plies, bottom to top (tuple of :class:`Ply`).")
+    name = property(
+        lambda self: self._name or self.stacking_sequence, doc="Label; the stacking sequence when none was given."
+    )
+    offset = property(lambda self: self._offset, doc="Mid-plane height above the reference surface [m].")
 
     @property
     def mid_plane(self) -> float:
-        """z of the laminate mid-plane (equal to ``offset``)."""
+        """z of the laminate mid-plane, equal to ``offset`` [m]."""
         return self._offset
 
     def with_offset(self, offset: float) -> "Laminate":
+        """Copy with a different offset.
+
+        Parameters
+        ----------
+        offset : float
+            Mid-plane height above the reference surface [m].
+
+        Returns
+        -------
+        Laminate
+        """
         return Laminate(self._plies, self._name, offset)
 
     def with_plies(self, plies: Sequence[Ply]) -> "Laminate":
-        """Same name and offset, new plies (used by degradation and temperature updates)."""
+        """Copy with new plies and the same name and offset.
+
+        Parameters
+        ----------
+        plies : sequence of Ply
+            The new plies, bottom to top.
+
+        Returns
+        -------
+        Laminate
+        """
         return Laminate(plies, self._name, self._offset)
 
     @property
     def stacking_sequence(self) -> str:
+        """The ply angles as a string, for example ``"[0/45/-45/90]"``."""
         return self._sequence([p.angle for p in self._plies])
 
     @property
     def n_plies(self) -> int:
+        """Number of plies."""
         return len(self._plies)
 
     @property
     def thickness(self) -> float:
+        """Total thickness h [m]."""
         return float(self._z[-1] - self._z[0])
 
     @property
     def z_interfaces(self) -> np.ndarray:
-        """N+1 interface coordinates from bottom to top."""
+        """The n_plies + 1 interface heights, bottom to top, measured from the reference surface [m]."""
         return self._z
 
     def ply_bounds(self) -> List[Tuple[float, float]]:
+        """Bottom and top height of each ply.
+
+        Returns
+        -------
+        list of tuple of float
+            (z_bottom, z_top) per ply, bottom to top [m].
+        """
         return [(float(self._z[k]), float(self._z[k + 1])) for k in range(self.n_plies)]
 
     def ply_midplanes(self) -> np.ndarray:
+        """Mid-plane height of each ply.
+
+        Returns
+        -------
+        numpy.ndarray
+            Shape (n_plies,) [m].
+        """
         return 0.5 * (self._z[:-1] + self._z[1:])
 
     def ply_index_at(self, z: float, side: str = "above") -> int:
-        """Index of the ply containing z. At an interface, ``side`` picks the ply above or below."""
+        """Index of the ply that contains height ``z``.
+
+        Parameters
+        ----------
+        z : float
+            Height above the reference surface [m].
+        side : {"above", "below"}, optional
+            At an interface, take the ply above or below it. Default ``"above"``.
+
+        Returns
+        -------
+        int
+            Ply index, 0 at the bottom.
+
+        Raises
+        ------
+        ValueError
+            If ``z`` is outside the laminate or ``side`` is not ``"above"`` or
+            ``"below"``.
+        """
         tol = 1e-12 * max(self.thickness, 1.0)
         if z < self._z[0] - tol or z > self._z[-1] + tol:
             raise ValueError(f"z={z} lies outside the laminate [{self._z[0]}, {self._z[-1]}]")
@@ -248,6 +520,19 @@ class Laminate:
         return int(np.clip(index, 0, self.n_plies - 1))
 
     def is_symmetric(self, tol: float = 1e-9) -> bool:
+        """Whether the stack is symmetric about its mid-plane.
+
+        Plies k and n - 1 - k must have the same angle, thickness and material.
+
+        Parameters
+        ----------
+        tol : float, optional
+            Tolerance on angles [deg] and, relative, on thicknesses. Default 1e-9.
+
+        Returns
+        -------
+        bool
+        """
         n = self.n_plies
         for k in range(n // 2):
             a, b = self._plies[k], self._plies[n - 1 - k]
@@ -260,17 +545,47 @@ class Laminate:
         return True
 
     def is_balanced(self, tol: float = 1e-6) -> bool:
-        """True when the extensional shear couplings vanish (A16 = A26 = 0 relative to A11)."""
+        """Whether the extensional shear couplings vanish.
+
+        Parameters
+        ----------
+        tol : float, optional
+            Tolerance on A16 and A26 relative to A11. Default 1e-6.
+
+        Returns
+        -------
+        bool
+        """
         A = sum(p.Q_bar * p.thickness for p in self._plies)
         scale = abs(A[0, 0])
         return abs(A[0, 2]) <= tol * scale and abs(A[1, 2]) <= tol * scale
 
     def replace_ply(self, index: int, ply: Ply) -> "Laminate":
+        """Copy with one ply replaced.
+
+        Parameters
+        ----------
+        index : int
+            Index of the ply to replace, 0 at the bottom.
+        ply : Ply
+            The new ply.
+
+        Returns
+        -------
+        Laminate
+        """
         plies = list(self._plies)
         plies[index] = ply
         return Laminate(plies, self._name, self._offset)
 
     def areal_density(self) -> float:
+        """Mass per unit area, the sum of density times thickness over the plies.
+
+        Returns
+        -------
+        float
+            [kg/m^2].
+        """
         return float(sum(p.material.density * p.thickness for p in self._plies))
 
     def __len__(self) -> int:

@@ -40,10 +40,37 @@ def _interpolate(cls, values, weights):
 
 
 class TemperatureDependentMaterial:
-    """Material cards at several temperatures with linear interpolation between them.
+    """Material cards at several temperatures, interpolated linearly between them.
 
-    ``extrapolate=False`` (the default) raises outside the tabulated range instead of
-    guessing; with True the end cards are held constant.
+    Every elastic constant, strength, expansion coefficient and the density are
+    interpolated; the reference temperature of the expansion coefficients is taken
+    from the first card [R7]. The analysis stays linear: a laminate takes its
+    properties at one operating temperature.
+
+    Parameters
+    ----------
+    cards : mapping of float to MaterialCard
+        The card at each tabulated temperature, in the table's unit.
+    name : str, optional
+        Table name; default the name of the coldest card.
+    extrapolate : bool, optional
+        Outside the tabulated range, hold the end cards (True) or raise (False).
+        Default False.
+
+    Raises
+    ------
+    ValueError
+        If ``cards`` is empty, or some cards have expansion coefficients and
+        others do not.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import TemperatureDependentMaterial, create_default_library
+    >>> cold = create_default_library().get("T300/5208")
+    >>> hot = cold.with_elastic(cold.elastic.with_updates(E2=8.0e9))
+    >>> table = TemperatureDependentMaterial({20.0: cold, 80.0: hot})
+    >>> table.at_temperature(50.0).elastic.E2
+    9150000000.0
     """
 
     def __init__(self, cards: Mapping[float, MaterialCard], name: Optional[str] = None, extrapolate: bool = False):
@@ -59,6 +86,7 @@ class TemperatureDependentMaterial:
 
     @property
     def temperature_range(self):
+        """Lowest and highest tabulated temperatures, as a tuple."""
         return float(self.temperatures[0]), float(self.temperatures[-1])
 
     def _weights(self, temperature: float) -> np.ndarray:
@@ -79,6 +107,23 @@ class TemperatureDependentMaterial:
         return w
 
     def at_temperature(self, temperature: float) -> MaterialCard:
+        """The material card at one temperature.
+
+        Parameters
+        ----------
+        temperature : float
+            Operating temperature, in the table's unit.
+
+        Returns
+        -------
+        MaterialCard
+            Interpolated card named ``"<name> [T=<temperature>]"``.
+
+        Raises
+        ------
+        ValueError
+            If the temperature is outside the table and ``extrapolate`` is False.
+        """
         w = self._weights(temperature)
         elastic = _interpolate(ElasticProperties3D, [c.elastic for c in self.cards], w)
         strength = _interpolate(StrengthProperties3D, [c.strength for c in self.cards], w)
@@ -107,10 +152,30 @@ def _base_name(card: MaterialCard) -> str:
 def laminate_at_temperature(
     laminate: Laminate, tables: Mapping[str, TemperatureDependentMaterial], temperature: float
 ) -> Laminate:
-    """Replace each ply whose material name is in ``tables`` by the card at ``temperature``.
+    """The laminate with each tabulated material taken at one temperature.
 
-    Plies with other materials are kept. Names are matched without the `` [T=...]`` suffix,
-    so a laminate already evaluated at one temperature can be re-evaluated.
+    A ply whose material name, without any ``" [T=...]"`` suffix, is a key of
+    ``tables`` gets the card at ``temperature``; other plies are kept. A laminate
+    already evaluated at one temperature can therefore be re-evaluated at another.
+
+    Parameters
+    ----------
+    laminate : Laminate
+        The laminate.
+    tables : mapping of str to TemperatureDependentMaterial
+        Tables by material name.
+    temperature : float
+        Operating temperature, in the tables' unit.
+
+    Returns
+    -------
+    Laminate
+        Same name and offset, new plies.
+
+    Raises
+    ------
+    ValueError
+        If the temperature is outside a table that does not extrapolate.
     """
     plies = []
     for ply in laminate.plies:
@@ -125,11 +190,24 @@ def laminate_at_temperature(
 def apply_operating_temperature(
     mesh, load_case, tables: Mapping[str, TemperatureDependentMaterial], reference_temperature: float
 ) -> None:
-    """Set each element's properties at its mid-plane operating temperature.
+    """Set each element's laminate at its mid-plane operating temperature.
 
-    The operating temperature of an element is ``reference_temperature`` plus the
-    mean temperature change of its hygrothermal state in ``load_case``. Through-
-    thickness gradients use the mean value (one property set per element).
+    Kept for shell-fem: ``mesh`` and ``load_case`` must have shell-fem's interface
+    (``mesh.elements``, ``mesh.replace_element``, ``element.with_laminate``,
+    ``load_case.state_for``). The operating temperature of an element is
+    ``reference_temperature`` plus the mean temperature change of its
+    hygrothermal state; gradients use the mean value.
+
+    Parameters
+    ----------
+    mesh : object
+        A shell-fem mesh; changed in place.
+    load_case : object
+        A shell-fem load case.
+    tables : mapping of str to TemperatureDependentMaterial
+        Tables by material name.
+    reference_temperature : float
+        Stress-free temperature, in the tables' unit.
     """
     for element in mesh.elements:
         T = reference_temperature + load_case.state_for(element.element_id).delta_temperature

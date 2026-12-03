@@ -52,6 +52,21 @@ class PuckParameters:
 
     The defaults (0.30, 0.25, 0.25) are glass-epoxy values; carbon-epoxy is about 0.35,
     0.30 and 0.25-0.30.
+
+    Parameters
+    ----------
+    p_TL_t : float, default 0.30
+        Inclination ``p_perp_par^+`` of the fracture envelope for a tensile normal stress
+        on the action plane. Dimensionless.
+    p_TL_c : float, default 0.25
+        Inclination ``p_perp_par^-`` for a compressive normal stress. Dimensionless.
+    p_TT : float, default 0.25
+        Inclination ``p_perp_perp`` against transverse shear. Dimensionless.
+
+    Raises
+    ------
+    ValueError
+        If a parameter lies outside [0, 1).
     """
 
     p_TL_t: float = 0.30
@@ -65,7 +80,27 @@ class PuckParameters:
                 raise ValueError(f"PuckParameters.{name} must lie in [0, 1), got {value}")
 
     def R_TT(self, strength: StrengthProperties3D) -> float:
-        """Fracture resistance of the action plane against transverse shear, ``Yc / (2 (1 + p_TT))``."""
+        """Fracture resistance of the action plane against transverse shear.
+
+        ``R_TT = Yc / (2 (1 + p_TT))``.
+
+        Parameters
+        ----------
+        strength : StrengthProperties3D
+            Ply strengths in Pa; only ``Yc`` is used.
+
+        Returns
+        -------
+        float
+            The resistance in Pa.
+
+        Examples
+        --------
+        >>> from laminate_constitutive_model import PuckParameters, StrengthProperties3D
+        >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+        >>> PuckParameters().R_TT(s)
+        80000000.0
+        """
         return strength.Yc / (2.0 * (1.0 + self.p_TT))
 
 
@@ -84,7 +119,37 @@ def _quadratic_exposure(a, b) -> np.ndarray:
 
 
 def max_stress_exposure(stress, strength: StrengthProperties3D) -> Tuple[np.ndarray, np.ndarray]:
-    """Maximum-stress exposure and the governing component (``"s11t"``, ``"s22c"``, ``"t12"`` ...)."""
+    """Maximum-stress exposure and the governing component.
+
+    Each stress is divided by its strength (tensile or compressive by sign, shear by
+    magnitude) and the largest ratio is the exposure.
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D
+        Ply strengths in Pa.
+
+    Returns
+    -------
+    exposure : numpy.ndarray, shape (...)
+        ``1 / strength_ratio``; 1 is on the failure surface. Dimensionless.
+    mode : numpy.ndarray of str, shape (...)
+        The governing component, such as ``"s11t"``, ``"s22c"`` or ``"t12"``.
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import StrengthProperties3D, max_stress_exposure
+    >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+    >>> max_stress_exposure([[0, 25e6, 0, 0, 0, 0], [750e6, 0, 0, 0, 0, 35e6]], s)
+    (array([0.5, 0.5]), array(['s22t', 's11t'], dtype='<U4'))
+    """
     s = _stress(stress)
     s1, s2, s3, t23, t13, t12 = np.moveaxis(s, -1, 0)
     st = strength
@@ -106,7 +171,31 @@ def max_stress_exposure(stress, strength: StrengthProperties3D) -> Tuple[np.ndar
 
 def tsai_wu_exposure(stress, strength: StrengthProperties3D,
                      interaction: Union[str, float] = "hoffman") -> np.ndarray:
-    """Tsai-Wu exposure, with the interaction terms of ``TsaiWuCriterion(interaction)``."""
+    """Tsai-Wu exposure, with the interaction terms of ``TsaiWuCriterion(interaction)``.
+
+    The 3D tensor polynomial ``F_i s_i + F_ij s_i s_j = 1`` is solved for the strength
+    ratio along the proportional load path.
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D
+        Ply strengths in Pa.
+    interaction : str or float, default "hoffman"
+        The normal-stress interaction terms: ``"hoffman"``, ``"tsai-wu"`` or a number,
+        as in ``TsaiWuCriterion``.
+
+    Returns
+    -------
+    numpy.ndarray, shape (...)
+        The exposure ``1 / strength_ratio``; 0 for a zero stress state. Dimensionless.
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+    """
     from .laminate_failure_criteria import TsaiWuCriterion
 
     s = _stress(stress)
@@ -117,7 +206,36 @@ def tsai_wu_exposure(stress, strength: StrengthProperties3D,
 
 
 def hashin_exposure(stress, strength: StrengthProperties3D) -> Tuple[np.ndarray, np.ndarray]:
-    """Hashin (1980, 3D) exposure and mode: ``"FT"``, ``"FC"``, ``"MT"`` or ``"MC"``."""
+    """Hashin (1980, 3D) exposure and failure mode.
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D
+        Ply strengths in Pa.
+
+    Returns
+    -------
+    exposure : numpy.ndarray, shape (...)
+        The largest mode exposure. Dimensionless.
+    mode : numpy.ndarray of str, shape (...)
+        ``"FT"`` (fibre tension), ``"FC"`` (fibre compression), ``"MT"`` (matrix tension)
+        or ``"MC"`` (matrix compression).
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import StrengthProperties3D, hashin_exposure
+    >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+    >>> f, mode = hashin_exposure([0, 25e6, 0, 0, 0, 0], s)
+    >>> float(f), str(mode)
+    (0.5, 'MT')
+    """
     s = _stress(stress)
     s1, s2, s3, t23, t13, t12 = np.moveaxis(s, -1, 0)
     st = strength
@@ -158,14 +276,44 @@ def _puck_iff(s2, s3, t23, t13, t12, strength, puck: PuckParameters, theta) -> n
 
 def puck_exposure(stress, strength: StrengthProperties3D,
                   puck: PuckParameters = PuckParameters()) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Puck exposure, mode (``"FFT"``, ``"FFC"``, ``"IFF-A"``, ``"IFF-B"``, ``"IFF-C"``) and the
-    fracture-plane angle in degrees.
+    """Puck exposure, failure mode and fracture-plane angle.
 
     The action plane is searched in 1-degree steps over [-90, 90) and refined by a
     parabola through the best step and its neighbours. Modes A, B and C are named as in
     plane stress: A for a tensile normal stress on the fracture plane, B for a compressive
     one on the plane at 0 degrees, C on an inclined plane. Puck uses ``Yt``, ``Yc`` and
     ``S12`` as its action-plane resistances; ``S13`` and ``S23`` are not used.
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D
+        Ply strengths in Pa.
+    puck : PuckParameters, optional
+        The inclination parameters; glass-epoxy defaults.
+
+    Returns
+    -------
+    exposure : numpy.ndarray, shape (...)
+        The larger of the fibre and inter-fibre exposures. Dimensionless.
+    mode : numpy.ndarray of str, shape (...)
+        ``"FFT"``, ``"FFC"``, ``"IFF-A"``, ``"IFF-B"`` or ``"IFF-C"``.
+    angle : numpy.ndarray, shape (...)
+        The fracture-plane angle in degrees.
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import StrengthProperties3D, puck_exposure
+    >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+    >>> f, mode, angle = puck_exposure([0, 25e6, 0, 0, 0, 0], s)
+    >>> float(f), str(mode), float(angle)
+    (0.5, 'IFF-A', 0.0)
     """
     s = _stress(stress)
     s1, s2, s3, t23, t13, t12 = (x[..., None] for x in np.moveaxis(s, -1, 0))
@@ -196,9 +344,38 @@ def ply_exposures(stress, strength: StrengthProperties3D, tsai_wu_interaction: U
                   puck: PuckParameters = PuckParameters()) -> Dict[str, np.ndarray]:
     """Every criterion's exposure and mode for an array of stress states.
 
-    Returns ``{"max_stress", "max_stress_mode", "tsai_wu", "hashin", "hashin_mode", "puck",
-    "puck_mode", "puck_angle", "exposure", "margin"}``, where ``exposure`` is the largest of
-    the four and ``margin = 1 / exposure - 1``.
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D
+        Ply strengths in Pa.
+    tsai_wu_interaction : str or float, default "hoffman"
+        Passed to ``tsai_wu_exposure``.
+    puck : PuckParameters, optional
+        Passed to ``puck_exposure``.
+
+    Returns
+    -------
+    dict of str to numpy.ndarray
+        ``"max_stress"``, ``"max_stress_mode"``, ``"tsai_wu"``, ``"hashin"``,
+        ``"hashin_mode"``, ``"puck"``, ``"puck_mode"`` and ``"puck_angle"`` from the four
+        criteria; ``"exposure"``, the largest of the four (``EXPOSURE_CRITERIA``); and
+        ``"margin"``, the margin of safety ``1 / exposure - 1`` (infinite for a zero state).
+        Each array has the shape ``stress.shape[:-1]``.
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import StrengthProperties3D, ply_exposures
+    >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+    >>> out = ply_exposures([[0, 25e6, 0, 0, 0, 0]], s)
+    >>> out["exposure"], out["margin"]
+    (array([0.5]), array([1.]))
     """
     out: Dict[str, np.ndarray] = {}
     out["max_stress"], out["max_stress_mode"] = max_stress_exposure(stress, strength)

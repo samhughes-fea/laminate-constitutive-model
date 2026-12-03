@@ -1,9 +1,10 @@
-"""Lamina failure criteria (Strategy Pattern).
+"""Ply failure criteria.
 
-Every criterion consumes a material-axis stress vector in Voigt order
-[s1, s2, s3, t23, t13, t12] and a ``StrengthProperties3D``, and returns a
-``FailureResult``. ``index`` >= 1 means failure; ``strength_ratio`` is the factor
-by which the (proportionally scaled) stress state can grow before failure.
+Every criterion takes a stress in material axes, plane [s1, s2, t12] or 3D
+Voigt [s1, s2, s3, t23, t13, t12], and a :class:`StrengthProperties3D`, and
+returns a :class:`FailureResult`. An index of 1 or more means failure;
+``strength_ratio`` is the factor by which the stress can grow, in proportion,
+before failure [R9].
 """
 
 from __future__ import annotations
@@ -19,6 +20,7 @@ from .laminate_materials_3d import StrengthProperties3D
 
 
 class FailureMode(Enum):
+    """The failure mechanism a criterion reports as governing."""
     NONE = "none"
     FIBER_TENSION = "fiber_tension"
     FIBER_COMPRESSION = "fiber_compression"
@@ -35,6 +37,23 @@ FAILURE_TOLERANCE = 1e-9  # indices within round-off of 1 count as failure
 
 @dataclass(frozen=True)
 class FailureResult:
+    """The outcome of a failure criterion at one stress state.
+
+    Parameters
+    ----------
+    criterion : str
+        Name of the criterion.
+    index : float
+        Failure index; 1 or more means failure. For the quadratic criteria it is
+        quadratic in the load; for Puck's it is the exposure, linear in the load.
+    strength_ratio : float
+        Factor by which the stress can be scaled before the index reaches 1;
+        ``inf`` when it never does.
+    mode : FailureMode
+        The governing mode.
+    mode_indices : dict of str to float, optional
+        Index of each mode or contribution, by name.
+    """
     criterion: str
     index: float
     strength_ratio: float
@@ -43,10 +62,16 @@ class FailureResult:
 
     @property
     def failed(self) -> bool:
+        """True when the index is within ``FAILURE_TOLERANCE`` (1e-9) of 1 or above."""
         return self.index >= 1.0 - FAILURE_TOLERANCE
 
     def active_modes(self) -> set:
-        """All modes whose individual index reached 1."""
+        """Every mode whose own index has reached 1.
+
+        Returns
+        -------
+        set of FailureMode
+        """
         return {FailureMode(name) for name, value in self.mode_indices.items() if value >= 1.0 - FAILURE_TOLERANCE}
 
 
@@ -68,22 +93,69 @@ def _mode_from_matrix_sign(s2: float) -> FailureMode:
 
 
 class FailureCriterion(ABC):
+    """Interface of a ply failure criterion.
+
+    Subclass it, set ``name`` and implement :meth:`evaluate`; register the class
+    with :func:`register_criterion` to create it by name.
+    """
     name: str = "criterion"
 
     @abstractmethod
     def evaluate(self, stress, strength: StrengthProperties3D) -> FailureResult:
-        """Evaluate the criterion for a material-axis stress state."""
+        """Evaluate the criterion at one stress state.
+
+        Parameters
+        ----------
+        stress : array_like
+            Stress in material axes: plane [s1, s2, t12] or 3D Voigt
+            [s1, s2, s3, t23, t13, t12] [Pa].
+        strength : StrengthProperties3D
+            Ply strengths.
+
+        Returns
+        -------
+        FailureResult
+
+        Raises
+        ------
+        ValueError
+            If ``stress`` has other than 3 or 6 components.
+        """
 
     def __repr__(self) -> str:
         return f"{type(self).__name__}()"
 
 
 class MaximumStressCriterion(FailureCriterion):
-    """Non-interactive maximum stress criterion in all six components."""
+    """Maximum stress criterion, non-interactive, in all six components.
+
+    The index is the largest of ``s1 / Xt``, ``-s1 / Xc``, ``s2 / Yt``, ``-s2 / Yc``,
+    ``s3 / Zt`` or ``-s3 / Zc``, ``|t12| / S12`` and ``max(|t13| / S13, |t23| / S23)``;
+    it is linear in the load [R9].
+    """
 
     name = "MaxStress"
 
     def evaluate(self, stress, strength):
+        """Evaluate the criterion at one stress state.
+
+        Parameters
+        ----------
+        stress : array_like
+            Stress in material axes: plane [s1, s2, t12] or 3D Voigt
+            [s1, s2, s3, t23, t13, t12] [Pa].
+        strength : StrengthProperties3D
+            Ply strengths.
+
+        Returns
+        -------
+        FailureResult
+
+        Raises
+        ------
+        ValueError
+            If ``stress`` has other than 3 or 6 components.
+        """
         s1, s2, s3, t23, t13, t12 = _as_stress(stress)
         ratios = {
             FailureMode.FIBER_TENSION.value: max(s1, 0.0) / strength.Xt,
@@ -105,18 +177,39 @@ class TsaiHillCriterion(FailureCriterion):
     """Tsai-Hill criterion: Hill's orthotropic quadratic form with sign-dependent strengths.
 
     The normal-stress coefficients assume transverse isotropy (through-thickness
-    normal strength equal to the governing transverse strength Y), which keeps the
-    failure surface closed for any strength set:
+    strength equal to the governing transverse strength Y), which keeps the failure
+    surface closed for any strengths::
 
-        index = (s1^2 - s1 s2 - s1 s3)/X^2 + (s2^2 + s3^2)/Y^2 - (2/Y^2 - 1/X^2) s2 s3
-                + (t23/S23)^2 + (t13/S13)^2 + (t12/S12)^2
+        index = (s1^2 - s1 s2 - s1 s3) / X^2 + (s2^2 + s3^2) / Y^2
+                - (2 / Y^2 - 1 / X^2) s2 s3
+                + (t23 / S23)^2 + (t13 / S13)^2 + (t12 / S12)^2
 
-    In plane stress this is (s1/X)^2 - s1 s2/X^2 + (s2/Y)^2 + (t12/S)^2.
+    with X = Xt or Xc by the sign of s1 and Y = Yt or Yc by the sign of s2 + s3. In
+    plane stress this is (s1 / X)^2 - s1 s2 / X^2 + (s2 / Y)^2 + (t12 / S12)^2 [R9].
     """
 
     name = "TsaiHill"
 
     def evaluate(self, stress, strength):
+        """Evaluate the criterion at one stress state.
+
+        Parameters
+        ----------
+        stress : array_like
+            Stress in material axes: plane [s1, s2, t12] or 3D Voigt
+            [s1, s2, s3, t23, t13, t12] [Pa].
+        strength : StrengthProperties3D
+            Ply strengths.
+
+        Returns
+        -------
+        FailureResult
+
+        Raises
+        ------
+        ValueError
+            If ``stress`` has other than 3 or 6 components.
+        """
         s1, s2, s3, t23, t13, t12 = _as_stress(stress)
         X = strength.Xt if s1 >= 0.0 else strength.Xc
         Y = strength.Yt if s2 + s3 >= 0.0 else strength.Yc
@@ -141,15 +234,27 @@ class TsaiHillCriterion(FailureCriterion):
 
 
 class TsaiWuCriterion(FailureCriterion):
-    """Tsai-Wu interactive tensor polynomial F_i s_i + F_ij s_i s_j = 1.
+    """Tsai-Wu tensor polynomial criterion, F_i s_i + F_ij s_i s_j = 1.
 
-    ``interaction`` selects the normal-stress interaction terms:
+    The linear and diagonal terms follow from the uniaxial strengths; the normal
+    interaction terms F12, F13 and F23 are set by ``interaction`` [R9]:
 
-    * ``"hoffman"`` (default): F12 = -1/(2 Xt Xc) in plane stress; in 3D the Hoffman
-      values F12 = -C3, F13 = -C2, F23 = -C1 from C2+C3 = 1/(XtXc), C1+C3 = 1/(YtYc),
-      C1+C2 = 1/(ZtZc).
-    * ``"tsai-wu"``: F_ij = -1/2 sqrt(F_ii F_jj).
-    * a float f*: F_ij = f* sqrt(F_ii F_jj) for every pair.
+    * ``"hoffman"`` (default): F12 = -1 / (2 Xt Xc) in plane stress; in 3D the
+      Hoffman values F12 = -C3, F13 = -C2, F23 = -C1, from C2 + C3 = 1 / (Xt Xc),
+      C1 + C3 = 1 / (Yt Yc) and C1 + C2 = 1 / (Zt Zc).
+    * ``"tsai-wu"``: F_ij = -1/2 sqrt(F_ii F_jj), the textbook form.
+    * a number f*: F_ij = f* sqrt(F_ii F_jj) for every pair.
+
+    Parameters
+    ----------
+    interaction : {"hoffman", "tsai-wu"} or float, optional
+        The interaction terms. A number must lie in (-1, 1). Default
+        ``"hoffman"``.
+
+    Raises
+    ------
+    ValueError
+        If ``interaction`` is another string, or a number outside (-1, 1).
     """
 
     name = "TsaiWu"
@@ -162,6 +267,20 @@ class TsaiWuCriterion(FailureCriterion):
         self.interaction = interaction
 
     def coefficients(self, strength: StrengthProperties3D):
+        """The linear and quadratic strength tensors.
+
+        Parameters
+        ----------
+        strength : StrengthProperties3D
+            Ply strengths.
+
+        Returns
+        -------
+        F : numpy.ndarray
+            Shape (6,), linear coefficients [1/Pa].
+        FF : numpy.ndarray
+            Shape (6, 6), quadratic coefficients [1/Pa^2].
+        """
         Xt, Xc, Yt, Yc, Zt, Zc = strength.Xt, strength.Xc, strength.Yt, strength.Yc, strength.Zt, strength.Zc
         F = np.array([1 / Xt - 1 / Xc, 1 / Yt - 1 / Yc, 1 / Zt - 1 / Zc, 0.0, 0.0, 0.0])
         Fd = np.array([1 / (Xt * Xc), 1 / (Yt * Yc), 1 / (Zt * Zc),
@@ -183,6 +302,25 @@ class TsaiWuCriterion(FailureCriterion):
         return F, FF
 
     def evaluate(self, stress, strength):
+        """Evaluate the criterion at one stress state.
+
+        Parameters
+        ----------
+        stress : array_like
+            Stress in material axes: plane [s1, s2, t12] or 3D Voigt
+            [s1, s2, s3, t23, t13, t12] [Pa].
+        strength : StrengthProperties3D
+            Ply strengths.
+
+        Returns
+        -------
+        FailureResult
+
+        Raises
+        ------
+        ValueError
+            If ``stress`` has other than 3 or 6 components.
+        """
         s = _as_stress(stress)
         F, FF = self.coefficients(strength)
         a = float(s @ FF @ s)
@@ -205,14 +343,23 @@ class TsaiWuCriterion(FailureCriterion):
 
 
 class HashinCriterion(FailureCriterion):
-    """Hashin (1980) mode-separated criterion.
+    """Hashin's (1980) criterion, with separate fibre and matrix modes.
 
-    ``variant="2d"``: plane-stress fibre/matrix tension/compression modes.
-    ``variant="3d"``: full 3D fibre and matrix modes plus a quadratic interlaminar
-    delamination mode (s3/Z)^2 + (t13/S13)^2 + (t23/S23)^2 driven by the
-    through-thickness stresses (in a shell s3 = 0, so the interlaminar shears govern).
+    ``variant="2d"`` uses the plane-stress fibre and matrix, tension and
+    compression modes. ``variant="3d"`` uses the full 3D fibre and matrix modes and
+    adds a quadratic interlaminar mode (s3 / Z)^2 + (t13 / S13)^2 + (t23 / S23)^2.
     Mode indices are quadratic; ``strength_ratio`` is the proportional-loading
-    reserve of the governing mode.
+    reserve of the governing mode [R9].
+
+    Parameters
+    ----------
+    variant : {"3d", "2d"}, optional
+        Default ``"3d"``.
+
+    Raises
+    ------
+    ValueError
+        If ``variant`` is neither.
     """
 
     def __init__(self, variant: str = "3d"):
@@ -262,6 +409,25 @@ class HashinCriterion(FailureCriterion):
         return modes
 
     def evaluate(self, stress, strength):
+        """Evaluate the criterion at one stress state.
+
+        Parameters
+        ----------
+        stress : array_like
+            Stress in material axes: plane [s1, s2, t12] or 3D Voigt
+            [s1, s2, s3, t23, t13, t12] [Pa].
+        strength : StrengthProperties3D
+            Ply strengths.
+
+        Returns
+        -------
+        FailureResult
+
+        Raises
+        ------
+        ValueError
+            If ``stress`` has other than 3 or 6 components.
+        """
         s = _as_stress(stress)
         modes = self._modes_2d(s, strength) if self.variant == "2d" else self._modes_3d(s, strength)
         mode_name = max(modes, key=lambda k: modes[k])
@@ -298,13 +464,25 @@ class HashinCriterion(FailureCriterion):
 class DelaminationOnsetCriterion(FailureCriterion):
     """Quadratic interlaminar stress criterion for delamination onset (Brewer and Lagace).
 
-        f = (<s3>_+ / Zt)^2 + (t13 / S13)^2 + (t23 / S23)^2
+    ::
 
-    Only tensile through-thickness stress opens an interface; compression is ignored
-    by default. ``compression_factor`` > 0 lets compression add (s3 / Zc)^2 scaled by
-    that factor for materials where crushing the interface matters. Use it with
-    transverse stresses from ``EquilibriumStressRecoverer``: the constitutive shell
-    stresses carry no s3 and, for FSDT, a poor interlaminar shear.
+        index = (<s3>_+ / Zt)^2 + (t13 / S13)^2 + (t23 / S23)^2
+
+    Only tensile through-thickness stress opens an interface; by default
+    compression is ignored. With ``compression_factor`` > 0, compression adds
+    ``compression_factor * (s3 / Zc)^2``. The through-thickness stresses should
+    come from an equilibrium-based recovery: the constitutive shell stresses have
+    no s3 and, under FSDT, a poor interlaminar shear [R9].
+
+    Parameters
+    ----------
+    compression_factor : float, optional
+        Weight of through-thickness compression. Default 0.
+
+    Raises
+    ------
+    ValueError
+        If ``compression_factor`` is negative.
     """
 
     name = "delamination"
@@ -323,6 +501,25 @@ class DelaminationOnsetCriterion(FailureCriterion):
         return {"normal": float(normal), "shear": float((t13 / st.S13) ** 2 + (t23 / st.S23) ** 2)}
 
     def evaluate(self, stress, strength):
+        """Evaluate the criterion at one stress state.
+
+        Parameters
+        ----------
+        stress : array_like
+            Stress in material axes: plane [s1, s2, t12] or 3D Voigt
+            [s1, s2, s3, t23, t13, t12] [Pa].
+        strength : StrengthProperties3D
+            Ply strengths.
+
+        Returns
+        -------
+        FailureResult
+
+        Raises
+        ------
+        ValueError
+            If ``stress`` has other than 3 or 6 components.
+        """
         s = _as_stress(stress)
         index = sum(self._terms(s, strength).values())
         mode = FailureMode.DELAMINATION if index > 0.0 else FailureMode.NONE
@@ -335,13 +532,19 @@ class DelaminationOnsetCriterion(FailureCriterion):
 
 
 class PuckCriterion(FailureCriterion):
-    """Puck's physically based criterion (Puck and Schuermann 2002; VDI 2014).
+    """Puck's criterion (Puck and Schuermann 2002; VDI 2014).
 
-    Fibre failure is ``s1 / Xt`` or ``-s1 / Xc``. Inter-fibre failure is evaluated on the
-    most stressed action plane parallel to the fibres, found by a search over the plane
-    angle, with the inclination parameters in ``PuckParameters``. ``index`` is the exposure
-    (linear in the load), so ``strength_ratio = 1 / index``. ``puck_exposure`` also gives
-    the fracture-plane angle.
+    Fibre failure is s1 / Xt or -s1 / Xc. Inter-fibre failure is evaluated on the
+    most stressed action plane parallel to the fibres, found by a search over the
+    plane angle, with the inclination parameters of :class:`PuckParameters`. The
+    index is the exposure, linear in the load, so strength_ratio = 1 / index;
+    :func:`puck_exposure` also gives the fracture-plane angle [R9].
+
+    Parameters
+    ----------
+    parameters : PuckParameters, optional
+        Inclination parameters; the defaults of :class:`PuckParameters` when
+        omitted.
     """
 
     name = "Puck"
@@ -352,6 +555,25 @@ class PuckCriterion(FailureCriterion):
         self.parameters = parameters if parameters is not None else PuckParameters()
 
     def evaluate(self, stress, strength):
+        """Evaluate the criterion at one stress state.
+
+        Parameters
+        ----------
+        stress : array_like
+            Stress in material axes: plane [s1, s2, t12] or 3D Voigt
+            [s1, s2, s3, t23, t13, t12] [Pa].
+        strength : StrengthProperties3D
+            Ply strengths.
+
+        Returns
+        -------
+        FailureResult
+
+        Raises
+        ------
+        ValueError
+            If ``stress`` has other than 3 or 6 components.
+        """
         from .laminate_ply_exposure import puck_exposure
 
         s = _as_stress(stress)
@@ -390,10 +612,24 @@ CRITERIA: Dict[str, CriterionFactory] = {
 
 
 def register_criterion(name: str, factory: CriterionFactory, overwrite: bool = False) -> None:
-    """Make a criterion available to ``create_criterion`` (and so to progressive damage) by name.
+    """Make a criterion available to :func:`create_criterion` by name.
 
-    ``factory`` is any zero-argument callable returning a ``FailureCriterion``, usually
-    the class itself. Existing names are protected unless ``overwrite`` is True.
+    Parameters
+    ----------
+    name : str
+        The name.
+    factory : callable
+        Any zero-argument callable that returns a :class:`FailureCriterion`,
+        usually the class itself.
+    overwrite : bool, optional
+        Replace an existing entry. Default False.
+
+    Raises
+    ------
+    TypeError
+        If ``factory`` is not callable.
+    KeyError
+        If the name is taken and ``overwrite`` is False.
     """
     if not callable(factory):
         raise TypeError("factory must be callable")
@@ -403,10 +639,44 @@ def register_criterion(name: str, factory: CriterionFactory, overwrite: bool = F
 
 
 def available_criteria() -> list:
+    """The registered criterion names, sorted.
+
+    Returns
+    -------
+    list of str
+    """
     return sorted(CRITERIA)
 
 
 def create_criterion(name: str) -> FailureCriterion:
+    """A new criterion from its registered name.
+
+    The built-in names are ``"max_stress"``, ``"tsai_hill"``, ``"tsai_wu"``,
+    ``"hashin_2d"``, ``"hashin_3d"``, ``"delamination"`` and ``"puck"``.
+
+    Parameters
+    ----------
+    name : str
+        The registered name.
+
+    Returns
+    -------
+    FailureCriterion
+
+    Raises
+    ------
+    KeyError
+        If no criterion has this name; the message lists the names that do.
+    TypeError
+        If the registered factory does not return a :class:`FailureCriterion`.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import create_criterion, create_default_library
+    >>> strength = create_default_library().get("T300/5208").strength
+    >>> create_criterion("max_stress").evaluate([750e6, 0.0, 0.0], strength).index
+    0.5
+    """
     try:
         factory = CRITERIA[name]
     except KeyError as exc:

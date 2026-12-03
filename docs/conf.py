@@ -63,6 +63,20 @@ autodoc_preserve_defaults = True
 add_module_names = False
 napoleon_google_docstring = False
 napoleon_numpy_docstring = True
+# "float, optional", "default 1.0", "{'a', 'b'}" and "array_like" are read as NumPy
+# docstring types rather than cross-referenced as classes.
+napoleon_preprocess_types = True
+napoleon_type_aliases = {"np.ndarray": "numpy.ndarray"}
+
+# Every cross-reference must resolve (-n), except to the standard library and NumPy:
+# the build stays offline, so it has no intersphinx inventories to resolve them with.
+nitpicky = True
+nitpick_ignore_regex = [
+    (r"py:(class|obj)", r"(numpy|np|typing|abc|enum|collections\.abc|logging)\..*"),
+    (r"py:class", r"array_like|sequence|mapping|iterable|callable|.* to .*"),
+    # "shape (..., 6)": napoleon splits a type at commas, including the shape's.
+    (r"py:class", r"shape .*|[0-9.]*\)"),
+]
 
 myst_enable_extensions = ["amsmath", "colon_fence", "deflist", "dollarmath"]
 myst_fence_as_directive = ["mermaid"]

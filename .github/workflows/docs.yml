@@ -1,7 +1,8 @@
 name: docs
 
 # Builds the Sphinx site (the Markdown manual in docs/ and the API reference from the
-# docstrings) on every pull request with warnings as errors, checks its external
+# docstrings) on every pull request with warnings as errors and every
+# cross-reference resolved, runs the docstring examples, checks its external
 # links, and publishes it to GitHub Pages from main.
 # Publishing needs Settings > Pages > Source set to "GitHub Actions"; set the
 # repository variable DOCS_PUBLISH to "false" to build without publishing.
@@ -32,10 +33,12 @@ jobs:
           python-version: "3.13"
           cache: pip
       - name: Install the package with the docs extra
-        run: pip install -e ".[docs]" interrogate
+        run: pip install -e ".[docs]" interrogate pytest
       - name: Docstring coverage
         # Here rather than in tests.yml, which is to become the shared test workflow.
         run: interrogate src/laminate_constitutive_model
+      - name: Docstring examples
+        run: python -m pytest --doctest-modules src/laminate_constitutive_model -q
       - name: Tracker page from GitHub Issues
         # Rewrites docs/d/D8_tracker.md; keeps the committed page if GitHub cannot be reached.
         env:
