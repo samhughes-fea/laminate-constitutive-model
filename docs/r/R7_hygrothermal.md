@@ -1,0 +1,219 @@
+# R7 · Hygrothermal strains and resultants; temperature-dependent properties
+
+## 1. Problem
+
+A change of temperature or moisture content makes each ply expand freely, by
+different amounts along and across the fibres, and the plies of a laminate restrain
+one another. This document derives the free expansion strain of a ply in laminate
+axes, the stress it causes when the laminate restrains it, the equivalent force and
+moment resultants, for fields that vary linearly through the thickness about the
+mid-plane, and the linear interpolation of ply properties between tabulated
+temperatures.
+
+## 2. Definitions and assumptions
+
+1. **Expansion coefficients.** $\boldsymbol\alpha = [\alpha_1, \alpha_2, \alpha_3, 0, 0, 0]^\mathsf{T}$
+   (1/K) and $\boldsymbol\beta = [\beta_1, \beta_2, \beta_3, 0, 0, 0]^\mathsf{T}$
+   (strain per unit moisture content) in material axes and Voigt order; by default
+   $\alpha_3 = \alpha_2$ and $\beta_3 = \beta_2$. An orthotropic material has no free
+   shear strain in its own axes.
+2. **Environmental change.** $\Delta T$ and $\Delta C$, the changes of temperature and
+   moisture content from the stress-free state, are linear through the thickness
+   about the mid-plane:
+   $\Delta T(\zeta) = \Delta T_0 + T'\zeta$ and $\Delta C(\zeta) = \Delta C_0 + C'\zeta$,
+   with $\zeta = z - e$ as in R3.
+3. **Assumption A1.** Linear thermo-elasticity: the free strains add to the
+   mechanical strains, and the properties do not change with $\Delta T$ during an
+   analysis. Temperature-dependent properties (Section 3.5) are taken at one
+   operating temperature and then held fixed.
+4. **Assumption A2.** The kinematics and plane stress of R3.
+
+## 3. Derivation
+
+### 3.1 Free strain in laminate axes
+
+In material axes the free strain of a ply at height $z$ is
+
+\begin{equation*}
+\boldsymbol\varepsilon^{ht\prime}(z) = \boldsymbol\alpha\,\Delta T(\zeta) + \boldsymbol\beta\,\Delta C(\zeta).
+\tag{R7.1}
+\end{equation*}
+
+It is a strain, so it rotates to laminate axes with the inverse of (R1.12), which by
+(R1.13) is $\mathbf{T}_\sigma^\mathsf{T}$:
+
+\begin{equation*}
+\boldsymbol\varepsilon^{ht} = \mathbf{T}_\varepsilon^{-1}\boldsymbol\varepsilon^{ht\prime}
+= \mathbf{T}_\sigma^\mathsf{T}\boldsymbol\varepsilon^{ht\prime}.
+\tag{R7.2}
+\end{equation*}
+
+A rotation about $z$ does not mix the thickness component into the in-plane ones,
+so the in-plane part of (R7.2) uses $\alpha_1$ and $\alpha_2$ only. Taking rows 1, 2
+and 6 gives the in-plane coefficients in laminate axes {cite:p}`jones1999`:
+
+\begin{equation*}
+\alpha_x = \alpha_1c^2 + \alpha_2s^2,\qquad
+\alpha_y = \alpha_1s^2 + \alpha_2c^2,\qquad
+\alpha_{xy} = 2(\alpha_1 - \alpha_2)\,cs,
+\tag{R7.3}
+\end{equation*}
+
+and the same for $\boldsymbol\beta$. An off-axis ply therefore has a free shear strain
+$\alpha_{xy}\Delta T$ in laminate axes.
+
+### 3.2 Stress and resultants
+
+The stress is produced by the mechanical strain, the total strain (R3.4) less the
+free strain:
+
+\begin{equation*}
+\boldsymbol\sigma(z) = \bar{\mathbf{Q}}_k\left(\boldsymbol\varepsilon^0 + z\boldsymbol\kappa
+- \boldsymbol\varepsilon^{ht}(z)\right).
+\tag{R7.4}
+\end{equation*}
+
+Substituting (R7.4) in the resultants (R3.6) and moving the free-strain integrals to
+the left gives
+
+\begin{equation*}
+\begin{bmatrix}\mathbf{N} + \mathbf{N}^{ht}\\ \mathbf{M} + \mathbf{M}^{ht}\end{bmatrix}
+= \begin{bmatrix}\mathbf{A} & \mathbf{B}\\ \mathbf{B} & \mathbf{D}\end{bmatrix}
+\begin{bmatrix}\boldsymbol\varepsilon^0\\ \boldsymbol\kappa\end{bmatrix},\qquad
+\mathbf{N}^{ht} = \int_{z_0}^{z_N}\bar{\mathbf{Q}}\,\boldsymbol\varepsilon^{ht}\,\mathrm{d}z,\quad
+\mathbf{M}^{ht} = \int_{z_0}^{z_N}\bar{\mathbf{Q}}\,\boldsymbol\varepsilon^{ht}\,z\,\mathrm{d}z,
+\tag{R7.5}
+\end{equation*}
+
+where $\mathbf{N}^{ht}$ and $\mathbf{M}^{ht}$ are the hygrothermal resultants: the
+loads that, applied alone, produce the same $\boldsymbol\varepsilon^0$ and
+$\boldsymbol\kappa$ as the environmental change.
+
+### 3.3 Exact integration
+
+Within ply $k$, (R7.1) to (R7.3) make the in-plane free strain linear in $z$. Writing
+$\boldsymbol\alpha_k$ and $\boldsymbol\beta_k$ for the in-plane coefficients (R7.3)
+and expanding $\zeta = z - e$,
+
+\begin{equation*}
+\boldsymbol\varepsilon^{ht}(z) = \mathbf{e}_{0,k} + \mathbf{e}_{1,k}\,z,\qquad
+\mathbf{e}_{1,k} = \boldsymbol\alpha_kT' + \boldsymbol\beta_kC',\qquad
+\mathbf{e}_{0,k} = \boldsymbol\alpha_k\Delta T_0 + \boldsymbol\beta_k\Delta C_0 - e\,\mathbf{e}_{1,k}.
+\tag{R7.6}
+\end{equation*}
+
+Substituting (R7.6) in (R7.5) and integrating the polynomials ply by ply, with the
+face differences of (R3.7),
+
+\begin{equation*}
+\mathbf{N}^{ht} = \sum_k\bar{\mathbf{Q}}_k\left(\mathbf{e}_{0,k}h_{1,k} + \mathbf{e}_{1,k}h_{2,k}\right),\qquad
+\mathbf{M}^{ht} = \sum_k\bar{\mathbf{Q}}_k\left(\mathbf{e}_{0,k}h_{2,k} + \mathbf{e}_{1,k}h_{3,k}\right),
+\tag{R7.7}
+\end{equation*}
+
+where $h_{1,k} = z_k - z_{k-1}$, $h_{2,k} = \tfrac12(z_k^2 - z_{k-1}^2)$ and
+$h_{3,k} = \tfrac13(z_k^3 - z_{k-1}^3)$. (R7.7) is exact.
+
+### 3.4 Limiting cases and enriched sections
+
+A free laminate ($\mathbf{N} = \mathbf{M} = \mathbf{0}$) responds with
+$[\boldsymbol\varepsilon^0; \boldsymbol\kappa] = \mathbf{ABD}^{-1}[\mathbf{N}^{ht};
+\mathbf{M}^{ht}]$. For a single ply about its mid-plane under a uniform change,
+(R7.7) gives $\mathbf{N}^{ht} = \bar{\mathbf{Q}}\boldsymbol\alpha h\Delta T_0$ and
+$\mathbf{M}^{ht} = \mathbf{0}$, so with (R3.9)
+
+\begin{equation*}
+\boldsymbol\varepsilon^0 = \boldsymbol\alpha\,\Delta T_0,\qquad \boldsymbol\kappa = \mathbf{0}:
+\tag{R7.8}
+\end{equation*}
+
+a free homogeneous ply expands without bending or stress. A laminate symmetric about
+its mid-plane, with no offset, under a uniform change has $\mathbf{M}^{ht} =
+\mathbf{0}$, because mirrored plies contribute $h_2$ of opposite sign.
+
+For the enriched sections of R4, the same argument with $\boldsymbol\varepsilon(z) =
+\mathbf{E}(z)\mathbf{e}$ gives the generalised hygrothermal load
+
+\begin{equation*}
+\mathbf{f}^{ht} = \int_{z_0}^{z_N}\mathbf{E}^\mathsf{T}\bar{\mathbf{Q}}\,\boldsymbol\varepsilon^{ht}\,\mathrm{d}z,
+\tag{R7.9}
+\end{equation*}
+
+whose first six entries are $[\mathbf{N}^{ht}; \mathbf{M}^{ht}]$. Its integrand is
+quadratic on each tabulation interval, so the three-point rule (R4.8) is exact.
+
+### 3.5 Temperature-dependent properties
+
+Ply properties fall with temperature, the matrix-dominated ones fastest. Given
+material cards at temperatures $T_1 < \cdots < T_n$, the card at an operating
+temperature $T_i \le T \le T_{i+1}$ interpolates every constant $\pi$ (moduli,
+Poisson's ratios, strengths, expansion coefficients, density) linearly:
+
+\begin{equation*}
+\pi(T) = (1 - s)\,\pi_i + s\,\pi_{i+1},\qquad s = \frac{T - T_i}{T_{i+1} - T_i}.
+\tag{R7.10}
+\end{equation*}
+
+This is an interpolation of tabulated data, not a model of the temperature
+dependence; its accuracy depends on how closely the table is spaced.
+
+## 4. Algorithm
+
+1. For each ply, rotate $\boldsymbol\alpha$ and $\boldsymbol\beta$ to laminate axes
+   by (R7.2) and keep rows 1, 2 and 6.
+2. Form $\mathbf{e}_{0,k}$ and $\mathbf{e}_{1,k}$ by (R7.6) and accumulate (R7.7).
+3. Enriched sections: integrate (R7.9) with (R4.8) on the basis intervals.
+4. Temperature: find the bracketing pair of cards and interpolate (R7.10); the
+   result is an ordinary material card, validated as any other.
+
+## 5. Implementation
+
+| Result | Implemented in |
+|---|---|
+| Item 1, (R7.1) | {py:class}`~laminate_constitutive_model.HygrothermalProperties`, {py:meth}`HygrothermalEngine.material_free_strain <laminate_constitutive_model.HygrothermalEngine.material_free_strain>` |
+| Item 2 | {py:class}`~laminate_constitutive_model.HygrothermalState` (`temperature_at`, `moisture_at`) |
+| (R7.2) | {py:meth}`HygrothermalEngine.global_free_strain_3d <laminate_constitutive_model.HygrothermalEngine.global_free_strain_3d>`, {py:meth}`global_free_strain <laminate_constitutive_model.HygrothermalEngine.global_free_strain>` |
+| (R7.3) | {py:meth}`HygrothermalEngine.global_expansion_coefficients <laminate_constitutive_model.HygrothermalEngine.global_expansion_coefficients>` |
+| (R7.4) | {py:func}`~laminate_constitutive_model.ply_stress_strain` (R8) |
+| (R7.6), (R7.7) | {py:meth}`HygrothermalEngine.resultants <laminate_constitutive_model.HygrothermalEngine.resultants>`, {py:meth}`resultant_vector <laminate_constitutive_model.HygrothermalEngine.resultant_vector>` |
+| (R7.9) | `laminate_kinematics.generalized_hygrothermal` |
+| (R7.10) | {py:meth}`TemperatureDependentMaterial.at_temperature <laminate_constitutive_model.TemperatureDependentMaterial.at_temperature>`; {py:func}`~laminate_constitutive_model.laminate_at_temperature` applies it to every matching ply |
+
+## 6. Limits
+
+1. **Linear fields.** $\Delta T$ and $\Delta C$ are linear through the thickness. A
+   moisture profile during diffusion, which is not linear, has to be approximated or
+   applied layer by layer.
+2. **No transverse shear or thickness loads.** Only the in-plane free strains enter
+   the plate resultants; $\alpha_3$ and $\beta_3$ appear only in the 3D free strain.
+3. **Out-of-table temperatures.** Outside $[T_1, T_n]$ the table raises an error; with
+   `extrapolate=True` it holds the end card's values (it clamps rather than
+   extrapolates).
+4. **Interpolated constants.** Each interpolated card is checked for admissibility
+   (R1.4) when it is built; a widely spaced table whose Poisson's ratios change a lot
+   can, in principle, interpolate to an inadmissible set, which raises an error.
+5. **Shell-fem coupling.** `apply_operating_temperature` updates the laminates of a
+   shell-fem mesh element by element; it expects shell-fem's mesh and load-case
+   objects and is not used on its own.
+
+## 7. Verification
+
+These results are checked by `tests/test_hygrothermal.py`, `tests/test_temperature.py`
+and `tests/test_ply_stress_strain.py`; the [V manual](../v/index.md) will list each
+check with its tolerance.
+
+| Result | Check | Test |
+|---|---|---|
+| (R7.3) | the rotated coefficients at 30° | `test_global_expansion_coefficients` |
+| Item 1 | $\alpha_3 = \alpha_2$ and $\beta_3 = \beta_2$ by default | `test_properties_defaults` |
+| (R7.7) | against numerical integration of (R7.5), with gradients | `test_resultants_match_numerical_integration` |
+| (R7.6) | with an offset, the gradients act about the mid-plane | `test_offset_laminate_gradients_act_about_the_mid_plane` |
+| (R7.8) | a free ply expands by $\boldsymbol\alpha\Delta T$ without curvature | `test_free_single_ply_expands_without_curvature` |
+| Section 3.4 | a symmetric laminate has no thermal moment | `test_symmetric_laminate_uniform_state_has_no_thermal_moment` |
+| (R7.4) | the free strain is taken off the mechanical strain | `test_hygrothermal_state_is_taken_off_the_mechanical_strain` |
+| (R7.10) | linear interpolation, the table limits, and ply replacement | `test_interpolation_is_linear_between_cards`, `test_outside_the_table`, `test_laminate_at_temperature_replaces_matching_plies` |
+
+## 8. References
+
+Cited above: {cite:t}`jones1999` for the hygrothermal strains and resultants of
+laminates. Full entries are in the [bibliography](R0_notation.md#bibliography).

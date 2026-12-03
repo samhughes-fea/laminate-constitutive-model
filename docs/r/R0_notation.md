@@ -82,6 +82,22 @@ table in the same change.
 | $\mathbf{A}_{LW}$, $\mathbf{P}_{LW}$ | Layerwise membrane thickness matrix; planar-field projection | N/m, m | (R6.4), (R6.5) |
 | $\mathbf{K}$, $\mathbf{J}$ | Layerwise shear energy matrix; mean-shear constraint | –, 1/m | (R6.7), (R6.8) |
 | $\boldsymbol\Gamma_\ell$ | Shear strain of layer $\ell$ per unit mean shear strain | – | (R6.9) |
+| $\boldsymbol\alpha, \boldsymbol\beta$ | Thermal and moisture expansion coefficients, material axes (in R7 and R8; in R4 $\boldsymbol\beta$ is the rotation of the normal) | 1/K, – | [R7](R7_hygrothermal.md), (R7.1) |
+| $\Delta T, \Delta C$; $T', C'$ | Changes of temperature and moisture content; their through-thickness gradients | K, –; K/m, 1/m | R7 |
+| $\boldsymbol\varepsilon^{ht}$ | Free (hygrothermal) strain, laminate axes | – | (R7.2) |
+| $\mathbf{N}^{ht}, \mathbf{M}^{ht}$ | Hygrothermal force and moment resultants | N/m, N·m/m | (R7.5) |
+| $\mathbf{f}^{ht}$ | Generalised hygrothermal load | N/m, N | (R7.9) |
+| $\boldsymbol\varepsilon^m$ | Mechanical strain, $\boldsymbol\varepsilon - \boldsymbol\varepsilon^{ht}$ | – | [R8](R8_ply_recovery.md), (R8.2) |
+| $\boldsymbol\sigma'$ | Stress in material axes, $[\sigma_1, \sigma_2, \sigma_3, \tau_{23}, \tau_{13}, \tau_{12}]$ | Pa | (R8.3), [R9](R9_failure.md) |
+| $X_t, X_c, Y_t, Y_c, Z_t, Z_c$ | Tensile and compressive strengths along 1, 2 and 3 | Pa | R9 |
+| $S_{12}, S_{13}, S_{23}$ | Shear strengths | Pa | R9 |
+| $I$; $R$; $f$ | Failure index; strength ratio; exposure $1/R$ | – | (R9.1) |
+| $F_i, F_{ij}$ | Tsai–Wu strength tensors | 1/Pa, 1/Pa² | (R9.6) |
+| $\theta$; $\sigma_n, \tau_{nt}, \tau_{n1}$ | Puck action-plane angle; stresses on that plane | rad; Pa | (R9.11) |
+| $p_{\perp\parallel}^\pm, p_{\perp\perp}$ | Puck inclination parameters | – | (R9.13) |
+| $a, b$; $q_0$; $m, n$ | Plate dimensions; load amplitude; half-wave numbers (in R10; $p$ and $q$ there are $m\pi/a$ and $n\pi/b$) | m; Pa; – | [R10](R10_pagano.md) |
+| $\mathbf{X}$; $\mathbf{A}_k$ | Pagano state vector $[U, V, W, T_x, T_y, Z]$; its system matrix in ply $k$ | m, Pa; 1/m | (R10.6) |
+| $S$ | Span-to-thickness ratio $a/h$ | – | (R10.10) |
 
 ## Bibliography
 

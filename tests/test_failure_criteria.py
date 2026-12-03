@@ -2,6 +2,7 @@ import numpy as np
 import pytest
 
 from laminate_constitutive_model import (
+    DelaminationOnsetCriterion,
     FailureMode,
     HashinCriterion,
     MaximumStressCriterion,
@@ -93,3 +94,16 @@ def test_plane_stress_input_and_factory():
         create_criterion("nope")
     with pytest.raises(ValueError):
         MaximumStressCriterion().evaluate([1.0, 2.0], S)
+
+
+def test_delamination_onset_ignores_compression_by_default():
+    shear = (30 / 75) ** 2 + (20 / 50) ** 2
+    opening = DelaminationOnsetCriterion().evaluate(voigt(s3=22.5e6, t13=30e6, t23=20e6), S)
+    assert opening.index == pytest.approx(0.25 + shear)
+    closing = DelaminationOnsetCriterion().evaluate(voigt(s3=-105e6, t13=30e6, t23=20e6), S)
+    assert closing.index == pytest.approx(shear)
+    weighted = DelaminationOnsetCriterion(0.5).evaluate(voigt(s3=-105e6, t13=30e6, t23=20e6), S)
+    assert weighted.index == pytest.approx(0.5 * 0.25 + shear)
+    assert weighted.strength_ratio == pytest.approx(1 / np.sqrt(weighted.index))
+    with pytest.raises(ValueError):
+        DelaminationOnsetCriterion(-1.0)

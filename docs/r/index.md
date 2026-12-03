@@ -16,13 +16,10 @@ other manuals cite these documents by key, [R2], and their equations by number,
 | [R4](R4_generalised_fsdt.md) | Generalised section matrices and first-order shear deformation | `FSDTModel` | Written |
 | [R5](R5_refined_zigzag.md) | Refined zig-zag theory | `RefinedZigZagModel` | Written |
 | [R6](R6_layerwise.md) | Layerwise theory and condensation | `LayerwiseModel` | Written |
-| R7 | Hygrothermal strains and resultants; temperature-dependent properties | `HygrothermalEngine`, `TemperatureDependentMaterial` | Planned |
-| R8 | Ply stress and strain recovery | `ply_stress_strain` | Planned |
-| R9 | Failure criteria, strength ratio and exposure | `laminate_failure_criteria`, `laminate_ply_exposure` | Planned |
-| R10 | Pagano's exact solution for a cross-ply plate | `PaganoPlate` | Planned |
-
-Until a document is written, the [README's theory notes](../../README.md#theory-notes)
-and the docstrings in the [API reference](../api/index.md) are the reference.
+| [R7](R7_hygrothermal.md) | Hygrothermal strains and resultants; temperature-dependent properties | `HygrothermalEngine`, `TemperatureDependentMaterial` | Written |
+| [R8](R8_ply_recovery.md) | Ply stress and strain recovery | `ply_stress_strain` | Written |
+| [R9](R9_failure.md) | Failure criteria, strength ratio and exposure | `laminate_failure_criteria`, `laminate_ply_exposure` | Written |
+| [R10](R10_pagano.md) | Pagano's exact solution for a cross-ply plate | `PaganoPlate` | Written |
 
 ```{toctree}
 :maxdepth: 1
@@ -35,6 +32,10 @@ R3_clpt_abd
 R4_generalised_fsdt
 R5_refined_zigzag
 R6_layerwise
+R7_hygrothermal
+R8_ply_recovery
+R9_failure
+R10_pagano
 ```
 
 ## Document template
