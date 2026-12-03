@@ -21,6 +21,10 @@ and ``S23`` for ``t23``.
 - **Puck** (Puck and Schuermann 2002; VDI 2014): fibre failure ``s1 / X``, and
   inter-fibre failure on the most stressed action plane, found by a search over the
   plane angle. In plane stress it reduces to Puck's modes A, B and C.
+
+The ``*_exposure_gradient`` functions and ``ply_exposure_gradients`` also return the
+gradient ``d f / d stress`` (``GRADIENT_CRITERIA``), the ply-level half of a design
+sensitivity ``d f / d p = (d f / d stress) . (d stress / d p)``.
 """
 
 from __future__ import annotations
@@ -34,12 +38,16 @@ from .laminate_materials_3d import StrengthProperties3D
 
 __all__ = [
     "EXPOSURE_CRITERIA",
+    "GRADIENT_CRITERIA",
     "PuckParameters",
     "hashin_exposure",
     "max_stress_exposure",
+    "max_stress_exposure_gradient",
+    "ply_exposure_gradients",
     "ply_exposures",
     "puck_exposure",
     "tsai_wu_exposure",
+    "tsai_wu_exposure_gradient",
 ]
 
 #: criteria returned by ``ply_exposures``, in output order
@@ -151,16 +159,7 @@ def max_stress_exposure(stress, strength: StrengthProperties3D) -> Tuple[np.ndar
     (array([0.5, 0.5]), array(['s22t', 's11t'], dtype='<U4'))
     """
     s = _stress(stress)
-    s1, s2, s3, t23, t13, t12 = np.moveaxis(s, -1, 0)
-    st = strength
-    terms = np.stack([
-        np.where(s1 >= 0, s1 / st.Xt, -s1 / st.Xc),
-        np.where(s2 >= 0, s2 / st.Yt, -s2 / st.Yc),
-        np.where(s3 >= 0, s3 / st.Zt, -s3 / st.Zc),
-        np.abs(t23) / st.S23,
-        np.abs(t13) / st.S13,
-        np.abs(t12) / st.S12,
-    ])
+    terms = _max_stress_terms(s, strength)
     k = np.argmax(terms, axis=0)
     names = np.array([["s11t", "s11c"], ["s22t", "s22c"], ["s33t", "s33c"], ["t23", "t23"], ["t13", "t13"],
                       ["t12", "t12"]])
@@ -386,4 +385,221 @@ def ply_exposures(stress, strength: StrengthProperties3D, tsai_wu_interaction: U
     out["exposure"] = f
     with np.errstate(divide="ignore"):
         out["margin"] = np.where(f > 0, 1.0 / np.where(f > 0, f, 1.0) - 1.0, np.inf)
+    return out
+
+
+# --- Gradients ---------------------------------------------------------------------------
+#
+# Each exposure f(s) is positively homogeneous of degree one in the stress, so its
+# gradient g = df/ds satisfies Euler's identity g . s = f wherever f is smooth. A chain
+# rule caller (a section or shell sensitivity) forms df/dp = g . ds/dp. The gradient is
+# exact away from the switches of the max functions (governing component, failure mode,
+# sign of a stress); at a zero stress state it is returned as zero.
+
+#: criteria with a stress gradient, in ``ply_exposure_gradients`` output order
+GRADIENT_CRITERIA = ("max_stress", "tsai_wu")
+
+_STRENGTH_ATTRS = (("Xt", "Xc"), ("Yt", "Yc"), ("Zt", "Zc"), ("S23", "S23"), ("S13", "S13"), ("S12", "S12"))
+
+
+def _quadratic_exposure_gradient(f, b, a_grad, b_grad) -> np.ndarray:
+    """Gradient of ``f = 1 / R`` with ``a R^2 + b R = 1``, i.e. ``f^2 - b f - a = 0``.
+
+    Implicit differentiation gives ``(2 f - b) df = f db + da``; ``2 f - b`` is
+    ``sqrt(b^2 + 4 a)``, positive for any non-zero state. Rows with ``2 f - b = 0``
+    (a zero state) get a zero gradient.
+    """
+    den = 2.0 * f - b
+    safe = np.where(den > 0, den, 1.0)
+    g = (f[..., None] * b_grad + a_grad) / safe[..., None]
+    return np.where((den > 0)[..., None], g, 0.0)
+
+
+def max_stress_exposure_gradient(stress, strength: StrengthProperties3D
+                                 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Maximum-stress exposure, its gradient with respect to the stress, and the mode.
+
+    The exposure is the governing ratio, so its gradient is that ratio's: ``1 / Xt``
+    (or ``-1 / Xc``, ``1 / Yt`` and so on by sign) in the governing component and zero
+    elsewhere. The gradient jumps where the governing component or its sign changes;
+    ``ply_exposure_gradients`` reports how close a state is to such a switch
+    (``"max_stress_mode_gap"``).
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D
+        Ply strengths in Pa.
+
+    Returns
+    -------
+    exposure : numpy.ndarray, shape (...)
+        As ``max_stress_exposure``. Dimensionless.
+    gradient : numpy.ndarray, shape (..., 6)
+        ``d exposure / d stress`` in 1/Pa, in the same Voigt order; zero for a zero
+        stress state.
+    mode : numpy.ndarray of str, shape (...)
+        The governing component, as ``max_stress_exposure``.
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import StrengthProperties3D, max_stress_exposure_gradient
+    >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+    >>> f, g, mode = max_stress_exposure_gradient([0, -100e6, 0, 0, 0, 0], s)
+    >>> float(f), g * 1e9, str(mode)
+    (0.5, array([ 0., -5.,  0.,  0.,  0.,  0.]), 's22c')
+    """
+    s = _stress(stress)
+    f, mode = max_stress_exposure(s, strength)
+    terms = _max_stress_terms(s, strength)
+    k = np.argmax(terms, axis=0)
+    component = np.take_along_axis(s, k[..., None], -1)[..., 0]
+    tension = np.array([getattr(strength, t) for t, _ in _STRENGTH_ATTRS])
+    compression = np.array([getattr(strength, c) for _, c in _STRENGTH_ATTRS])
+    shear = np.arange(6) >= 3
+    slope = np.where(component >= 0, 1.0 / tension[k], -1.0 / compression[k])
+    slope = np.where(shear[k], np.sign(component) / tension[k], slope)
+    g = np.zeros(s.shape)
+    np.put_along_axis(g, k[..., None], np.where(f > 0, slope, 0.0)[..., None], -1)
+    return f, g, mode
+
+
+def _max_stress_terms(s: np.ndarray, st: StrengthProperties3D) -> np.ndarray:
+    """The six maximum-stress ratios, stacked on axis 0."""
+    s1, s2, s3, t23, t13, t12 = np.moveaxis(s, -1, 0)
+    return np.stack([
+        np.where(s1 >= 0, s1 / st.Xt, -s1 / st.Xc),
+        np.where(s2 >= 0, s2 / st.Yt, -s2 / st.Yc),
+        np.where(s3 >= 0, s3 / st.Zt, -s3 / st.Zc),
+        np.abs(t23) / st.S23,
+        np.abs(t13) / st.S13,
+        np.abs(t12) / st.S12,
+    ])
+
+
+def tsai_wu_exposure_gradient(stress, strength: StrengthProperties3D,
+                              interaction: Union[str, float] = "hoffman") -> Tuple[np.ndarray, np.ndarray]:
+    """Tsai-Wu exposure and its gradient with respect to the stress.
+
+    With ``a = s . FF s`` and ``b = F . s``, the exposure solves ``f^2 - b f - a = 0``.
+    Implicit differentiation gives, in closed form,
+
+    ``df/ds = (f F + 2 FF s) / (2 f - b)``,
+
+    where ``2 f - b = sqrt(b^2 + 4 a) > 0`` for a non-zero state. The criterion is
+    smooth, so the gradient is exact everywhere except at the zero state.
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D
+        Ply strengths in Pa.
+    interaction : str or float, default "hoffman"
+        As in ``tsai_wu_exposure``.
+
+    Returns
+    -------
+    exposure : numpy.ndarray, shape (...)
+        As ``tsai_wu_exposure``. Dimensionless.
+    gradient : numpy.ndarray, shape (..., 6)
+        ``d exposure / d stress`` in 1/Pa; zero for a zero stress state.
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from laminate_constitutive_model import StrengthProperties3D, tsai_wu_exposure_gradient
+    >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+    >>> stress = np.array([300e6, 10e6, 0, 0, 0, 20e6])
+    >>> f, g = tsai_wu_exposure_gradient(stress, s)
+    >>> bool(np.isclose(g @ stress, f))  # Euler's identity: f is degree-one homogeneous
+    True
+    """
+    from .laminate_failure_criteria import TsaiWuCriterion
+
+    s = _stress(stress)
+    F, FF = TsaiWuCriterion(interaction).coefficients(strength)
+    a_raw = np.einsum("...i,ij,...j->...", s, FF, s)
+    b = s @ F
+    f = _quadratic_exposure(a_raw, b)
+    a_grad = np.where((a_raw > 0)[..., None], s @ (FF + FF.T), 0.0)
+    b_grad = np.broadcast_to(F, s.shape)
+    return f, _quadratic_exposure_gradient(f, b, a_grad, b_grad)
+
+
+def _mode_gap(terms: np.ndarray) -> np.ndarray:
+    """Relative gap between the largest and second-largest of ``terms`` (axis 0)."""
+    if terms.shape[0] < 2:
+        return np.full(terms.shape[1:], np.inf)
+    top2 = -np.partition(-terms, 1, axis=0)[:2]
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return np.where(top2[0] > 0, (top2[0] - top2[1]) / np.where(top2[0] > 0, top2[0], 1.0), np.inf)
+
+
+def ply_exposure_gradients(stress, strength: StrengthProperties3D, criteria=GRADIENT_CRITERIA,
+                           tsai_wu_interaction: Union[str, float] = "hoffman") -> Dict[str, np.ndarray]:
+    """Exposures and their stress gradients for an array of stress states.
+
+    The gradient ``d f / d stress`` is the ply-level half of a design sensitivity: a
+    section or shell model supplies ``d stress / d p`` and forms
+    ``d f / d p = gradient . d stress / d p``. Like the exposures, the gradients are
+    vectorised over any leading shape.
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D
+        Ply strengths in Pa.
+    criteria : sequence of str, default ``GRADIENT_CRITERIA``
+        Which criteria to evaluate, from ``GRADIENT_CRITERIA``.
+    tsai_wu_interaction : str or float, default "hoffman"
+        Passed to ``tsai_wu_exposure_gradient``.
+
+    Returns
+    -------
+    dict of str to numpy.ndarray
+        For each criterion ``c``: ``c`` (the exposure, shape ``(...)``) and
+        ``c + "_gradient"`` (shape ``(..., 6)``, 1/Pa). For ``"max_stress"`` also
+        ``"max_stress_mode"`` and ``"max_stress_mode_gap"``: the relative gap
+        ``(f - f_2) / f`` to the runner-up component ratio ``f_2``, so a small gap warns
+        that the governing component, and with it the gradient, is about to switch
+        (infinite for a zero state).
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components, or a criterion is
+        not in ``GRADIENT_CRITERIA``.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import StrengthProperties3D, ply_exposure_gradients
+    >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+    >>> out = ply_exposure_gradients([[0, 25e6, 0, 0, 0, 35e6]], s)
+    >>> out["max_stress"], out["max_stress_gradient"] * 1e9, out["max_stress_mode_gap"]
+    (array([0.5]), array([[ 0., 20.,  0.,  0.,  0.,  0.]]), array([0.]))
+    """
+    unknown = [c for c in criteria if c not in GRADIENT_CRITERIA]
+    if unknown:
+        raise ValueError(f"no exposure gradient for {unknown}; available: {list(GRADIENT_CRITERIA)}")
+    s = _stress(stress)
+    out: Dict[str, np.ndarray] = {}
+    if "max_stress" in criteria:
+        out["max_stress"], out["max_stress_gradient"], out["max_stress_mode"] = max_stress_exposure_gradient(
+            s, strength)
+        out["max_stress_mode_gap"] = _mode_gap(_max_stress_terms(s, strength))
+    if "tsai_wu" in criteria:
+        out["tsai_wu"], out["tsai_wu_gradient"] = tsai_wu_exposure_gradient(s, strength, tsai_wu_interaction)
     return out

@@ -15,6 +15,7 @@
 | Resultants | N in force per unit width, M in moment per unit width; ABD relates [N; M] to [ε⁰; κ]. |
 | Strengths | Positive magnitudes, compressive ones included. |
 | Exposure | 1 / strength ratio: linear in the load, 1 at failure. Margin = 1 / exposure − 1. |
+| Exposure gradient | d exposure / d stress, shape `(..., 6)`, in 1/Pa, Voigt order `[s1, s2, s3, t23, t13, t12]` in material axes; zero for a zero state. |
 
 ## The default material library
 
@@ -67,6 +68,6 @@ Every error is raised when an object is built or a function is called, never lat
 | `ValueError` | `HygrothermalProperties` | a coefficient is not finite |
 | `ValueError` | `TemperatureDependentMaterial` | no cards, hygrothermal data on some cards only, or a temperature outside the table |
 | `ValueError` | the criteria | a stress with other than 3 or 6 components; an unknown `interaction` or `variant`; a numeric interaction outside (−1, 1); a negative `compression_factor` |
-| `ValueError` | the exposures | stresses not of shape `(..., 6)`; a Puck parameter outside [0, 1) |
+| `ValueError` | the exposures | stresses not of shape `(..., 6)`; a Puck parameter outside [0, 1); a criterion without a gradient in `ply_exposure_gradients` |
 | `KeyError`, `TypeError` | `register_criterion`, `create_criterion` | a name already taken, an unknown name, or a factory that is not callable or returns something other than a `FailureCriterion` |
 | `ValueError` | `PaganoPlate` | a ply that is not at 0° or 90° |
