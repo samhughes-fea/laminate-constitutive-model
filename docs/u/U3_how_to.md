@@ -119,3 +119,24 @@ out["exposure"].shape     # (1000, 8)
 `max_stress_exposure`, `tsai_wu_exposure`, `hashin_exposure` and `puck_exposure`
 give one criterion each. The exposure is 1 / strength ratio, so it scales linearly
 with the load.
+
+## Differentiate an exposure with respect to the stress
+
+A design sensitivity of a ply exposure splits into a ply part, `df/dσ`, and a model
+part, `dσ/dp`, which a section or shell model supplies. This package gives the ply
+part:
+
+```python
+out = ply_exposure_gradients(stresses, card.strength)
+out["tsai_wu_gradient"].shape        # (1000, 8, 6), in 1/Pa
+dsigma_dp = np.zeros_like(stresses)  # from the model, for one design parameter
+df_dp = np.einsum("...i,...i->...", out["tsai_wu_gradient"], dsigma_dp)
+```
+
+The criteria with a gradient are listed in `GRADIENT_CRITERIA`; each also has its own
+function (`tsai_wu_exposure_gradient`, `max_stress_exposure_gradient`). Tsai-Wu is
+smooth, so its gradient is exact for any non-zero state. Maximum stress is piecewise
+linear: its gradient is exact while the governing component stays the same, and
+`out["max_stress_mode_gap"]`, the relative gap to the runner-up ratio, warns when it
+is about to switch. Every exposure is degree-one homogeneous, so
+`gradient · σ = exposure`; the gradient of a zero state is returned as zero.
