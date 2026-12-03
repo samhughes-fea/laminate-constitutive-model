@@ -59,5 +59,9 @@ The criteria, their registry and the array exposures [R9].
 
 .. autofunction:: tsai_wu_exposure_gradient
 
+.. autofunction:: hashin_exposure_gradient
+
+.. autofunction:: puck_exposure_gradient
+
 .. autofunction:: ply_exposure_gradients
 ```

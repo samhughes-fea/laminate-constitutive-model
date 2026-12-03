@@ -39,11 +39,13 @@ from .laminate_ply_exposure import (
     GRADIENT_CRITERIA,
     PuckParameters,
     hashin_exposure,
+    hashin_exposure_gradient,
     max_stress_exposure,
     max_stress_exposure_gradient,
     ply_exposure_gradients,
     ply_exposures,
     puck_exposure,
+    puck_exposure_gradient,
     tsai_wu_exposure,
     tsai_wu_exposure_gradient,
 )

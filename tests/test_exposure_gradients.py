@@ -122,3 +122,97 @@ def test_mode_gap_detects_a_tie():
 def test_unknown_criterion_is_refused():
     with pytest.raises(ValueError, match="no exposure gradient"):
         ply_exposure_gradients([0, 1e6, 0, 0, 0, 0], STRENGTH, ["nope"])
+
+
+# --- Hashin and Puck ---------------------------------------------------------------------
+
+from laminate_constitutive_model import (  # noqa: E402
+    PuckParameters,
+    hashin_exposure,
+    hashin_exposure_gradient,
+    puck_exposure,
+    puck_exposure_gradient,
+)
+
+
+def test_hashin_gradient_matches_central_differences_within_a_mode():
+    states = _random_states(5, 400)
+    f, g, mode = hashin_exposure_gradient(states, STRENGTH)
+    f_ref, mode_ref = hashin_exposure(states, STRENGTH)
+    assert np.array_equal(f, f_ref) and np.array_equal(mode, mode_ref)
+    gap = ply_exposure_gradients(states, STRENGTH, ["hashin"])["hashin_mode_gap"]
+    smooth = gap > 1e-3
+    assert set(mode[smooth]) == {"FT", "FC", "MT", "MC"}
+    fd = _central_difference(lambda s: hashin_exposure(s, STRENGTH)[0], states[smooth])
+    assert np.max(np.abs(g[smooth] - fd) / np.abs(g[smooth]).max(axis=-1, keepdims=True)) < 1e-7
+
+
+@pytest.mark.parametrize("stress, mode", [
+    ([900e6, 10e6, 5e6, 3e6, 20e6, 30e6], "FT"),
+    ([-900e6, 10e6, 5e6, 3e6, 20e6, 30e6], "FC"),
+    ([10e6, 30e6, 10e6, 15e6, 20e6, 30e6], "MT"),
+    ([-10e6, -100e6, -40e6, 15e6, 20e6, 30e6], "MC"),
+])
+def test_hashin_gradient_of_each_mode(stress, mode):
+    f, g, m = hashin_exposure_gradient(stress, STRENGTH)
+    assert str(m) == mode
+    fd = _central_difference(lambda s: hashin_exposure(s, STRENGTH)[0], np.array(stress))
+    assert np.max(np.abs(g - fd)) / np.abs(g).max() < 1e-7
+
+
+def test_hashin_gap_flags_the_fibre_sign_switch():
+    # fibre tension governed by longitudinal shear, s1 just above zero: the value jumps
+    # to the compression branch when s1 changes sign
+    out = ply_exposure_gradients([[1e3, 0, 0, 0, 0, 65e6]], STRENGTH, ["hashin"])
+    assert out["hashin_mode"][0] == "FT"
+    assert out["hashin_mode_gap"][0] < 1e-5
+
+
+@pytest.mark.parametrize("puck", [PuckParameters(), PuckParameters(0.35, 0.30, 0.30)])
+def test_puck_gradient_matches_central_differences(puck):
+    states = _random_states(6, 200)
+    f, g, mode, angle = puck_exposure_gradient(states, STRENGTH, puck)
+    f_grid, mode_grid, angle_grid = puck_exposure(states, STRENGTH, puck)
+    # the refined angle only raises the exposure, and only slightly
+    assert np.all(f >= f_grid - 1e-14) and np.max((f - f_grid) / f_grid) < 1e-6
+    gap = ply_exposure_gradients(states, STRENGTH, ["puck"], puck=puck)["puck_mode_gap"]
+    smooth = gap > 1e-2
+    assert smooth.sum() > 100
+    assert {"FFT", "FFC", "IFF-A", "IFF-C"} <= set(mode[smooth])
+    fd = _central_difference(lambda s: puck_exposure_gradient(s, STRENGTH, puck)[0], states[smooth])
+    err = np.abs(g[smooth] - fd) / np.abs(g[smooth]).max(axis=-1, keepdims=True)
+    assert np.max(err) < 1e-6  # about 2e-4 without the Newton refinement of the angle
+
+
+def test_puck_iff_gradient_at_fixed_angle_is_exact():
+    # the closed-form partials at a fixed plane, against central differences
+    from laminate_constitutive_model.laminate_ply_exposure import _puck_iff, _puck_iff_gradient
+
+    states = _random_states(7, 100)
+    theta = np.radians(np.random.default_rng(8).uniform(-90, 90, 100))
+    puck = PuckParameters()
+
+    def iff(s):
+        return _puck_iff(*np.moveaxis(s, -1, 0)[1:], STRENGTH, puck, theta)
+
+    _, g, _ = _puck_iff_gradient(*np.moveaxis(states, -1, 0)[1:], STRENGTH, puck, theta)
+    fd = _central_difference(iff, states)
+    assert np.max(np.abs(g - fd) / np.abs(g).max(axis=-1, keepdims=True)) < 1e-7
+
+
+@pytest.mark.parametrize("criterion", ["hashin", "puck"])
+def test_euler_identity_hashin_puck(criterion):
+    states = _random_states(9)
+    out = ply_exposure_gradients(states, STRENGTH, [criterion])
+    lhs = np.einsum("...i,...i->...", out[criterion + "_gradient"], states)
+    assert np.allclose(lhs, out[criterion], rtol=1e-9, atol=0.0)
+
+
+def test_puck_uniaxial_gradients():
+    _, g, _, _ = puck_exposure_gradient([0, 25e6, 0, 0, 0, 0], STRENGTH)
+    assert np.allclose(g, [0, 1 / 50e6, 0, 0, 0, 0], rtol=1e-6, atol=1e-15)
+    # pure in-plane shear sits on the sign switch of the action-plane normal stress:
+    # the gradient is the tensile side's, and the gap says so
+    out = ply_exposure_gradients([[0, 0, 0, 0, 0, 35e6]], STRENGTH, ["puck"])
+    assert np.isclose(out["puck_gradient"][0, 5], 1 / 70e6, rtol=1e-6)
+    assert out["puck_mode_gap"][0] == 0.0
