@@ -13,7 +13,7 @@ All notable changes to this project are listed here. The format follows
   criteria, strength ratio, exposure and exposure gradients, and R10 Pagano's exact
   solution with its thin-plate limit. New tests check the hygrothermal offset and
   free-ply cases, the temperature tables, the Pagano face tractions, interface
-  continuity and CLPT limit, and delamination onset. (#PR)
+  continuity and CLPT limit, and delamination onset. (#27)
 
 ### Added
 
