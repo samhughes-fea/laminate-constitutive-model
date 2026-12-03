@@ -57,7 +57,7 @@ All notable changes to this project are listed here. The format follows
   the runner-up component, to flag a switch. Vectorised over `(..., 6)` like the
   exposures and checked against central differences and Euler's identity
   `gradient · σ = exposure`. `EXPOSURE_CRITERIA` and `GRADIENT_CRITERIA` are now
-  exported from the package. (#PR)
+  exported from the package. (#21)
 
 - **`ply_stress_strain(laminate, eps0, kappa)`** returns in-plane ply stress and strain
   from mid-plane strain and curvature (`eps(z) = eps0 + z kappa`), including material-axis
