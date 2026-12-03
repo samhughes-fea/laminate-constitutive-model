@@ -144,6 +144,7 @@ class TsaiWuCriterion(FailureCriterion):
     """Tsai-Wu interactive tensor polynomial F_i s_i + F_ij s_i s_j = 1.
 
     ``interaction`` selects the normal-stress interaction terms:
+
     * ``"hoffman"`` (default): F12 = -1/(2 Xt Xc) in plane stress; in 3D the Hoffman
       values F12 = -C3, F13 = -C2, F23 = -C1 from C2+C3 = 1/(XtXc), C1+C3 = 1/(YtYc),
       C1+C2 = 1/(ZtZc).

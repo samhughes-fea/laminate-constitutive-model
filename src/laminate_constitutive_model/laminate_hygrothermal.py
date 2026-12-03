@@ -165,8 +165,10 @@ class HygrothermalEngine:
     ) -> Tuple[np.ndarray, np.ndarray]:
         """Exact environmental force and moment resultants {N_ht}, {M_ht}.
 
-        With eps_ht(z) = e0 + e1 z inside each ply (linear fields),
+        With eps_ht(z) = e0 + e1 z inside each ply (linear fields)::
+
             N = sum_k Qbar_k (e0 h1 + e1 h2),  M = sum_k Qbar_k (e0 h2 + e1 h3)
+
         where h1 = z_t - z_b, h2 = (z_t^2 - z_b^2)/2, h3 = (z_t^3 - z_b^3)/3.
         """
         N = np.zeros(3)

@@ -1,0 +1,45 @@
+# U0 · Introduction
+
+laminate-constitutive-model is the constitutive behaviour of composite plies and
+laminates, on its own. Given ply materials, thicknesses and angles, it returns the
+stiffness of the ply and of the laminate, the section stiffness of four
+through-thickness theories, the resultants of temperature and moisture changes, the
+stress and strain in each ply, and the failure index of each ply under six criteria.
+It has no mesh, no solver and no geometry, and it needs NumPy alone.
+
+## What it computes
+
+| Capability | Main names | Theory |
+|---|---|---|
+| Orthotropic materials in 3D and a library of material cards | `ElasticProperties3D`, `StrengthProperties3D`, `MaterialCard`, `create_default_library` | R1 |
+| Ply stiffness Q, Q̄ and the stiffness invariants | `Ply`, `transform_reduced_stiffness`, `stiffness_invariants` | R2 |
+| Laminates and the ABD matrix, with a reference-surface offset | `Laminate`, `integrate_abd` | R3 |
+| Section stiffness of CLPT, FSDT, refined zig-zag and layerwise theories | `CLPTModel`, `FSDTModel`, `RefinedZigZagModel`, `LayerwiseModel` | R4 to R6 |
+| Thermal and moisture expansion, resultants, temperature-dependent properties | `HygrothermalEngine`, `HygrothermalState`, `TemperatureDependentMaterial` | R7 |
+| Ply stress and strain from mid-plane strain and curvature | `ply_stress_strain` | R8 |
+| Failure criteria and array exposures | `create_criterion`, `ply_exposures` | R9 |
+| Pagano's exact 3D solution of a cross-ply plate, as a benchmark | `PaganoPlate` | R10 |
+
+## What it does not do
+
+A feature that needs geometry, a mesh or a solver belongs downstream
+([scope](../../SCOPE.md)).
+
+| Package | Holds | Depends on |
+|---|---|---|
+| **laminate-constitutive-model** (this one) | materials, plies, laminates, ABD, section stiffness, hygrothermal resultants, failure criteria | NumPy |
+| [implicit-geometry-kernel](https://samhughes-fea.github.io/implicit-geometry-kernel/) | blade and section geometry | NumPy, Shapely, Numba |
+| [shell-fem](https://github.com/samhughes-fea/shell-fem) | shell and solid elements, solver, meshing, blade shell models | this package and the geometry kernel |
+| [anisotropic-section-model](https://github.com/samhughes-fea/anisotropic-section-model) | thin-walled beam-section theory | this package |
+
+This package imports none of them; they build on it.
+
+## How to cite
+
+Cite the release you used. The repository's
+[`CITATION.cff`](../../CITATION.cff)
+holds the details, and GitHub's **Cite this repository** button formats them.
+
+## Licence
+
+MIT.

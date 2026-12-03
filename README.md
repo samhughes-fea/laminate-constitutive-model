@@ -1,10 +1,14 @@
 # laminate-constitutive-model
 
 [![tests](https://github.com/samhughes-fea/laminate-constitutive-model/actions/workflows/tests.yml/badge.svg)](https://github.com/samhughes-fea/laminate-constitutive-model/actions/workflows/tests.yml)
+[![docs](https://github.com/samhughes-fea/laminate-constitutive-model/actions/workflows/docs.yml/badge.svg)](https://samhughes-fea.github.io/laminate-constitutive-model/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/LICENSE)
 
 `laminate-constitutive-model` is the ply and laminate behaviour of composites, on its
 own: no mesh, no solver and no geometry. It needs NumPy alone.
+
+**Documentation: <https://samhughes-fea.github.io/laminate-constitutive-model/>**
+(use, theory, validation and development manuals, and the API reference).
 
 - 3D orthotropic materials and a material library, with temperature-dependent properties
 - plies and laminates: Q, Q̄ and the stiffness invariants, ABD, offsets
@@ -35,6 +39,7 @@ and blade models are now [shell-fem](https://github.com/samhughes-fea/shell-fem)
 │   │   ├── laminate_ply_exposure.py        the criteria over arrays of stress states, as exposures
 │   │   └── laminate_elasticity_3d.py       PaganoPlate: exact 3D cross-ply solution
 │   └── composite_laminate_model/           the old import name, re-exporting the above (deprecated)
+├── docs/                                   the manual and API reference (the Pages site)
 ├── examples/                               worked examples with figures (see examples/README.md)
 └── tests/                                  pytest suite
 ```
@@ -87,15 +92,12 @@ for k, angle, stress in zip(plies.ply_index, [p.angle for p in laminate.plies], 
     print(k, angle, stress / 1e6)
 ```
 
+![Failure envelopes of a T300/5208 ply under four criteria](examples/01_failure_envelopes/figures/failure_envelopes.png)
+
 ## Conventions
 
-| Item | Convention |
-|---|---|
-| Units | Any consistent set. The default material library is SI (Pa, m, 1/K). |
-| Material axes | 1 = fibre, 2 = in-plane transverse, 3 = thickness. 3D Voigt order is [11, 22, 33, 23, 13, 12]. |
-| Ply angle | Degrees, counter-clockwise about the element normal from the element's material axis (in shell-fem, the element's `material_axis` projected onto the element plane). |
-| Stacking | Plies are listed bottom to top. z is measured from the reference surface, which is the mid-plane unless the laminate has an `offset`. |
-| Shear vectors | [γyz, γxz] in global axes and [γ23, γ13] in material axes, so Q_s = diag(G23, G13). |
+Units, material axes, Voigt order, ply angles, stacking and shear vectors are in
+[U4 · Conventions, defaults and errors](https://samhughes-fea.github.io/laminate-constitutive-model/u/U4_conventions.html).
 
 ## Theory notes
 

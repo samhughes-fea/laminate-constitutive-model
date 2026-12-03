@@ -1,0 +1,30 @@
+# U7 · Known limitations and performance
+
+## Limitations
+
+- **Linear elastic plies.** Every ply is linear elastic and orthotropic. There is
+  no plasticity, no viscoelasticity and no progressive damage or stiffness
+  degradation.
+- **Failure is evaluated, not followed.** The criteria report an index, a strength
+  ratio and a mode at one stress state; what happens after first-ply failure is the
+  caller's choice.
+- **Plane stress in CLPT recovery.** `ply_stress_strain` returns the in-plane
+  stress. Transverse shear stress through the thickness comes from each theory's
+  recovery (`transverse_shear_stress`) [R4 to R6]; through-thickness normal stress
+  σ33 comes only from Pagano's solution.
+- **Pagano's solution** covers simply supported cross-ply plates (plies at 0° and
+  90°) under a sinusoidal load.
+- **Temperature dependence** is linear interpolation between tabulated cards, with
+  no extrapolation by default.
+- **Material library.** The default cards are handbook values for examples and
+  verification, not design allowables.
+- **`apply_operating_temperature`** expects a mesh and a load case with the
+  interface of shell-fem's; it is kept for shell-fem and is not useful on its own.
+
+## Performance
+
+Laminate quantities are small dense matrices. For an eight-ply laminate on one core,
+`integrate_abd` takes about 0.05 ms, a CLPT or RZT section stiffness about 0.1 ms and
+a layerwise one about 0.7 ms. For many stress states use the array exposures (`ply_exposures` and
+the per-criterion functions), which are vectorised over any leading shape, rather
+than a Python loop over `FailureCriterion.evaluate`.

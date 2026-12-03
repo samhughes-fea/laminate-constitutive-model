@@ -6,6 +6,17 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- A documentation site on GitHub Pages, <https://samhughes-fea.github.io/laminate-constitutive-model/>,
+  built with Sphinx from `docs/` and the docstrings and organised as the shared
+  standard's four manuals. This adds the U manual (installation, tutorial, how-to
+  guides, conventions, defaults and errors, API reference, stability, limitations),
+  the index pages of R, V and D, the D8 tracker written from GitHub Issues
+  (`scripts/tracker.py`), `docs.yml` (build with warnings as errors, docstring
+  coverage, link check, deploy from `main`), a `docs` extra, `CITATION.cff` and
+  `src/laminate_constitutive_model/README.md`. The README's conventions moved to U4. (#18)
+
 ### Changed
 
 - Follows the shared development standard 0.2.1, which lives only in the
