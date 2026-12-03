@@ -12,7 +12,7 @@
 The package is not on PyPI. Install a release tag from GitHub and pin it:
 
 ```bash
-pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.3.0"
+pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.4.0"
 ```
 
 A package that depends on this one pins it the same way in its `pyproject.toml`;
