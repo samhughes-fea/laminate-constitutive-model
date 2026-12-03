@@ -11,7 +11,7 @@ criterion's failure envelope for a T300/5208 ply in two stress planes.
 | Item | Value |
 |---|---|
 | Material | T300/5208: Xt = Xc = 1500, Yt = 40, Yc = 246, S12 = 68 MPa |
-| Criteria | `MaximumStressCriterion`, `TsaiHillCriterion`, `TsaiWuCriterion` (Hoffman F12), `HashinCriterion("2d")` |
+| Criteria | `MaximumStressCriterion`, `TsaiHillCriterion`, `TsaiWuCriterion` (textbook F12* = −1/2, the default), `HashinCriterion("2d")` |
 | Load paths | 720 radial directions in each plane |
 
 ```bash
@@ -40,7 +40,9 @@ directions in each plane.
   and matrix modes are independent when τ12 = 0), giving a rectangle. Tsai-Hill
   rounds the corners. Tsai-Wu is one smooth ellipse. Because of the large
   difference between Yt and Yc, it allows fibre stresses beyond Xt when σ2 is
-  compressive. This is a known Tsai-Wu artefact for real laminates.
+  compressive, up to about 1670 MPa against Xt = 1500 MPa. This is a known
+  Tsai-Wu artefact for real laminates; the Hoffman interaction term
+  (`TsaiWuCriterion("hoffman")`) stretches the ellipse further, to about 2110 MPa.
 - **σ2–τ12 (right).** This is the matrix-dominated plane, where the choice of
   criterion matters most. Under equal transverse compression and shear
   (σ2 = -τ12), failure is predicted at:

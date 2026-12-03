@@ -82,7 +82,7 @@ def main():
     handles, labels = ax1.get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", ncol=4, bbox_to_anchor=(0.5, 1.05))
     fig.text(0.0, -0.03, f"T300/5208: Xt = {mpa(strength.Xt):.0f}, Xc = {mpa(strength.Xc):.0f}, Yt = {mpa(strength.Yt):.0f}, "
-             f"Yc = {mpa(strength.Yc):.0f}, S12 = {mpa(strength.S12):.0f} MPa. Tsai-Wu uses the Hoffman F12 term.",
+             f"Yc = {mpa(strength.Yc):.0f}, S12 = {mpa(strength.S12):.0f} MPa. Tsai-Wu uses the textbook F12* = -1/2.",
              fontsize=7.5, color=TEXT_SECONDARY)
     fig.tight_layout()
     save(fig, __file__, "failure_envelopes.png")

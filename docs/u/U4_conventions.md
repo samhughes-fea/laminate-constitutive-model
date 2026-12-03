@@ -41,7 +41,7 @@ verification. Use certified allowables for design.
 | `RefinedZigZagModel` | `condensed` | False | zig-zag amplitudes kept as extra DOFs |
 | `LayerwiseModel` | `condensed`, `sublayers` | False, 1 | interface DOFs kept; one sub-layer per ply |
 | `ply_stress_strain` | `positions` | `("bottom", "mid", "top")` | where in each ply |
-| `TsaiWuCriterion`, `tsai_wu_exposure`, `ply_exposures` | `interaction` | `"hoffman"` | F12 = −1/(2 Xt Xc) in plane stress |
+| `TsaiWuCriterion`, `tsai_wu_exposure`, `ply_exposures`, the exposure gradients | `interaction` | `"tsai-wu"` | F12 = −½ √(F11 F22), the textbook form; `"hoffman"` gives F12 = −1/(2 Xt Xc) ([decision 0001](../decisions/0001-tsai-wu-default.md)) |
 | `HashinCriterion` | `variant` | `"3d"` | `"2d"` for the plane-stress form |
 | `DelaminationOnsetCriterion` | `compression_factor` | 0.0 | through-thickness compression does not help |
 | `PuckParameters` | `p_TL_t`, `p_TL_c`, `p_TT` | 0.30, 0.25, 0.25 | inclination parameters (glass/epoxy values; carbon/epoxy is about 0.35, 0.30, 0.25 to 0.30) |
