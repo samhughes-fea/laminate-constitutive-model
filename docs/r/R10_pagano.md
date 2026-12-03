@@ -1,0 +1,225 @@
+# R10 · Pagano's exact solution for a cross-ply plate
+
+## 1. Problem
+
+The plate theories of R3 to R6 all assume how the displacement varies through the
+thickness. To judge them, the package carries one problem solved without that
+assumption: a rectangular cross-ply plate, simply supported on all four edges,
+under a doubly sinusoidal transverse load. {cite:t}`pagano1970` showed that the 3D
+elasticity equations then reduce to ordinary differential equations in $z$, which
+are solved exactly ply by ply. This document derives that system and its solution
+by transfer matrices, and the normalised quantities used to compare theories.
+
+## 2. Definitions and assumptions
+
+1. **Plate.** $0 \le x \le a$, $0 \le y \le b$, plies stacked from $z_0$ to $z_N$ as
+   in R3. Every ply is at $0°$ or $90°$, so its 3D stiffness in laminate axes,
+   $\bar{\mathbf{C}}$ of (R1.14), is orthotropic in $x, y, z$: the entries
+   $\bar C_{16}$, $\bar C_{26}$, $\bar C_{36}$ and $\bar C_{45}$ are zero.
+2. **Load.** The top face carries the normal traction
+   $\sigma_z = q_0\sin px\,\sin qy$, the bottom face is free, and both faces are free
+   of shear traction. Here $p = m\pi/a$ and $q = n\pi/b$ for half-wave numbers $m$
+   and $n$; positive $q_0$ acts in $+z$.
+3. **Edges.** Simply supported with diaphragms: on $x = 0, a$,
+   $\sigma_x = v = w = 0$; on $y = 0, b$, $\sigma_y = u = w = 0$.
+4. **Assumptions.** Linear 3D elasticity (R1) with perfectly bonded plies; no
+   plane-stress or kinematic assumption through the thickness.
+5. **Voigt order** $[11, 22, 33, 23, 13, 12]$ as in R1, so $\bar C_{44}$ is the
+   $yz$ shear stiffness and $\bar C_{55}$ the $xz$ one.
+
+## 3. Derivation
+
+### 3.1 Separation of variables
+
+The displacement field
+
+\begin{equation*}
+u = U(z)\cos px\,\sin qy,\qquad
+v = V(z)\sin px\,\cos qy,\qquad
+w = W(z)\sin px\,\sin qy
+\tag{R10.1}
+\end{equation*}
+
+satisfies the edge conditions of item 3 for any amplitudes $U, V, W$
+{cite:p}`pagano1970`: $v$, $w$ and (through (R10.3)) $\sigma_x$ vanish with
+$\sin px$ at $x = 0, a$, and likewise in $y$. Differentiating (R10.1) gives the
+strains
+
+\begin{equation*}
+\begin{aligned}
+\varepsilon_x &= -pU\,\mathrm{s}\mathrm{s}, &
+\varepsilon_y &= -qV\,\mathrm{s}\mathrm{s}, &
+\varepsilon_z &= W'\,\mathrm{s}\mathrm{s},\\
+\gamma_{yz} &= (V' + qW)\,\mathrm{s}\mathrm{c}, &
+\gamma_{xz} &= (U' + pW)\,\mathrm{c}\mathrm{s}, &
+\gamma_{xy} &= (qU + pV)\,\mathrm{c}\mathrm{c},
+\end{aligned}
+\tag{R10.2}
+\end{equation*}
+
+where a prime is $\mathrm{d}/\mathrm{d}z$ and $\mathrm{s}\mathrm{s}$,
+$\mathrm{s}\mathrm{c}$, $\mathrm{c}\mathrm{s}$ and $\mathrm{c}\mathrm{c}$ abbreviate
+$\sin px\sin qy$, $\sin px\cos qy$, $\cos px\sin qy$ and $\cos px\cos qy$.
+
+### 3.2 Stresses
+
+With item 1, Hooke's law gives stresses with the same mode shapes. Writing $T_x$,
+$T_y$ and $Z$ for the amplitudes of $\tau_{xz}$, $\tau_{yz}$ and $\sigma_z$:
+
+\begin{equation*}
+\begin{aligned}
+\sigma_x &= \left(-p\bar C_{11}U - q\bar C_{12}V + \bar C_{13}W'\right)\mathrm{s}\mathrm{s}, &
+\sigma_y &= \left(-p\bar C_{12}U - q\bar C_{22}V + \bar C_{23}W'\right)\mathrm{s}\mathrm{s},\\
+Z &= -p\bar C_{13}U - q\bar C_{23}V + \bar C_{33}W', &
+\tau_{xy} &= \bar C_{66}(qU + pV)\,\mathrm{c}\mathrm{c},\\
+T_x &= \bar C_{55}(U' + pW), &
+T_y &= \bar C_{44}(V' + qW).
+\end{aligned}
+\tag{R10.3}
+\end{equation*}
+
+### 3.3 The first-order system
+
+Solving the last row and the expression for $Z$ in (R10.3) for the derivatives gives
+
+\begin{equation*}
+U' = \frac{T_x}{\bar C_{55}} - pW,\qquad
+V' = \frac{T_y}{\bar C_{44}} - qW,\qquad
+W' = \frac{Z + p\bar C_{13}U + q\bar C_{23}V}{\bar C_{33}}.
+\tag{R10.4}
+\end{equation*}
+
+The three equilibrium equations, $\partial_x\sigma_x + \partial_y\tau_{xy} +
+\partial_z\tau_{xz} = 0$ and its two companions, after substituting (R10.3) and
+cancelling the mode shapes, give
+
+\begin{equation*}
+\begin{aligned}
+T_x' &= \left(p^2\bar C_{11} + q^2\bar C_{66}\right)U + pq\left(\bar C_{12} + \bar C_{66}\right)V - p\bar C_{13}W',\\
+T_y' &= pq\left(\bar C_{12} + \bar C_{66}\right)U + \left(p^2\bar C_{66} + q^2\bar C_{22}\right)V - q\bar C_{23}W',\\
+Z' &= pT_x + qT_y .
+\end{aligned}
+\tag{R10.5}
+\end{equation*}
+
+Substituting $W'$ from (R10.4) into (R10.5), the state vector
+$\mathbf{X} = [U, V, W, T_x, T_y, Z]^\mathsf{T}$ obeys, within ply $k$,
+
+\begin{equation*}
+\mathbf{X}'(z) = \mathbf{A}_k\,\mathbf{X}(z),
+\tag{R10.6}
+\end{equation*}
+
+a linear system with the constant 6 x 6 matrix $\mathbf{A}_k$ whose rows are
+(R10.4) and (R10.5).
+
+### 3.4 Transfer matrices and the face conditions
+
+Across a ply (or a sub-layer) of thickness $\Delta z$, (R10.6) integrates exactly to
+
+\begin{equation*}
+\mathbf{X}(z + \Delta z) = \exp\left(\mathbf{A}_k\,\Delta z\right)\mathbf{X}(z).
+\tag{R10.7}
+\end{equation*}
+
+The plies are perfectly bonded, so the displacements and the tractions on planes
+$z = \text{const}$, which are all six entries of $\mathbf{X}$, are continuous at
+interfaces. Chaining (R10.7) from the bottom face to the top gives
+
+\begin{equation*}
+\mathbf{X}(z_N) = \mathbf{P}_t\,\mathbf{X}(z_0),\qquad
+\mathbf{P}_t = \prod_{\text{layers, top to bottom}}\exp\left(\mathbf{A}_k\,\Delta z\right).
+\tag{R10.8}
+\end{equation*}
+
+The bottom face is traction-free, so $\mathbf{X}(z_0) = [U_0, V_0, W_0, 0, 0, 0]$ with
+three unknowns. The top face has $T_x = T_y = 0$ and $Z = q_0$, which are the last
+three rows of (R10.8):
+
+\begin{equation*}
+\mathbf{P}_{t,\mathrm{lower\,left}}
+\begin{bmatrix}U_0\\ V_0\\ W_0\end{bmatrix}
+= \begin{bmatrix}0\\ 0\\ q_0\end{bmatrix},
+\tag{R10.9}
+\end{equation*}
+
+a 3 x 3 linear system, where $\mathbf{P}_{t,\mathrm{lower\,left}}$ is rows 4 to 6 and
+columns 1 to 3 of $\mathbf{P}_t$. Solving it fixes $\mathbf{X}(z_0)$, and (R10.7)
+then gives $\mathbf{X}$ at any height, and (R10.3) every stress. No approximation
+has been made: the solution is exact to round-off.
+
+### 3.5 Normalised results
+
+For $m = n = 1$ and a span-to-thickness ratio $S = a/h$, the comparison quantities
+of {cite:t}`pagano1970` are
+
+\begin{equation*}
+\bar w = \frac{100\,E_2h^3}{q_0a^4}\,w\!\left(\tfrac a2, \tfrac b2, e\right),\qquad
+\bar\sigma_x = \frac{\sigma_x}{q_0S^2},\quad
+\bar\sigma_y = \frac{\sigma_y}{q_0S^2},\quad
+\bar\tau_{xz} = \frac{\tau_{xz}}{q_0S},\quad
+\bar\tau_{yz} = \frac{\tau_{yz}}{q_0S},
+\tag{R10.10}
+\end{equation*}
+
+with the normal stresses at $(a/2, b/2)$ on the faces, $\tau_{xz}$ at $(0, b/2)$ and
+$\tau_{yz}$ at $(a/2, 0)$ on the mid-plane, and $E_2$ that of the first ply. As
+$S \to \infty$, $\bar w$ tends to the thin-plate (CLPT) value: the Navier solution
+of $D_{11}w_{,xxxx} + 2(D_{12} + 2D_{66})w_{,xxyy} + D_{22}w_{,yyyy} = q$,
+
+\begin{equation*}
+w_{\mathrm{CLPT}} = \frac{q_0}{D_{11}p^4 + 2(D_{12} + 2D_{66})p^2q^2 + D_{22}q^4},
+\tag{R10.11}
+\end{equation*}
+
+and the excess of the exact deflection over (R10.11), due to transverse shear and
+thickness deformation, falls as $1/S^2$.
+
+## 4. Algorithm
+
+1. Reject any ply not at $0°$ or $90°$.
+2. Rotate each ply's 3D stiffness to laminate axes by (R1.14).
+3. Split each ply into `sublayers` equal layers (default 8). The exponential of
+   $\mathbf{A}_k\Delta z$ grows like $e^{p\,\Delta z}$, and thinner layers keep the
+   chained product (R10.8) well conditioned for thick plates.
+4. Compute the exponentials with SciPy when it is installed, else by scaling and
+   squaring with a Padé approximant; chain them, solve (R10.9), and store
+   $\mathbf{X}(z_0)$.
+5. On request, propagate to any height by (R10.7) and evaluate (R10.3).
+
+## 5. Implementation
+
+| Result | Implemented in |
+|---|---|
+| Items 1, 2, (R10.6) | {py:class}`~laminate_constitutive_model.PaganoPlate` (constructor; the system matrix is `_system`) |
+| (R10.7)–(R10.9) | `PaganoPlate`, on construction |
+| (R10.7) | {py:meth}`PaganoPlate.state_at <laminate_constitutive_model.PaganoPlate.state_at>` |
+| (R10.3) | {py:meth}`PaganoPlate.profile <laminate_constitutive_model.PaganoPlate.profile>`, returning a {py:class}`~laminate_constitutive_model.PaganoProfile` |
+| (R10.10) | {py:meth}`PaganoPlate.centre_deflection <laminate_constitutive_model.PaganoPlate.centre_deflection>`, {py:meth}`PaganoPlate.nondimensional <laminate_constitutive_model.PaganoPlate.nondimensional>` |
+
+## 6. Limits
+
+1. **Cross-ply, simply supported, sinusoidal.** Angle plies couple the modes and
+   break the separation (R10.1); other edge conditions are not diaphragms. Other
+   loads need a Fourier series of such solutions, which the package does not sum.
+2. **Normalisation.** $\bar w$ uses $E_2$ of the first ply; compare with published
+   tables only for laminates of one material.
+3. **Conditioning.** Very thick plates (small $S$) or high half-wave numbers need more
+   sub-layers; the solution is exact only to the round-off of the chained product.
+
+## 7. Verification
+
+These results are checked by `tests/test_pagano.py`; the [V manual](../v/index.md)
+will list each check with its tolerance.
+
+| Result | Check | Test |
+|---|---|---|
+| (R10.9) | $\sigma_z = 0$ at the bottom and $q_0$ at the top; no shear traction on either face | `test_face_tractions` |
+| (R10.7) | displacements and $z$-tractions continuous at every interface | `test_interface_continuity` |
+| (R10.11) | $\bar w$ tends to the CLPT Navier value, with an excess falling as $1/S^2$ | `test_thin_plate_limit_approaches_clpt` |
+| Item 1 | an angle-ply laminate is refused | `test_angle_ply_is_refused` |
+
+## 8. References
+
+Cited above: {cite:t}`pagano1970` for the exact solution and its normalised results.
+Full entries are in the [bibliography](R0_notation.md#bibliography).

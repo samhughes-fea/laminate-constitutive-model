@@ -1,0 +1,39 @@
+"""Temperature-dependent materials: linear interpolation between tabulated cards (R7)."""
+
+import pytest
+
+from laminate_constitutive_model import (
+    Laminate,
+    TemperatureDependentMaterial,
+    laminate_at_temperature,
+)
+
+
+@pytest.fixture
+def table(cfrp):
+    hot = cfrp.with_elastic(cfrp.elastic.with_updates(E2=0.6 * cfrp.elastic.E2, G12=0.5 * cfrp.elastic.G12))
+    return TemperatureDependentMaterial({20.0: cfrp, 120.0: hot}, name=cfrp.name)
+
+
+def test_interpolation_is_linear_between_cards(cfrp, table):
+    card = table.at_temperature(70.0)
+    assert card.elastic.E2 == pytest.approx(0.8 * cfrp.elastic.E2, rel=1e-12)
+    assert card.elastic.G12 == pytest.approx(0.75 * cfrp.elastic.G12, rel=1e-12)
+    assert card.elastic.E1 == pytest.approx(cfrp.elastic.E1, rel=1e-12)
+    assert table.at_temperature(20.0).elastic == cfrp.elastic
+
+
+def test_outside_the_table(cfrp, table):
+    with pytest.raises(ValueError):
+        table.at_temperature(150.0)
+    held = TemperatureDependentMaterial(dict(zip((20.0, 120.0), table.cards)), extrapolate=True)
+    assert held.at_temperature(150.0).elastic.E2 == pytest.approx(0.6 * cfrp.elastic.E2, rel=1e-12)
+
+
+def test_laminate_at_temperature_replaces_matching_plies(cfrp, aluminium, table):
+    lam = Laminate.from_angles(cfrp, [0, 90], 0.25e-3)
+    hot = laminate_at_temperature(lam, {cfrp.name: table}, 120.0)
+    assert all(p.material.elastic.E2 == pytest.approx(0.6 * cfrp.elastic.E2) for p in hot.plies)
+    assert [p.angle for p in hot.plies] == [0.0, 90.0]
+    other = Laminate.from_angles(aluminium, [0], 1e-3)
+    assert laminate_at_temperature(other, {cfrp.name: table}, 120.0).plies[0].material is aluminium

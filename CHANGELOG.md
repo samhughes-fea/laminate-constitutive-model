@@ -6,6 +6,15 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- R manual, third part: R7 hygrothermal strains and resultants and
+  temperature-dependent properties, R8 ply stress and strain recovery, R9 failure
+  criteria, strength ratio, exposure and exposure gradients, and R10 Pagano's exact
+  solution with its thin-plate limit. New tests check the hygrothermal offset and
+  free-ply cases, the temperature tables, the Pagano face tractions, interface
+  continuity and CLPT limit, and delamination onset. (#PR)
+
 ### Added
 
 - **Hashin and Puck exposure gradients**: `hashin_exposure_gradient` (closed form per
