@@ -31,6 +31,11 @@ section of its own; it contained Puck's criterion and the array exposures, liste
   the Reuter matrix and the stiffness invariants) and R3 classical laminate theory
   (the ABD matrix, offsets, the CLPT shear penalty and parabolic shear stress), with
   `docs/references.bib`. A new test checks the offset parallel-axis rule of R3. (#22)
+- R manual, second part: R4 generalised section matrices and first-order shear
+  deformation (with the derivation of k = 5/6), R5 refined zig-zag theory and R6
+  layerwise theory and its condensation, which is shown to equal condensed RZT. Two
+  new tests check the generalised section's classical blocks and the shear
+  correction energy. (#24)
 
 ### Changed
 
