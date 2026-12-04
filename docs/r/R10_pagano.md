@@ -175,6 +175,61 @@ w_{\mathrm{CLPT}} = \frac{q_0}{D_{11}p^4 + 2(D_{12} + 2D_{66})p^2q^2 + D_{22}q^4
 and the excess of the exact deflection over (R10.11), due to transverse shear and
 thickness deformation, falls as $1/S^2$.
 
+### 3.6 The plate theories on the same plate
+
+To measure a theory's error, the same plate is solved under the theory's own
+kinematics. The fields of its generalised section (R4.1) are taken with the mode
+shapes of (R10.1),
+
+\begin{equation*}
+u_0,\ \beta_x,\ a_{jx} \propto \mathrm{c}\mathrm{s},\qquad
+v_0,\ \beta_y,\ a_{jy} \propto \mathrm{s}\mathrm{c},\qquad
+w_0 \propto \mathrm{s}\mathrm{s},
+\tag{R10.12}
+\end{equation*}
+
+which meet the edge conditions of item 3 in the theory's sense ($w_0$, the tangential
+displacement and the normal resultants vanish on each edge). Then every entry of
+$\mathbf{e}$ (R4.3) and $\mathbf{s}$ (R4.4) is an amplitude times one of
+$\mathrm{s}\mathrm{s}$, $\mathrm{c}\mathrm{c}$, $\mathrm{c}\mathrm{s}$ or
+$\mathrm{s}\mathrm{c}$: $\mathbf{e} = \mathbf{B}_e\mathbf{d}$ and
+$\mathbf{s} = \mathbf{B}_s\mathbf{d}$ for the amplitude vector
+$\mathbf{d} = [U, V, W, X, Y, A_{1x}, A_{1y}, \ldots]$, with the signs of the mode
+shapes' derivatives in $\mathbf{B}_e$ and $\mathbf{B}_s$. Over the plate each of the
+four products integrates against itself to $ab/4$ and against any other to zero, so
+the total potential energy of (R4.5) less the work of the load is
+
+\begin{equation*}
+\Pi = \frac{ab}{4}\left[\frac12\,\mathbf{d}^\mathsf{T}\left(\mathbf{B}_e^\mathsf{T}(\mathbf{C}_{ee}\circ\mathbf{M}_e)\mathbf{B}_e
++ \mathbf{B}_s^\mathsf{T}(\mathbf{C}_{ss}\circ\mathbf{M}_s)\mathbf{B}_s\right)\mathbf{d} - q_0W\right],
+\tag{R10.13}
+\end{equation*}
+
+where $\mathbf{M}$ has a one where two entries share a product and a zero elsewhere,
+and $\circ$ multiplies entry by entry. Setting $\partial\Pi/\partial\mathbf{d} = 0$
+gives a linear system of size $5 + 2m$. For cross-ply laminates the section matrices
+have no 16 or 26 terms, $\mathbf{M}$ removes nothing, and its solution is the exact
+Navier solution of the theory's plate equations. CLPT is solved with
+$X = -pW$, $Y = -qW$ (so $\boldsymbol\gamma^0 = 0$) instead of its penalty, which
+recovers (R10.11) exactly.
+
+The in-plane stress at height $z$ is $\bar{\mathbf{Q}}\,\mathbf{E}(z)\mathbf{B}_e\mathbf{d}$,
+enrichment strains included. The theories give transverse shear stress that is
+constant through each ply (or each layer), so for comparison it is recovered from
+the first two equilibrium equations of 3D elasticity, integrated up from the
+traction-free bottom face:
+
+\begin{equation*}
+T_x(z) = -\int_{z_0}^{z}\left(p\,\sigma_x - q\,\tau_{xy}\right)\mathrm{d}z,\qquad
+T_y(z) = -\int_{z_0}^{z}\left(q\,\sigma_y - p\,\tau_{xy}\right)\mathrm{d}z,
+\tag{R10.14}
+\end{equation*}
+
+with the amplitudes of $\sigma_x, \sigma_y$ ($\mathrm{s}\mathrm{s}$) and
+$\tau_{xy}$ ($\mathrm{c}\mathrm{c}$). The integrand is linear between tabulation
+heights, so the midpoint rule on each interval is exact. Plate equilibrium,
+$N_{x,x} + N_{xy,y} = 0$, makes both vanish again at the top face.
+
 ## 4. Algorithm
 
 1. Reject any ply not at $0°$ or $90°$.
@@ -196,6 +251,8 @@ thickness deformation, falls as $1/S^2$.
 | (R10.7) | {py:meth}`PaganoPlate.state_at <laminate_constitutive_model.PaganoPlate.state_at>` |
 | (R10.3) | {py:meth}`PaganoPlate.profile <laminate_constitutive_model.PaganoPlate.profile>`, returning a {py:class}`~laminate_constitutive_model.PaganoProfile` |
 | (R10.10) | {py:meth}`PaganoPlate.centre_deflection <laminate_constitutive_model.PaganoPlate.centre_deflection>`, {py:meth}`PaganoPlate.nondimensional <laminate_constitutive_model.PaganoPlate.nondimensional>` |
+| (R10.12), (R10.13) | {py:class}`~laminate_constitutive_model.NavierPlate` (constructor), {py:meth}`NavierPlate.in_plane_stress <laminate_constitutive_model.NavierPlate.in_plane_stress>` |
+| (R10.14) | {py:meth}`NavierPlate.equilibrium_shear_stress <laminate_constitutive_model.NavierPlate.equilibrium_shear_stress>`, {py:meth}`NavierPlate.nondimensional <laminate_constitutive_model.NavierPlate.nondimensional>` |
 
 ## 6. Limits
 
@@ -209,7 +266,7 @@ thickness deformation, falls as $1/S^2$.
 
 ## 7. Verification
 
-These results are checked by `tests/test_pagano.py`; [V6](../v/V6_pagano_recovery.md) lists each check with its measured error and tolerance.
+These results are checked by `tests/test_pagano.py` and `tests/test_navier.py`; [V6](../v/V6_pagano_recovery.md) and [V7](../v/V7_theories_vs_pagano.md) list each check with its measured error and tolerance.
 
 | Result | Check | Test |
 |---|---|---|
@@ -218,8 +275,12 @@ These results are checked by `tests/test_pagano.py`; [V6](../v/V6_pagano_recover
 | (R10.11) | $\bar w$ tends to the CLPT Navier value, with an excess falling as $1/S^2$ | `test_thin_plate_limit_approaches_clpt` |
 | (R10.10) | the published exact values of a $[0/90/90/0]$ plate at $a/h = 4$, 10 and 100 | `test_four_layer_plate_matches_published_values` |
 | Item 1 | an angle-ply laminate is refused | `test_angle_ply_is_refused` |
+| (R10.13) | CLPT against (R10.11); FSDT against a hand-assembled system and the values of {cite:t}`reddy1981` | `test_clpt_matches_closed_form`, `test_fsdt_matches_hand_assembled_system`, `test_fsdt_matches_published_values` |
+| (R10.14) | the recovered shear stress vanishes on the top face | `test_equilibrium_shear_vanishes_on_top_face` |
+| Section 3.6 | each theory's error against (R10.9) stays within its envelope, and below 1 % at $a/h = 100$ | `test_theory_error_envelopes`, `test_theories_converge_in_the_thin_limit` |
 
 ## 8. References
 
-Cited above: {cite:t}`pagano1970` for the exact solution and its normalised results.
+Cited above: {cite:t}`pagano1970` for the exact solution and its normalised results;
+{cite:t}`reddy1981` for the FSDT values that check Section 3.6.
 Full entries are in the [bibliography](R0_notation.md#bibliography).

@@ -45,6 +45,7 @@ Each file tests one module and backs the R and V pages named beside it.
 | `test_ply_exposure.py` | array exposures, Puck, the 1d-fem regression | R9 | V4, V5 |
 | `test_exposure_gradients.py` | exposure gradients, Euler's identity, mode gaps | R9 | V5 |
 | `test_pagano.py` | Pagano's plate: published values, tractions, continuity, thin limit | R10 | V6 |
+| `test_navier.py` | the theories' Navier solutions and their errors against Pagano's plate | R10 | V7 |
 | `test_import_boundary.py` | NumPy only, no suite imports, the old package name | [D1](D1_architecture.md) | – |
 | `test_stage_log.py` | stage timing and its public contract | – | – |
 

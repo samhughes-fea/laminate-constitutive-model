@@ -13,7 +13,8 @@ Failure         MaximumStressCriterion, TsaiHillCriterion, TsaiWuCriterion, Hash
                 DelaminationOnsetCriterion; register_criterion, create_criterion;
                 array exposures (ply_exposures) and their stress gradients
                 (ply_exposure_gradients)
-Verification    PaganoPlate (exact 3D elasticity of a simply supported cross-ply plate)
+Verification    PaganoPlate (exact 3D elasticity of a simply supported cross-ply plate),
+                NavierPlate (the same plate under any kinematic theory)
 
 This package depends on numpy alone. Finite elements, solvers, meshing and blade
 models are in ``shell_fem``; beam-section theory is in ``anisotropic_section_model``.
@@ -50,6 +51,7 @@ from .laminate_ply_exposure import (
     tsai_wu_exposure_gradient,
 )
 from .laminate_elasticity_3d import PaganoPlate, PaganoProfile
+from .laminate_navier import NavierPlate
 from .laminate_temperature import TemperatureDependentMaterial, apply_operating_temperature, laminate_at_temperature
 from .laminate_kinematics import (
     CLPTModel,
