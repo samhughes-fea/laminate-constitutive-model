@@ -9,6 +9,8 @@ by every repository are in the
 | No. | Decision | Date |
 |-----|----------|------|
 | [0001](0001-tsai-wu-default.md) | The Tsai–Wu default is the textbook interaction, F12* = −1/2 | 2026-12-03 |
+| [0002](0002-no-fatigue.md) | Fatigue and constant-life diagrams are not part of the suite | 2026-12-03 |
+| [0003](0003-no-progressive-damage.md) | Progressive damage and degradation models are not part of the suite | 2026-12-03 |
 
 ```{toctree}
 :hidden:

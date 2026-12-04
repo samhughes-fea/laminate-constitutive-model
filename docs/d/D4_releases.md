@@ -1,0 +1,42 @@
+# D4 · Releases and consumers
+
+Releases follow the shared
+[releasing](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/releasing.md) and
+[versioning](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/versioning.md)
+standards; [RELEASING.md](../../RELEASING.md) has this repository's specifics.
+
+## Making a release
+
+1. Open a pull request titled `chore(release): prepare X.Y.Z`.
+2. In it, set `__version__` in `src/laminate_constitutive_model/__init__.py`
+   (`pyproject.toml` reads it from there), move the `## [Unreleased]` notes in
+   `CHANGELOG.md` under `## [X.Y.Z] - YYYY-MM-DD`, and update the version and date in
+   `CITATION.cff`.
+3. When it merges, `release.yml` tags the squash commit `vX.Y.Z` and makes the
+   GitHub release. Never push or move a tag by hand.
+
+The package is not on PyPI; RELEASING.md lists what publishing would need.
+
+## Consumers
+
+shell-fem and anisotropic-section-model pin this package by tag. A change they need
+is released here first, and they move their pin in their own pull request. The
+package is below 1.0.0 while its API is still being worked out; going to 1.0.0 is a
+maintainer decision. Until then a deprecated name may be removed in any minor or
+patch release, but only after a release that warns
+([API stability](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/api-stability.md)).
+A default that changes results carries the `golden-change` label and a changelog
+entry.
+
+The public names and their stability are listed in [U6](../u/U6_stability.md).
+
+## History
+
+| Version | Date | Notes |
+|---|---|---|
+| 0.4.0 | 2026-12-03 | The documentation site, docstrings, R0–R3; ply recovery, Puck, array exposures and their first gradients |
+| 0.3.0 | 2026-11-05 | Tagged while `__version__` said 0.2.0 ([#20](https://github.com/samhughes-fea/laminate-constitutive-model/issues/20)); its contents are listed under 0.4.0 |
+| 0.2.0 | 2026-11-05 | The split from composite-laminate-model; NumPy only |
+
+The [changelog](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/CHANGELOG.md)
+has the full notes.

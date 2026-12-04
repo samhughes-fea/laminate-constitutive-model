@@ -1,0 +1,53 @@
+# D6 · Bug log
+
+**Audience: internal.** The curated record of defects, by area, under the shared
+[bug log rules](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/documentation.md#bug-and-feature-logs):
+an entry is written when the defect is found, completed when it is fixed, and never
+deleted. GitHub Issues stays the live tracker ([D8](D8_tracker.md)). An intended
+design change, such as the Tsai–Wu default ([0001](../decisions/0001-tsai-wu-default.md)),
+is not a bug.
+
+| ID | Area | Summary | Status | Issue |
+|---|---|---|---|---|
+| [LM-001](#lm-001) | laminate | Pagano plate: thick-plate centre deflection 0.8–0.9 % below published values | Open | [#29](https://github.com/samhughes-fea/laminate-constitutive-model/issues/29) |
+| [PK-001](#pk-001) | packaging | The `v0.3.0` tag reports `__version__` 0.2.0 | Open | [#20](https://github.com/samhughes-fea/laminate-constitutive-model/issues/20) |
+
+Areas: `LM` laminate and kinematics, `MT` materials, `FC` failure, `EX` examples,
+`PK` packaging and releases.
+
+## Laminate (LM)
+
+### LM-001
+
+**Status:** Open, found 2026-12-04 while writing [V6](../v/V6_pagano_recovery.md).
+
+**Symptom.** For the square $[0/90/90/0]$ benchmark ($E_1/E_2 = 25$,
+$G_{12} = G_{13} = 0.5E_2$, $G_{23} = 0.2E_2$, $\nu = 0.25$), `PaganoPlate` gives the
+normalised centre deflection $\bar w$ as 1.937 at $a/h = 4$ and 0.737 at
+$a/h = 10$; the published exact values are 1.954 and 0.743.
+
+**Evidence.** At $a/h = 100$ the code gives 0.4346 against 0.4347, and it matches
+every published stress to within 0.5 % (`test_four_layer_plate_matches_published_values`).
+Thirty-two sub-layers instead of eight do not change $\bar w$. At $a/h = 4$, $w$ on
+the bottom face, mid-plane and top face is 1.875, 1.937 and 2.060; none is 1.954. The
+published values are those of {cite:t}`pagano1972` as tabulated by
+{cite:t}`natarajan2013` and {cite:t}`lohani2007`, neither of which says where
+through the thickness $\bar w$ is taken.
+
+**Next.** Read the original table to find where $\bar w$ is evaluated and how it is
+normalised; then add the two values to the V6 check or fix the code.
+
+## Packaging (PK)
+
+### PK-001
+
+**Status:** Open.
+
+**Symptom.** The `v0.3.0` tag (2026-11-05) was made while `__version__` still said
+0.2.0, so an install from that tag reports 0.2.0.
+
+**Evidence.** [#20](https://github.com/samhughes-fea/laminate-constitutive-model/issues/20).
+
+**Fix in hand.** `__version__` was moved to 0.4.0 and the 0.4.0 changelog section
+lists what 0.3.0 contained (#13); the tag itself is not moved, by the releasing
+rules. The issue stays open until the maintainer closes it.

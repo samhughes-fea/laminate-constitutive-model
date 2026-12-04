@@ -31,7 +31,7 @@ from .laminate_mechanics import Laminate
 
 
 def _expm(M: np.ndarray) -> np.ndarray:
-    """Matrix exponential by scaling and squaring with a Pade(13) - or SciPy when available."""
+    """Matrix exponential: SciPy's when available, else a Taylor series with scaling and squaring."""
     try:
         from scipy.linalg import expm
 
