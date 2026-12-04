@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0033",
+  "module": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+  "domain": "documentation",
+  "subclass": "test_mirror_missing",
+  "detected_by": "detector:naming@0.3.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "test_mirror(module)",
+      "result": {
+        "expected": "tests/laminate_constitutive_model/test_laminate_elasticity_3d.py"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_elasticity_3d.py, max_tokens=8000)",
+    "bundle_hash": "sha256:4c9f7abf84c1140b40b5d944732aab2ef1f2c6c5a9f5664dbe2fb4404a294881",
+    "tokens": 1927,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "test_fix",
+  "status": "open",
+  "severity": "low"
+}

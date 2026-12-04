@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0028",
+  "module": "src/laminate_constitutive_model/laminate_mechanics.py",
+  "domain": "documentation",
+  "subclass": "opaque_name",
+  "detected_by": "detector:naming@0.3.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "summary_source(nodes)",
+      "result": {
+        "nodes": [
+          {
+            "id": "laminate_constitutive_model.laminate_mechanics.Ply",
+            "summary_source": "docstring"
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_mechanics.py, max_tokens=8000)",
+    "bundle_hash": "sha256:d918e8c1a0da5f6ba4a22c425f45e77c9907ee83d95c1a093cf22a79d9e059c6",
+    "tokens": 6736,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}
