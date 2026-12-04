@@ -309,8 +309,7 @@ eigenvalues of $\mathbf{S}$. Angles are converted from degrees on entry.
 ## 7. Verification
 
 These results are checked by `tests/test_materials.py` and
-`tests/test_mechanics.py`; the [V manual](../v/index.md) will list each check with its
-tolerance.
+`tests/test_mechanics.py`; [V1](../v/V1_ply_laminate.md) lists each check with its measured error and tolerance.
 
 | Result | Check | Test |
 |---|---|---|

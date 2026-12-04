@@ -240,8 +240,7 @@ their enrichment.
 
 ## 7. Verification
 
-These results are checked by `tests/test_kinematics.py`; the
-[V manual](../v/index.md) will list each check with its tolerance.
+These results are checked by `tests/test_kinematics.py`; [V2](../v/V2_through_thickness.md) lists each check with its measured error and tolerance.
 
 | Result | Check | Test |
 |---|---|---|

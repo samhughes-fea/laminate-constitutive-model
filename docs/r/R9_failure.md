@@ -365,8 +365,7 @@ alone by a small amount.
 ## 7. Verification
 
 These results are checked by `tests/test_failure_criteria.py`,
-`tests/test_ply_exposure.py` and `tests/test_exposure_gradients.py`; the
-[V manual](../v/index.md) will list each check with its tolerance.
+`tests/test_ply_exposure.py` and `tests/test_exposure_gradients.py`; [V4](../v/V4_failure_criteria.md) and [V5](../v/V5_exposures.md) list each check with its measured error and tolerance.
 
 | Result | Check | Test |
 |---|---|---|

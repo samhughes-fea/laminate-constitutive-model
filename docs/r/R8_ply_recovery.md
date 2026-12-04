@@ -113,13 +113,12 @@ top, with their ply index, position label and height.
 
 ## 7. Verification
 
-These results are checked by `tests/test_ply_stress_strain.py`; the
-[V manual](../v/index.md) will list each check with its tolerance.
+These results are checked by `tests/test_ply_stress_strain.py`; [V6](../v/V6_pagano_recovery.md) lists each check with its measured error and tolerance.
 
 | Result | Check | Test |
 |---|---|---|
 | (R8.1)–(R8.3) | against a hand assembly of the same quantities | `test_ply_stress_strain_matches_hand_assembly` |
-| Section 3.4 | integrating the recovered stress rebuilds the membrane resultants | `test_membrane_resultants_rebuild_from_recovered_stress` |
+| Section 3.4 | integrating the recovered stress rebuilds the membrane resultants; the bottom and top samples rebuild N and M exactly | `test_membrane_resultants_rebuild_from_recovered_stress`, `test_bending_resultants_rebuild_from_face_samples` |
 | (R8.2) | a hygrothermal state is taken off the mechanical strain | `test_hygrothermal_state_is_taken_off_the_mechanical_strain` |
 | Item 2 | an unknown sample position is refused | `test_unknown_position_is_refused` |
 

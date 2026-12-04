@@ -253,8 +253,7 @@ powers of the face heights. The penalty matrix (R3.11) is a sum over plies, and
 
 ## 7. Verification
 
-These results are checked by `tests/test_kinematics.py`; the
-[V manual](../v/index.md) will list each check with its tolerance.
+These results are checked by `tests/test_kinematics.py`; [V1](../v/V1_ply_laminate.md) and [V2](../v/V2_through_thickness.md) list each check with its measured error and tolerance.
 
 | Result | Check | Test |
 |---|---|---|

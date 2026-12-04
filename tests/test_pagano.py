@@ -3,7 +3,14 @@
 import numpy as np
 import pytest
 
-from laminate_constitutive_model import Laminate, PaganoPlate, integrate_abd
+from laminate_constitutive_model import (
+    ElasticProperties3D,
+    Laminate,
+    MaterialCard,
+    PaganoPlate,
+    StrengthProperties3D,
+    integrate_abd,
+)
 
 
 def _navier_clpt_deflection(laminate, a, b, q0=1.0):
@@ -49,3 +56,31 @@ def test_thin_plate_limit_approaches_clpt(cfrp):
 def test_angle_ply_is_refused(cfrp):
     with pytest.raises(ValueError):
         PaganoPlate(Laminate.from_angles(cfrp, [45, -45], 0.5e-3), 0.01, 0.01)
+
+
+def test_four_layer_plate_matches_published_values():
+    # [0/90/90/0] square plate, E1/E2 = 25, G12 = G13 = 0.5 E2, G23 = 0.2 E2, nu = 0.25:
+    # exact values of Pagano and Hatfield (1972), as tabulated by Natarajan et al. (2013,
+    # Table 2) and Lohani et al. (2007, Table 4), to the three or four digits printed
+    E2 = 1e9
+    card = MaterialCard(
+        name="Pagano",
+        elastic=ElasticProperties3D(E1=25 * E2, E2=E2, E3=E2, v12=0.25, v23=0.25, v13=0.25,
+                                    G12=0.5 * E2, G23=0.2 * E2, G13=0.5 * E2),
+        strength=StrengthProperties3D(1.0, 1.0, 1.0, 1.0, 1.0),
+    )
+    lam = Laminate.from_angles(card, [0, 90, 90, 0], 0.25)
+    published = {
+        10: {"sigma_x": 0.559, "sigma_y": 0.403, "tau_xz": 0.301},
+        100: {"sigma_x": 0.539, "sigma_y": 0.271, "tau_xz": 0.339, "w": 0.4347},
+        4: {"tau_yz": 0.292},
+    }
+    for S, values in published.items():
+        plate = PaganoPlate(lam, S, S)
+        nd = plate.nondimensional()
+        prof = plate.profile(41)
+        k = int(np.flatnonzero(np.isclose(prof.z, 0.25))[0])  # sigma_y at z = h/4
+        computed = {"w": nd["w"], "sigma_x": nd["sigma_x_top"], "sigma_y": prof.sigma_y[k] / S**2,
+                    "tau_xz": nd["tau_xz_mid"], "tau_yz": nd["tau_yz_mid"]}
+        for name, value in values.items():
+            assert computed[name] == pytest.approx(value, rel=1e-2), (S, name)

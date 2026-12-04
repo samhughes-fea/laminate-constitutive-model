@@ -8,6 +8,14 @@ All notable changes to this project are listed here. The format follows
 
 ### Documentation
 
+- V manual: V1 ply and laminate closed forms, V2 through-thickness theories, V3
+  hygrothermal resultants and temperature tables, V4 failure criteria, V5 array
+  exposures and gradients, and V6 Pagano's plate and ply recovery, with 49 checks
+  whose errors `scripts/validation.py` measures and writes into the pages. The
+  docs workflow reruns it before every build and fails if an error exceeds its
+  tolerance. New tests check Pagano's solution against the published exact values
+  of a four-layer plate and the bending resultants rebuilt from recovered ply
+  stresses. Each R page links to the V page that checks it. (#28)
 - R manual, third part: R7 hygrothermal strains and resultants and
   temperature-dependent properties, R8 ply stress and strain recovery, R9 failure
   criteria, strength ratio, exposure and exposure gradients, and R10 Pagano's exact

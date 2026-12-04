@@ -1,0 +1,684 @@
+"""Measure the error of every V-manual check and write the tables in docs/v/measured/.
+
+    python scripts/validation.py            # measure and rewrite the tables
+    python scripts/validation.py --check    # exit 1 if a measured error exceeds its tolerance
+
+Each check evaluates the package against a closed form, an independent computation
+or a published value, and reports the error as a relative norm,
+max|computed - reference| / max|reference|, unless its row says otherwise. The
+tolerance is the one the named test asserts. The docs workflow runs this script
+before the build, so the published tables show the errors of the code being
+documented.
+"""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, Dict, List
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from laminate_constitutive_model import (  # noqa: E402
+    CLPTModel,
+    DelaminationOnsetCriterion,
+    ElasticProperties3D,
+    FSDTModel,
+    HashinCriterion,
+    HygrothermalEngine,
+    HygrothermalState,
+    Laminate,
+    LayerwiseModel,
+    MaterialCard,
+    MaximumStressCriterion,
+    PaganoPlate,
+    Ply,
+    PuckParameters,
+    RefinedZigZagModel,
+    StrengthProperties3D,
+    TemperatureDependentMaterial,
+    TsaiHillCriterion,
+    TsaiWuCriterion,
+    create_default_library,
+    hashin_exposure,
+    integrate_abd,
+    max_stress_exposure,
+    ply_exposure_gradients,
+    ply_exposures,
+    ply_stress_strain,
+    puck_exposure,
+    q_bar_from_invariants,
+    rotate_stiffness_3d,
+    strain_rotation_3d,
+    stress_rotation_3d,
+    transform_reduced_stiffness,
+    tsai_wu_exposure,
+)
+
+OUT = ROOT / "docs" / "v" / "measured"
+trapezoid = getattr(np, "trapezoid", None) or np.trapz  # type: ignore[attr-defined]
+
+CFRP = create_default_library().get("T300/5208")
+UNSYM = Laminate.from_angles(CFRP, [0, 30, -60, 90], 0.25e-3)
+
+
+def rel(computed, reference) -> float:
+    """max|computed - reference| / max|reference| (absolute when the reference is zero)."""
+    c, r = np.asarray(computed, dtype=float), np.asarray(reference, dtype=float)
+    scale = np.abs(r).max()
+    return float(np.abs(c - r).max() / (scale if scale > 0 else 1.0))
+
+
+@dataclass
+class Check:
+    key: str
+    check: str
+    reference: str
+    measure: Callable[[], float]
+    tolerance: float
+    test: str
+    unit: str = "rel."
+
+
+CHECKS: List[Check] = []
+
+
+def check(key, text, reference, tolerance, test, unit="rel."):
+    def register(fn):
+        CHECKS.append(Check(key, text, reference, fn, tolerance, test, unit))
+        return fn
+    return register
+
+
+# --- V1 Ply and laminate closed forms ---------------------------------------------------
+
+@check("V1", "Q against (R1.17)", "closed form", 1e-12, "test_reduced_stiffness_matches_closed_form")
+def _():
+    e = CFRP.elastic
+    d = 1 - e.v12 * e.v21
+    Q = np.array([[e.E1 / d, e.v12 * e.E2 / d, 0], [e.v12 * e.E2 / d, e.E2 / d, 0], [0, 0, e.G12]])
+    return rel(e.reduced_stiffness(), Q)
+
+
+@check("V1", "Q equals the inverse of the condensed 3D compliance", "independent computation", 1e-8,
+       "test_reduced_stiffness_equals_condensed_3d_compliance")
+def _():
+    S = np.linalg.inv(CFRP.elastic.stiffness_matrix())
+    idx = [0, 1, 5]
+    return rel(np.linalg.inv(S[np.ix_(idx, idx)]), CFRP.elastic.reduced_stiffness())
+
+
+@check("V1", "3D rotations: T_eps^-1 = T_sigma^T, -90° to 90°", "identity", 1e-8, "test_3d_rotations_are_consistent")
+def _():
+    return max(rel(np.linalg.inv(strain_rotation_3d(t)), stress_rotation_3d(t).T) for t in np.linspace(-90, 90, 37))
+
+
+@check("V1", "Q̄ by the Reuter matrix against the invariant form, -90° to 90°", "closed form (R2.10)", 1e-8,
+       "test_q_bar_reuter_equals_invariant_form")
+def _():
+    return max(rel(Ply(CFRP, 1e-3, t).Q_bar, q_bar_from_invariants(Ply(CFRP, 1e-3, t).Q, t))
+               for t in np.linspace(-90, 90, 37))
+
+
+@check("V1", "Q̄ against the plane stress condensation of the rotated 3D stiffness, 30°", "independent computation",
+       1e-8, "test_q_bar_matches_rotated_3d_stiffness")
+def _():
+    S_bar = np.linalg.inv(rotate_stiffness_3d(CFRP.elastic.stiffness_matrix(), 30.0))
+    idx = [0, 1, 5]
+    return rel(transform_reduced_stiffness(CFRP.elastic.reduced_stiffness(), 30.0),
+               np.linalg.inv(S_bar[np.ix_(idx, idx)]))
+
+
+@check("V1", "ABD of one ply: A = Qh, B = 0, D = Qh³/12", "closed form", 1e-12,
+       "test_abd_of_single_orthotropic_ply_matches_closed_form")
+def _():
+    h = 1e-3
+    abd = integrate_abd(Laminate.from_angles(CFRP, [0], h))
+    Q = CFRP.elastic.reduced_stiffness()
+    ref = np.block([[Q * h, np.zeros((3, 3))], [np.zeros((3, 3)), Q * h**3 / 12]])
+    return rel(abd, ref)
+
+
+@check("V1", "[0/90] coupling B11 = (Q22 - Q11) h_k² / 2", "closed form", 1e-12, "test_cross_ply_coupling_b11")
+def _():
+    t = 0.5e-3
+    lam = Laminate.from_angles(CFRP, [0, 90], t)
+    Q = CFRP.elastic.reduced_stiffness()
+    return rel(integrate_abd(lam)[0, 3], (Q[1, 1] - Q[0, 0]) * t**2 / 2)
+
+
+@check("V1", "offset e: B + eA and D + 2eB + e²A", "closed form (parallel-axis rule)", 1e-12,
+       "test_offset_moves_b_and_d_by_the_parallel_axis_rule")
+def _():
+    e = 0.7e-3
+    base = integrate_abd(UNSYM)
+    A, B, D = base[:3, :3], base[:3, 3:], base[3:, 3:]
+    shifted = integrate_abd(Laminate.from_angles(CFRP, [0, 30, -60, 90], 0.25e-3, offset=e))
+    ref = np.block([[A, B + e * A], [B + e * A, D + 2 * e * B + e * e * A]])
+    return rel(shifted, ref)
+
+
+# --- V2 Through-thickness theories ------------------------------------------------------
+
+@check("V2", "parabolic CLPT shear integrates to A_s γ0 (trapezoid, 2001 points)", "numerical integration", 1e-5,
+       "test_clpt_parabolic_shear_integrates_to_resultant")
+def _():
+    clpt = CLPTModel()
+    g0 = np.array([1e-9, 3e-9])
+    z = np.linspace(-0.5e-3, 0.5e-3, 2001)
+    tau = np.array([clpt.transverse_shear_stress(UNSYM, zi, g0) for zi in z])
+    return rel(trapezoid(tau, z, axis=0), clpt.transverse_shear_matrix(UNSYM) @ g0)
+
+
+@check("V2", "k = 5/6: uniform and parabolic shear energies agree (one ply)", "numerical integration", 1e-6,
+       "test_shear_correction_matches_parabolic_shear_energy")
+def _():
+    lam = Laminate.from_angles(CFRP, [0], 2e-3)
+    q = np.array([150.0, 400.0])
+    z = np.linspace(-1e-3, 1e-3, 4001)
+    clpt = CLPTModel()
+    g0 = np.linalg.solve(clpt.transverse_shear_matrix(lam), q)
+    tau = np.array([clpt.transverse_shear_stress(lam, zi, g0) for zi in z])
+    S = np.linalg.inv(lam.plies[0].Q_bar_s)
+    parabolic = 0.5 * trapezoid(np.einsum("ni,ij,nj->n", tau, S, tau), z)
+    uniform = 0.5 * q @ np.linalg.solve(FSDTModel().transverse_shear_matrix(lam), q)
+    return rel(parabolic, uniform)
+
+
+@check("V2", "generalised section: C_ee and C_ss hold ABD and Σ Q̄_s h (RZT, layerwise)", "independent computation",
+       1e-10, "test_generalised_section_contains_the_classical_blocks")
+def _():
+    abd = integrate_abd(UNSYM)
+    raw = sum(p.Q_bar_s * p.thickness for p in UNSYM.plies)
+    errs = []
+    for model in (RefinedZigZagModel(), LayerwiseModel(), LayerwiseModel(sublayers=3)):
+        gs = model.generalized_section(UNSYM)
+        errs += [rel(gs.C_ee[:6, :6], abd), rel(gs.C_ss[:2, :2], raw)]
+    return max(errs)
+
+
+@check("V2", "RZT zig-zag function on both faces, per unit of the thickness", "zero", 1e-12,
+       "test_rzt_zigzag_vanishes_on_faces_and_slope_jumps_follow_compliance", unit="abs.")
+def _():
+    phi = RefinedZigZagModel().zigzag_interface_values(UNSYM)
+    return float(max(np.abs(phi[0]).max(), np.abs(phi[-1]).max()) / UNSYM.thickness)
+
+
+@check("V2", "RZT slope jumps equal (S_k - S_{k-1}) G", "closed form (R5.3)", 1e-8,
+       "test_rzt_zigzag_vanishes_on_faces_and_slope_jumps_follow_compliance")
+def _():
+    rzt = RefinedZigZagModel()
+    jumps = rzt.slope_discontinuities(UNSYM)
+    G = rzt.effective_shear_modulus(UNSYM)
+    S = [np.linalg.inv(p.Q_bar_s) for p in UNSYM.plies]
+    return max(rel(jumps[k - 1], (S[k] - S[k - 1]) @ G) for k in range(1, UNSYM.n_plies))
+
+
+@check("V2", "RZT shear stress continuous and equal to Gγ0 at every interface", "closed form (R5.9)", 1e-8,
+       "test_rzt_shear_stress_is_continuous_and_uniform")
+def _():
+    rzt = RefinedZigZagModel()
+    g0 = np.array([1e-4, -2e-4])
+    ref = rzt.effective_shear_modulus(UNSYM) @ g0
+    errs = []
+    for z in UNSYM.z_interfaces[1:-1]:
+        for side in ("below", "above"):
+            errs.append(rel(rzt.transverse_shear_stress(UNSYM, z, g0, side), ref))
+    return max(errs)
+
+
+@check("V2", "layerwise membrane projection reproduces the CLPT ABD", "independent computation", 1e-12,
+       "test_layerwise_projection_reproduces_clpt_abd")
+def _():
+    return rel(LayerwiseModel().abd_matrix(UNSYM), integrate_abd(UNSYM))
+
+
+@check("V2", "condensed layerwise shear stiffness equals condensed RZT", "closed form (R6.10)", 1e-10,
+       "test_layerwise_condensation_matches_rzt")
+def _():
+    return rel(LayerwiseModel().transverse_shear_matrix(UNSYM), RefinedZigZagModel().transverse_shear_matrix(UNSYM))
+
+
+# --- V3 Hygrothermal --------------------------------------------------------------------
+
+def _numerical_resultants(lam, state, engine):
+    N, M = np.zeros(3), np.zeros(3)
+    for ply, (zb, zt) in zip(lam.plies, lam.ply_bounds()):
+        z = np.linspace(zb, zt, 401)
+        s = np.array([ply.Q_bar @ engine.global_free_strain(ply, state, zi, lam.offset) for zi in z])
+        N += trapezoid(s, z, axis=0)
+        M += trapezoid(s * z[:, None], z, axis=0)
+    return N, M
+
+
+@check("V3", "rotated expansion coefficients at 30° against (R7.3)", "closed form", 1e-12,
+       "test_global_expansion_coefficients")
+def _():
+    c, s = np.cos(np.radians(30.0)), np.sin(np.radians(30.0))
+    hp = CFRP.hygrothermal
+    alpha, _ = HygrothermalEngine().global_expansion_coefficients(Ply(CFRP, 1e-3, 30.0))
+    a1, a2 = hp.alpha1, hp.alpha2
+    return rel(alpha, [a1 * c * c + a2 * s * s, a1 * s * s + a2 * c * c, 2 * (a1 - a2) * c * s])
+
+
+@check("V3", "N^ht against numerical integration, with gradients (trapezoid, 401 points per ply)",
+       "numerical integration", 1e-6, "test_resultants_match_numerical_integration")
+def _():
+    lam = Laminate.from_angles(CFRP, [0, 45, 90, -30], 0.3e-3)
+    state = HygrothermalState(-120.0, 0.01, temperature_gradient=2e4, moisture_gradient=-3.0)
+    engine = HygrothermalEngine()
+    return rel(engine.resultants(lam, state)[0], _numerical_resultants(lam, state, engine)[0])
+
+
+@check("V3", "M^ht against numerical integration, with gradients", "numerical integration", 1e-5,
+       "test_resultants_match_numerical_integration")
+def _():
+    lam = Laminate.from_angles(CFRP, [0, 45, 90, -30], 0.3e-3)
+    state = HygrothermalState(-120.0, 0.01, temperature_gradient=2e4, moisture_gradient=-3.0)
+    engine = HygrothermalEngine()
+    return rel(engine.resultants(lam, state)[1], _numerical_resultants(lam, state, engine)[1])
+
+
+@check("V3", "N^ht and M^ht with an offset, gradients about the mid-plane", "numerical integration", 1e-5,
+       "test_offset_laminate_gradients_act_about_the_mid_plane")
+def _():
+    lam = Laminate.from_angles(CFRP, [0, 45, 90, -30], 0.3e-3, offset=0.8e-3)
+    state = HygrothermalState(-80.0, 0.005, temperature_gradient=1.5e4, moisture_gradient=2.0)
+    engine = HygrothermalEngine()
+    N, M = engine.resultants(lam, state)
+    Nn, Mn = _numerical_resultants(lam, state, engine)
+    return max(rel(N, Nn), rel(M, Mn))
+
+
+@check("V3", "free ply: ε0 = αΔT", "closed form (R7.8)", 1e-10, "test_free_single_ply_expands_without_curvature")
+def _():
+    lam = Laminate.from_angles(CFRP, [30.0], 1e-3)
+    engine = HygrothermalEngine()
+    N, M = engine.resultants(lam, HygrothermalState(-100.0))
+    response = np.linalg.solve(integrate_abd(lam), np.concatenate([N, M]))
+    alpha, _ = engine.global_expansion_coefficients(lam.plies[0])
+    return rel(response[:3], -100.0 * alpha)
+
+
+@check("V3", "free ply: κ = 0, in 1/m per unit ΔT", "zero", 1e-12, "test_free_single_ply_expands_without_curvature",
+       unit="abs.")
+def _():
+    lam = Laminate.from_angles(CFRP, [30.0], 1e-3)
+    N, M = HygrothermalEngine().resultants(lam, HygrothermalState(-100.0))
+    return float(np.abs(np.linalg.solve(integrate_abd(lam), np.concatenate([N, M]))[3:]).max() / 100.0)
+
+
+@check("V3", "symmetric [0/90]s under uniform ΔT: M^ht = 0, in N·m/m", "zero", 1e-9,
+       "test_symmetric_laminate_uniform_state_has_no_thermal_moment", unit="abs.")
+def _():
+    lam = Laminate.from_angles(CFRP, [0, 90, 90, 0], 0.25e-3)
+    return float(np.abs(HygrothermalEngine().resultants(lam, HygrothermalState(-100.0))[1]).max())
+
+
+@check("V3", "temperature table: linear interpolation at 25 % of an interval", "closed form (R7.10)", 1e-12,
+       "test_interpolation_is_linear_between_cards")
+def _():
+    e = CFRP.elastic
+    hot = CFRP.with_elastic(e.with_updates(E2=0.6 * e.E2, G12=0.5 * e.G12))
+    table = TemperatureDependentMaterial({20.0: CFRP, 120.0: hot}, name=CFRP.name)
+    card = table.at_temperature(70.0)
+    return rel([card.elastic.E2, card.elastic.G12], [0.8 * e.E2, 0.75 * e.G12])
+
+
+# --- V4 Failure criteria ----------------------------------------------------------------
+
+S9 = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=40e6, Yc=200e6, S12=70e6, Zt=45e6, Zc=210e6, S13=75e6, S23=50e6)
+SCALAR = [MaximumStressCriterion(), TsaiHillCriterion(), TsaiWuCriterion(), TsaiWuCriterion("hoffman"),
+          HashinCriterion("2d"), HashinCriterion("3d")]
+
+
+def _voigt(**kw):
+    order = ("s1", "s2", "s3", "t23", "t13", "t12")
+    return np.array([kw.get(k, 0.0) for k in order])
+
+
+@check("V4", "index and strength ratio 1 at Xt, Xc, Yt, Yc and S12, six criteria", "definition (R9.1)", 1e-9,
+       "test_uniaxial_strengths_give_unit_index")
+def _():
+    states = [_voigt(s1=1500e6), _voigt(s1=-1200e6), _voigt(s2=40e6), _voigt(s2=-200e6), _voigt(t12=70e6)]
+    return max(max(abs(r.index - 1), abs(r.strength_ratio - 1))
+               for c in SCALAR for r in (c.evaluate(s, S9) for s in states))
+
+
+@check("V4", "index at R σ is 1 for a combined state, six criteria", "definition (R9.1)", 1e-8,
+       "test_strength_ratio_scales_to_failure_surface")
+def _():
+    s = _voigt(s1=300e6, s2=12e6, t12=-25e6, t13=5e6)
+    return max(abs(c.evaluate(c.evaluate(s, S9).strength_ratio * s, S9).index - 1) for c in SCALAR)
+
+
+@check("V4", "Hoffman and textbook F12 against (R9.7), (R9.8)", "closed form", 1e-12,
+       "test_hoffman_interaction_coefficient, test_default_interaction_is_textbook")
+def _():
+    _, FF = TsaiWuCriterion("hoffman").coefficients(S9)
+    _, FT = TsaiWuCriterion().coefficients(S9)
+    hoff = -0.5 * (1 / (S9.Xt * S9.Xc) + 1 / (S9.Yt * S9.Yc) - 1 / (S9.Zt * S9.Zc))
+    return max(rel(FF[0, 1], hoff), rel(FT[0, 1], -0.5 * np.sqrt(FT[0, 0] * FT[1, 1])))
+
+
+@check("V4", "Tsai–Hill in plane stress against its textbook form", "closed form", 1e-12,
+       "test_tsai_hill_reduces_to_plane_stress_form")
+def _():
+    s1, s2, t12 = 500e6, 15e6, 30e6
+    plane = StrengthProperties3D(S9.Xt, S9.Xc, S9.Yt, S9.Yc, S9.S12)
+    ref = (s1 / S9.Xt) ** 2 - s1 * s2 / S9.Xt**2 + (s2 / S9.Yt) ** 2 + (t12 / S9.S12) ** 2
+    return rel(TsaiHillCriterion().evaluate([s1, s2, t12], plane).index, ref)
+
+
+@check("V4", "Hashin plane stress matrix compression against (R9.9)", "closed form", 1e-12,
+       "test_hashin_2d_matrix_compression_formula")
+def _():
+    s2, t12 = -120e6, 30e6
+    ref = (s2 / (2 * S9.S23)) ** 2 + ((S9.Yc / (2 * S9.S23)) ** 2 - 1) * s2 / S9.Yc + (t12 / S9.S12) ** 2
+    return rel(HashinCriterion("2d").evaluate(_voigt(s2=s2, t12=t12), S9).mode_indices["matrix_compression"], ref)
+
+
+@check("V4", "delamination onset with and without the compression weight, against (R9.10)", "closed form", 1e-12,
+       "test_delamination_onset_ignores_compression_by_default")
+def _():
+    shear = (30 / 75) ** 2 + (20 / 50) ** 2
+    a = DelaminationOnsetCriterion().evaluate(_voigt(s3=22.5e6, t13=30e6, t23=20e6), S9).index
+    b = DelaminationOnsetCriterion(0.5).evaluate(_voigt(s3=-105e6, t13=30e6, t23=20e6), S9).index
+    return max(rel(a, 0.25 + shear), rel(b, 0.125 + shear))
+
+
+P_STRENGTH = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6, S23=80e6)
+
+
+@check("V4", "Puck exposure 1 at Xt, Xc, Yt and S12", "definition", 1e-12, "test_puck_uniaxial_strengths")
+def _():
+    states = [_voigt(s1=1500e6), _voigt(s1=-1200e6), _voigt(s2=50e6), _voigt(t12=70e6)]
+    return max(abs(float(puck_exposure(s, P_STRENGTH)[0]) - 1) for s in states)
+
+
+@check("V4", "Puck mode B in plane stress against Puck's closed form", "closed form", 1e-6,
+       "test_puck_plane_stress_mode_b_and_c")
+def _():
+    p = PuckParameters()
+    s2, t12 = -20e6, 60e6
+    ref = (np.sqrt(t12**2 + (p.p_TL_c * s2) ** 2) + p.p_TL_c * s2) / P_STRENGTH.S12
+    return rel(puck_exposure(_voigt(s2=s2, t12=t12), P_STRENGTH)[0], ref)
+
+
+@check("V4", "Puck mode C at σ2 = -Yc: exposure 1", "closed form", 1e-3, "test_puck_plane_stress_mode_b_and_c")
+def _():
+    return abs(float(puck_exposure(_voigt(s2=-200e6), P_STRENGTH)[0]) - 1)
+
+
+@check("V4", "Puck mode C at σ2 = -Yc: fracture angle against arccos √(R_TT^A / Yc)", "closed form", 0.5,
+       "test_puck_plane_stress_mode_b_and_c", unit="deg")
+def _():
+    angle = float(puck_exposure(_voigt(s2=-200e6), P_STRENGTH)[2])
+    ref = np.degrees(np.arccos(np.sqrt(PuckParameters().R_TT(P_STRENGTH) / P_STRENGTH.Yc)))
+    return abs(abs(angle) - ref)
+
+
+# --- V5 Array exposures and gradients ---------------------------------------------------
+
+STATES = np.array([
+    [984122.7, 17924732.3, -8224135.7, -26717755.2, -13640123.6, -49582327.7],
+    [48114882.1, 80412914.7, -14766195.6, -18614247.0, 14695261.5, 17844350.4],
+    [84331399.2, -55828082.7, -877554.7, 20859095.8, -40326436.4, -22880788.1],
+    [-1520978191.8, -77372264.4, -55252051.1, -7052733.9, -38023394.4, 13563217.9],
+    [125400869.3, -11215856.7, -75502791.3, -16160786.9, -1455028.4, 5665449.3],
+    [-1224108612.4, -28665196.6, -29355572.3, -24265117.2, 31826958.7, -40376733.8],
+    [-26017364.0, 53063392.0, -17508013.0, -3351058.5, 3313924.3, 3189088.7],
+    [-980044661.1, 4568413.8, 40764702.7, -46414340.3, 25781480.6, 5967701.3],
+])
+ONEDFEM = {
+    "max_stress": [0.7083189671428571, 1.608258294, 0.5760919485714285, 1.2674818264999999,
+                   0.37751395649999997, 1.0200905103333333, 1.06126784, 0.8167038842500001],
+    "tsai_wu": [0.9153280677033443, 1.5684249491130366, 0.5875132875170147, 0.2947332098757811,
+                0.37465730484718707, 0.7297296325710227, 0.9693637946224051, 1.7146208743601463],
+    "hashin": [0.8437400671981555, 1.4396254137167972, 0.7146253524394122, 1.2674818264999999,
+               0.3514436388144457, 1.0200905103333333, 0.8104980420859971, 1.1280355069889592],
+    "puck": [0.9372127859787608, 1.695618003134571, 0.703819523637882, 1.2674818264999999,
+             0.3463964436902748, 1.0200905103333333, 1.0655632359510905, 1.4787894340311953],
+}
+
+
+@check("V5", "four exposures of eight 3D states against the stored reference", "regression (1d-fem, 2026-11-05)",
+       1e-12, "test_matches_onedfem_reference")
+def _():
+    out = ply_exposures(STATES, P_STRENGTH, tsai_wu_interaction="tsai-wu")
+    return max(rel(out[k], v) for k, v in ONEDFEM.items())
+
+
+@check("V5", "Tsai–Wu exposure is 1 / strength ratio of the scalar criterion, three interactions",
+       "independent computation", 1e-12, "test_tsai_wu_is_the_inverse_strength_ratio")
+def _():
+    errs = []
+    for inter in ("hoffman", "tsai-wu", 0.3):
+        f = tsai_wu_exposure(STATES, P_STRENGTH, inter)
+        r = [TsaiWuCriterion(inter).evaluate(s, P_STRENGTH).strength_ratio for s in STATES]
+        errs.append(rel(f, 1.0 / np.array(r)))
+    return max(errs)
+
+
+@check("V5", "maximum stress exposure equals the scalar index", "independent computation", 1e-12,
+       "test_max_stress_matches_the_criterion_index")
+def _():
+    f, _ = max_stress_exposure(STATES, P_STRENGTH)
+    return rel(f, [MaximumStressCriterion().evaluate(s, P_STRENGTH).index for s in STATES])
+
+
+@check("V5", "Hashin tension modes: exposure = √(index of the 3D criterion)", "independent computation", 1e-12,
+       "test_hashin_tension_modes_match_the_3d_criterion")
+def _():
+    f, mode = hashin_exposure(STATES, P_STRENGTH)
+    names = {"FT": "fiber_tension", "MT": "matrix_tension"}
+    errs = [rel(fk, np.sqrt(HashinCriterion("3d").evaluate(s, P_STRENGTH).mode_indices[names[str(m)]]))
+            for s, fk, m in zip(STATES, f, mode) if str(m) in names]
+    return max(errs)
+
+
+@check("V5", "every exposure scales linearly with the load (×3)", "homogeneity (R9.1)", 1e-9,
+       "test_exposures_scale_linearly_with_load")
+def _():
+    o1, o3 = ply_exposures(STATES, P_STRENGTH), ply_exposures(3.0 * STATES, P_STRENGTH)
+    return max(rel(o3[k], 3.0 * o1[k]) for k in ("max_stress", "tsai_wu", "hashin", "puck"))
+
+
+def _central_differences(name, s, h_rel=1e-6):
+    g = np.zeros(6)
+    for i in range(6):
+        h = h_rel * max(abs(s[i]), np.abs(s).max())
+        sp, sm = s.copy(), s.copy()
+        sp[i] += h
+        sm[i] -= h
+        g[i] = (ply_exposure_gradients(sp, P_STRENGTH, (name,))[name]
+                - ply_exposure_gradients(sm, P_STRENGTH, (name,))[name]) / (2 * h)
+    return g
+
+
+@check("V5", "Tsai–Wu gradient against central differences, eight states", "finite differences", 1e-6,
+       "test_tsai_wu_gradient_matches_central_differences")
+def _():
+    return max(rel(ply_exposure_gradients(s, P_STRENGTH, ("tsai_wu",))["tsai_wu_gradient"],
+                   _central_differences("tsai_wu", s)) for s in STATES)
+
+
+@check("V5", "Puck gradient against central differences, states away from a switch", "finite differences", 1e-5,
+       "test_puck_gradient_matches_central_differences")
+def _():
+    errs = []
+    for s in STATES:
+        out = ply_exposure_gradients(s, P_STRENGTH, ("puck",))
+        if out["puck_mode_gap"] > 1e-3:
+            errs.append(rel(out["puck_gradient"], _central_differences("puck", s)))
+    return max(errs)
+
+
+@check("V5", "Euler's identity g·σ = f, four criteria, eight states", "homogeneity (R9.14)", 1e-9,
+       "test_euler_identity, test_euler_identity_hashin_puck")
+def _():
+    out = ply_exposure_gradients(STATES, P_STRENGTH)
+    return max(rel(np.einsum("ni,ni->n", out[c + "_gradient"], STATES), out[c])
+               for c in ("max_stress", "tsai_wu", "hashin", "puck"))
+
+
+# --- V6 Pagano's plate and ply recovery -------------------------------------------------
+
+E2 = 1e9
+PAGANO_CARD = MaterialCard(
+    name="Pagano 1970",
+    elastic=ElasticProperties3D(E1=25 * E2, E2=E2, E3=E2, v12=0.25, v23=0.25, v13=0.25, G12=0.5 * E2, G23=0.2 * E2,
+                                G13=0.5 * E2),
+    strength=StrengthProperties3D(1.0, 1.0, 1.0, 1.0, 1.0),
+)
+# [0/90/90/0], equal plies: exact values of Pagano and Hatfield (1972) as tabulated by
+# Natarajan et al. (2013, Table 2) and Lohani et al. (2007, Tables 3 and 4).
+PUBLISHED = {
+    (10, "sigma_x"): 0.559, (10, "sigma_y"): 0.403, (10, "tau_xz"): 0.301,
+    (100, "sigma_x"): 0.539, (100, "sigma_y"): 0.271, (100, "tau_xz"): 0.339, (100, "w"): 0.4347,
+    (4, "tau_yz"): 0.292,
+}
+
+
+def pagano_four_layer(S: float) -> Dict[str, float]:
+    """Normalised values of the [0/90/90/0] plate at a / h = S, as Pagano tabulates them."""
+    lam = Laminate.from_angles(PAGANO_CARD, [0, 90, 90, 0], 0.25)
+    plate = PaganoPlate(lam, S, S)
+    nd = plate.nondimensional()
+    prof = plate.profile(41)
+    k = int(np.flatnonzero(np.isclose(prof.z, 0.25))[0])  # sigma_y at z = h/4, in the 90° ply
+    return {"w": nd["w"], "sigma_x": nd["sigma_x_top"], "sigma_y": prof.sigma_y[k] / S**2,
+            "tau_xz": nd["tau_xz_mid"], "tau_yz": nd["tau_yz_mid"]}
+
+
+@check("V6", "[0/90/90/0] σx, σy, τxz, τyz and w against the published exact values (8 entries)",
+       "Pagano and Hatfield (1972)", 1e-2, "test_four_layer_plate_matches_published_values")
+def _():
+    cache = {S: pagano_four_layer(S) for S in {S for S, _ in PUBLISHED}}
+    return max(rel(cache[S][q], v) for (S, q), v in PUBLISHED.items())
+
+
+@check("V6", "face tractions: σz = 0 below, q0 above; τxz = τyz = 0", "boundary conditions", 1e-9,
+       "test_face_tractions", unit="abs./q0")
+def _():
+    lam = Laminate.from_angles(CFRP, [0, 90, 0], 1e-3 / 3)
+    prof = PaganoPlate(lam, 0.01, 0.01, q0=2.0).profile(11)
+    vals = [prof.sigma_z[0], prof.sigma_z[-1] - 2.0, prof.tau_xz[0], prof.tau_xz[-1], prof.tau_yz[0], prof.tau_yz[-1]]
+    return float(np.abs(vals).max() / 2.0)
+
+
+@check("V6", "u, v, w, σz, τxz, τyz continuous at every interface", "continuity", 1e-9, "test_interface_continuity")
+def _():
+    lam = Laminate.from_angles(CFRP, [0, 90, 90, 0], 0.25e-3)
+    prof = PaganoPlate(lam, 0.01, 0.02).profile(5)
+    errs = []
+    for k in range(lam.n_plies - 1):
+        top, bottom = 5 * k + 4, 5 * (k + 1)
+        for f in (prof.u, prof.v, prof.w, prof.sigma_z, prof.tau_xz, prof.tau_yz):
+            errs.append(abs(f[top] - f[bottom]) / np.abs(f).max())
+    return float(max(errs))
+
+
+@check("V6", "[0/90/0] centre deflection at a/h = 200 against Navier CLPT (R10.11)", "closed form (thin limit)",
+       2e-3, "test_thin_plate_limit_approaches_clpt")
+def _():
+    h = 1e-3
+    lam = Laminate.from_angles(CFRP, [0, 90, 0], h / 3)
+    a = 200 * h
+    D = integrate_abd(lam)[3:, 3:]
+    p = np.pi / a
+    w_clpt = 1.0 / (D[0, 0] * p**4 + 2 * (D[0, 1] + 2 * D[2, 2]) * p**4 + D[1, 1] * p**4)
+    return rel(PaganoPlate(lam, a, a).centre_deflection(), w_clpt)
+
+
+@check("V6", "excess over CLPT falls as 1/S²: ratio of excesses at S = 100 and 200, minus 4",
+       "asymptotic order", 0.2, "test_thin_plate_limit_approaches_clpt", unit="abs.")
+def _():
+    h = 1e-3
+    lam = Laminate.from_angles(CFRP, [0, 90, 0], h / 3)
+    D = integrate_abd(lam)[3:, 3:]
+    excess = []
+    for S in (100.0, 200.0):
+        a = S * h
+        p = np.pi / a
+        w_clpt = 1.0 / (D[0, 0] * p**4 + 2 * (D[0, 1] + 2 * D[2, 2]) * p**4 + D[1, 1] * p**4)
+        excess.append(PaganoPlate(lam, a, a).centre_deflection() / w_clpt - 1.0)
+    return abs(excess[0] / excess[1] - 4.0)
+
+
+@check("V6", "ply recovery against a hand assembly of (R8.1)–(R8.3)", "independent computation", 1e-12,
+       "test_ply_stress_strain_matches_hand_assembly")
+def _():
+    lam = Laminate.from_angles(CFRP, [0, 45, -45, 90], 0.25e-3)
+    eps0, kappa = np.array([1.0e-4, -2.0e-5, 3.0e-5]), np.array([0.8, -0.2, 0.1])
+    rec = ply_stress_strain(lam, eps0, kappa)
+    errs = []
+    row = 0
+    for ply, (zb, zt) in zip(lam.plies, lam.ply_bounds()):
+        for z in (zb, 0.5 * (zb + zt), zt):
+            eps = eps0 + z * kappa
+            sigma = ply.Q_bar @ eps
+            errs += [rel(rec.stress_global[row], sigma), rel(rec.stress_material[row], ply.to_material_stress(sigma)),
+                     rel(rec.strain_material[row], ply.to_material_strain(eps))]
+            row += 1
+    return max(errs)
+
+
+@check("V6", "recovered stress integrates to the section resultants (bottom and top samples, trapezoid)",
+       "independent computation (R8 Section 3.4)", 1e-12, "test_bending_resultants_rebuild_from_face_samples")
+def _():
+    eps0, kappa = np.array([2.0e-4, -5.0e-5, 1.0e-5]), np.array([0.5, 0.2, -0.3])
+    rec = ply_stress_strain(UNSYM, eps0, kappa, positions=("bottom", "top"))
+    N = np.zeros(3)
+    M = np.zeros(3)
+    for k, ply in enumerate(UNSYM.plies):
+        sb, st = rec.stress_global[2 * k], rec.stress_global[2 * k + 1]
+        zb, zt = rec.z[2 * k], rec.z[2 * k + 1]
+        N += 0.5 * (sb + st) * (zt - zb)
+        # sigma linear in z, so the moment integral is exact with the linear-moment rule
+        M += (zt - zb) / 6.0 * (sb * (2 * zb + zt) + st * (zb + 2 * zt))
+    nm = integrate_abd(UNSYM) @ np.concatenate([eps0, kappa])
+    return max(rel(N, nm[:3]), rel(M, nm[3:]))
+
+
+# --- output -----------------------------------------------------------------------------
+
+HEADER = ("<!-- Written by scripts/validation.py; do not edit by hand. -->\n\n"
+          "| Check | Reference | Measured error | Tolerance | Test |\n|---|---|---|---|---|\n")
+
+
+def fmt(x: float) -> str:
+    return "0" if x == 0 else f"{x:.1e}"
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--check", action="store_true", help="only compare errors with tolerances")
+    args = parser.parse_args()
+    rows: Dict[str, List[str]] = {}
+    failed = []
+    for c in CHECKS:
+        err = float(c.measure())
+        ok = err <= c.tolerance
+        if not ok:
+            failed.append(f"{c.key}: {c.check}: {err:.3e} > {c.tolerance:.0e}")
+        tests = ", ".join(f"`{t.strip()}`" for t in c.test.split(","))
+        rows.setdefault(c.key, []).append(
+            f"| {c.check} | {c.reference} | {fmt(err)} ({c.unit}) | {fmt(c.tolerance)} | {tests} |")
+    if not args.check:
+        OUT.mkdir(parents=True, exist_ok=True)
+        for key, lines in rows.items():
+            (OUT / f"{key}.md").write_text(HEADER + "\n".join(lines) + "\n")
+    for line in failed:
+        print("FAIL", line)
+    print(f"{len(CHECKS) - len(failed)} of {len(CHECKS)} checks within tolerance")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
