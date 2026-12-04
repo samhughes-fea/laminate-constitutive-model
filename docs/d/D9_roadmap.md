@@ -7,9 +7,9 @@ holds the live state; this page says why.
 
 - **Close LM-001.** Find where the published $\bar w$ of Pagano's four-layer plate
   is taken, then check it or fix the code ([D6](D6_bug_log.md)).
-- **The next release.** The Tsai–Wu default ([0001](../decisions/0001-tsai-wu-default.md))
-  changes results, so the next release should be a minor one, with the Hashin and
-  Puck gradients; shell-fem and anisotropic-section-model then move their pins
+- **Move the pins.** 0.5.0 changes the Tsai–Wu default
+  ([0001](../decisions/0001-tsai-wu-default.md)) and adds the Hashin and Puck
+  gradients; shell-fem and anisotropic-section-model move their pins to `v0.5.0`
   ([D4](D4_releases.md)).
 - **Remove the old package name.** `composite_laminate_model` has warned since 0.2.0
   and says it goes "in the next minor release"; 0.4.0 kept it. Removing it needs only
