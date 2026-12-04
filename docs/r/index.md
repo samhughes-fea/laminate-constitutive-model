@@ -20,6 +20,7 @@ other manuals cite these documents by key, [R2], and their equations by number,
 | [R8](R8_ply_recovery.md) | Ply stress and strain recovery | `ply_stress_strain` | Written |
 | [R9](R9_failure.md) | Failure criteria, strength ratio and exposure | `laminate_failure_criteria`, `laminate_ply_exposure` | Written |
 | [R10](R10_pagano.md) | Pagano's exact solution for a cross-ply plate | `PaganoPlate`, `NavierPlate` | Written |
+| [R11](R11_theory_hierarchy.md) | The theory hierarchy and the section interface for shell elements | `SectionModel`, `laminate_theories` | Written |
 
 ```{toctree}
 :maxdepth: 1
@@ -36,6 +37,7 @@ R7_hygrothermal
 R8_ply_recovery
 R9_failure
 R10_pagano
+R11_theory_hierarchy
 ```
 
 ## Document template

@@ -20,9 +20,6 @@ holds the live state; this page says why.
 - **One home for ply behaviour.** Other repositories of the suite still carry their
   own copies of parts of this package (ply stiffness, failure checks). Moving them onto
   this package's public API keeps one definition of each law in the suite.
-- **Choose the theory hierarchy.** [V7](../v/V7_theories_vs_pagano.md) measures
-  each theory against Pagano's plate; it informs whether a higher-order theory is
-  worth adding (#46).
 - **More published checks in V.** Each criterion and theory should have a published
   reference case beside its closed-form checks, as AGENTS.md asks of new failure
   criteria.
@@ -33,3 +30,4 @@ Out of scope by decision; see [D5](../decisions/README.md):
 
 - Fatigue and constant-life diagrams ([0002](../decisions/0002-no-fatigue.md)).
 - Progressive damage and stiffness degradation ([0003](../decisions/0003-no-progressive-damage.md)).
+- A higher-order equivalent-single-layer theory such as Reddy's third-order ([0004](../decisions/0004-no-third-order-theory.md)).

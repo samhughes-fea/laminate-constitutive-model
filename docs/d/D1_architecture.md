@@ -21,6 +21,7 @@ graph TD
     MAT[laminate_materials<br/>material cards, library]
     MECH[laminate_mechanics<br/>Ply, Laminate, Q̄, invariants]
     KIN[laminate_kinematics<br/>ABD, CLPT, FSDT, RZT, layerwise, recovery]
+    THY[laminate_theories<br/>theory registry, hierarchy]
     TEMP[laminate_temperature<br/>temperature tables]
     E3D[laminate_elasticity_3d<br/>Pagano's plate]
     NAV[laminate_navier<br/>the theories on Pagano's plate]
@@ -35,6 +36,7 @@ graph TD
     KIN --> MECH
     KIN --> HT
     KIN --> LOG
+    THY --> KIN
     TEMP --> MECH
     E3D --> MECH
     NAV --> KIN
@@ -50,6 +52,7 @@ graph TD
 | `laminate_hygrothermal` | `HygrothermalProperties`, `HygrothermalState`, `HygrothermalEngine` | [R7](../r/R7_hygrothermal.md) |
 | `laminate_materials` | `MaterialCard`, the repository interface and `MaterialLibrary`, the default library | [R1](../r/R1_materials.md) |
 | `laminate_mechanics` | `Ply`, `Laminate`, $\bar{\mathbf{Q}}$ by the Reuter matrix and by the invariants | [R2](../r/R2_ply_stiffness.md) |
+| `laminate_theories` | the registry that creates a theory by name and lists the theories in hierarchy order | [R11](../r/R11_theory_hierarchy.md) |
 | `laminate_kinematics` | `integrate_abd`, the kinematic models and their generalised sections, `ply_stress_strain` | [R3](../r/R3_clpt_abd.md)–[R6](../r/R6_layerwise.md), [R8](../r/R8_ply_recovery.md) |
 | `laminate_temperature` | `TemperatureDependentMaterial`, `laminate_at_temperature` | [R7](../r/R7_hygrothermal.md) |
 | `laminate_elasticity_3d` | `PaganoPlate`, `PaganoProfile` | [R10](../r/R10_pagano.md) |

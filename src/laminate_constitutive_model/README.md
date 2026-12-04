@@ -12,6 +12,7 @@ from laminate_constitutive_model import Laminate, create_default_library, integr
 | `laminate_materials_3d.py` | `ElasticProperties3D`, `StrengthProperties3D`, 3D rotations | R1 |
 | `laminate_materials.py` | `MaterialCard`, `MaterialLibrary`, `create_default_library` | R1 |
 | `laminate_mechanics.py` | `Ply`, `Laminate`, Q̄ transforms and invariants | R2, R3 |
+| `laminate_theories.py` | theory registry: `create_section_model`, `available_section_models` in hierarchy order | R11 |
 | `laminate_kinematics.py` | `integrate_abd`, `ply_stress_strain`, CLPT, FSDT, RZT and layerwise models | R3 to R6, R8 |
 | `laminate_hygrothermal.py` | `HygrothermalProperties`, `HygrothermalState`, `HygrothermalEngine` | R7 |
 | `laminate_temperature.py` | `TemperatureDependentMaterial` | R7 |
