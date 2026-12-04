@@ -1,0 +1,484 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0046",
+  "module": "src/laminate_constitutive_model",
+  "domain": "documentation",
+  "subclass": "directory_cohesion",
+  "detected_by": "detector:layout@0.3.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "cohesion(src/laminate_constitutive_model)",
+      "result": {
+        "cohesion": 0.043,
+        "threshold": 0.2,
+        "pairs": [
+          {
+            "a": "src/laminate_constitutive_model/_tsai_wu.py",
+            "b": "src/laminate_constitutive_model/laminate_analysis.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/_tsai_wu.py",
+            "b": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/_tsai_wu.py",
+            "b": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/laminate_constitutive_model/_tsai_wu.py",
+            "b": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/_tsai_wu.py",
+            "b": "src/laminate_constitutive_model/laminate_kinematics.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/_tsai_wu.py",
+            "b": "src/laminate_constitutive_model/laminate_materials.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/_tsai_wu.py",
+            "b": "src/laminate_constitutive_model/laminate_materials_3d.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/_tsai_wu.py",
+            "b": "src/laminate_constitutive_model/laminate_mechanics.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/_tsai_wu.py",
+            "b": "src/laminate_constitutive_model/laminate_navier.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/_tsai_wu.py",
+            "b": "src/laminate_constitutive_model/laminate_ply_exposure.py",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/laminate_constitutive_model/_tsai_wu.py",
+            "b": "src/laminate_constitutive_model/laminate_temperature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/_tsai_wu.py",
+            "b": "src/laminate_constitutive_model/laminate_theories.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/_tsai_wu.py",
+            "b": "src/laminate_constitutive_model/stage_log.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_analysis.py",
+            "b": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_analysis.py",
+            "b": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_analysis.py",
+            "b": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_analysis.py",
+            "b": "src/laminate_constitutive_model/laminate_kinematics.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_analysis.py",
+            "b": "src/laminate_constitutive_model/laminate_materials.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_analysis.py",
+            "b": "src/laminate_constitutive_model/laminate_materials_3d.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_analysis.py",
+            "b": "src/laminate_constitutive_model/laminate_mechanics.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_analysis.py",
+            "b": "src/laminate_constitutive_model/laminate_navier.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_analysis.py",
+            "b": "src/laminate_constitutive_model/laminate_ply_exposure.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_analysis.py",
+            "b": "src/laminate_constitutive_model/laminate_temperature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_analysis.py",
+            "b": "src/laminate_constitutive_model/laminate_theories.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_analysis.py",
+            "b": "src/laminate_constitutive_model/stage_log.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_kinematics.py",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_materials.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_materials_3d.py",
+            "jaccard": 1
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_mechanics.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_navier.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_ply_exposure.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_temperature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_theories.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+            "b": "src/laminate_constitutive_model/stage_log.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+            "b": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+            "b": "src/laminate_constitutive_model/laminate_kinematics.py",
+            "jaccard": 0.2
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+            "b": "src/laminate_constitutive_model/laminate_materials.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+            "b": "src/laminate_constitutive_model/laminate_materials_3d.py",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+            "b": "src/laminate_constitutive_model/laminate_mechanics.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+            "b": "src/laminate_constitutive_model/laminate_navier.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+            "b": "src/laminate_constitutive_model/laminate_ply_exposure.py",
+            "jaccard": 0.5
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+            "b": "src/laminate_constitutive_model/laminate_temperature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+            "b": "src/laminate_constitutive_model/laminate_theories.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+            "b": "src/laminate_constitutive_model/stage_log.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+            "b": "src/laminate_constitutive_model/laminate_kinematics.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+            "b": "src/laminate_constitutive_model/laminate_materials.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+            "b": "src/laminate_constitutive_model/laminate_materials_3d.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+            "b": "src/laminate_constitutive_model/laminate_mechanics.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+            "b": "src/laminate_constitutive_model/laminate_navier.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+            "b": "src/laminate_constitutive_model/laminate_ply_exposure.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+            "b": "src/laminate_constitutive_model/laminate_temperature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+            "b": "src/laminate_constitutive_model/laminate_theories.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+            "b": "src/laminate_constitutive_model/stage_log.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_kinematics.py",
+            "b": "src/laminate_constitutive_model/laminate_materials.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_kinematics.py",
+            "b": "src/laminate_constitutive_model/laminate_materials_3d.py",
+            "jaccard": 0.3333333333333333
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_kinematics.py",
+            "b": "src/laminate_constitutive_model/laminate_mechanics.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_kinematics.py",
+            "b": "src/laminate_constitutive_model/laminate_navier.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_kinematics.py",
+            "b": "src/laminate_constitutive_model/laminate_ply_exposure.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_kinematics.py",
+            "b": "src/laminate_constitutive_model/laminate_temperature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_kinematics.py",
+            "b": "src/laminate_constitutive_model/laminate_theories.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_kinematics.py",
+            "b": "src/laminate_constitutive_model/stage_log.py",
+            "jaccard": 0.25
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_materials.py",
+            "b": "src/laminate_constitutive_model/laminate_materials_3d.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_materials.py",
+            "b": "src/laminate_constitutive_model/laminate_mechanics.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_materials.py",
+            "b": "src/laminate_constitutive_model/laminate_navier.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_materials.py",
+            "b": "src/laminate_constitutive_model/laminate_ply_exposure.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_materials.py",
+            "b": "src/laminate_constitutive_model/laminate_temperature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_materials.py",
+            "b": "src/laminate_constitutive_model/laminate_theories.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_materials.py",
+            "b": "src/laminate_constitutive_model/stage_log.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_materials_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_mechanics.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_materials_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_navier.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_materials_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_ply_exposure.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_materials_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_temperature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_materials_3d.py",
+            "b": "src/laminate_constitutive_model/laminate_theories.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_materials_3d.py",
+            "b": "src/laminate_constitutive_model/stage_log.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_mechanics.py",
+            "b": "src/laminate_constitutive_model/laminate_navier.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_mechanics.py",
+            "b": "src/laminate_constitutive_model/laminate_ply_exposure.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_mechanics.py",
+            "b": "src/laminate_constitutive_model/laminate_temperature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_mechanics.py",
+            "b": "src/laminate_constitutive_model/laminate_theories.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_mechanics.py",
+            "b": "src/laminate_constitutive_model/stage_log.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_navier.py",
+            "b": "src/laminate_constitutive_model/laminate_ply_exposure.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_navier.py",
+            "b": "src/laminate_constitutive_model/laminate_temperature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_navier.py",
+            "b": "src/laminate_constitutive_model/laminate_theories.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_navier.py",
+            "b": "src/laminate_constitutive_model/stage_log.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_ply_exposure.py",
+            "b": "src/laminate_constitutive_model/laminate_temperature.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_ply_exposure.py",
+            "b": "src/laminate_constitutive_model/laminate_theories.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_ply_exposure.py",
+            "b": "src/laminate_constitutive_model/stage_log.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_temperature.py",
+            "b": "src/laminate_constitutive_model/laminate_theories.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_temperature.py",
+            "b": "src/laminate_constitutive_model/stage_log.py",
+            "jaccard": 0
+          },
+          {
+            "a": "src/laminate_constitutive_model/laminate_theories.py",
+            "b": "src/laminate_constitutive_model/stage_log.py",
+            "jaccard": 0
+          }
+        ]
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model, max_tokens=8000)",
+    "bundle_hash": "sha256:6d86a609f0f1ca2e8603754f626b3f68a3c9b43d4eb1876a69cd00e620c60866",
+    "tokens": 4401
+  },
+  "proposed_resolution": "design_note",
+  "status": "open",
+  "severity": "low"
+}

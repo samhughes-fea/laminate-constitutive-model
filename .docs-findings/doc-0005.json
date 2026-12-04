@@ -1,0 +1,44 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0005",
+  "module": "src/laminate_constitutive_model/laminate_hygrothermal.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.3.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalEngine.global_expansion_coefficients",
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalEngine.global_free_strain",
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalEngine.global_free_strain_3d",
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalEngine.material_free_strain",
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalEngine.properties_of",
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalEngine.resultant_vector",
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalEngine.resultants",
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalProperties.alpha_vector",
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalProperties.beta_vector",
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalState.is_null",
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalState.is_uniform",
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalState.moisture_at",
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalState.scaled",
+          "laminate_constitutive_model.laminate_hygrothermal.HygrothermalState.temperature_at"
+        ],
+        "coverage": 0.336,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_hygrothermal.py, max_tokens=8000)",
+    "bundle_hash": "sha256:922e4857851facb40f6cd08c7c47fbaa18313b48fb0258295dbb5a8399093f9f",
+    "tokens": 3528,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

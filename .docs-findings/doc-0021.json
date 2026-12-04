@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0021",
+  "module": "src/composite_laminate_model/__init__.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.3.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/u/U6_stability.md)",
+      "result": {
+        "doc": "docs/u/U6_stability.md",
+        "broken": [
+          {
+            "ref": "laminate_constitutive_model.__all__",
+            "line": 5
+          },
+          {
+            "ref": "composite_laminate_model.laminate_mechanics",
+            "line": 40
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/u/U6_stability.md#L5"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/composite_laminate_model/__init__.py, max_tokens=8000)",
+    "bundle_hash": "sha256:7116b3d0e5cd5fe375d42b49247e09b75b87b99779d2c009c59561f62029a429",
+    "tokens": 388,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}
