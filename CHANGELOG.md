@@ -16,7 +16,7 @@ All notable changes to this project are listed here. The format follows
   registered criterion, with the hygrothermal part held fixed while the loads are
   scaled. R3 and R9 derive them; V1 and V4 check them against closed forms and
   Kaw's thermally loaded [0/90/0] first-ply failure. U2 now uses them, and its
-  exposures are those of the textbook Tsai–Wu default. (PRNUM)
+  exposures are those of the textbook Tsai–Wu default. (#53)
 
 ## [0.5.0] - 2026-12-04
 
