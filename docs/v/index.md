@@ -9,17 +9,34 @@ back.
 
 ## Documents
 
-| Key | Title | Checks | Tests | Status |
+| Key | Title | Checks | R | Tests |
 |---|---|---|---|---|
-| V1 | Ply and laminate closed forms | Q̄ against the invariant form at every angle; ABD of one ply; cross-ply coupling | `test_mechanics.py`, `test_kinematics.py` | Planned |
-| V2 | Through-thickness theories | Zig-zag function zero on the faces; shear continuity; layerwise condensing to RZT and projecting to CLPT | `test_kinematics.py` | Planned |
-| V3 | Hygrothermal resultants | Coefficients and resultants against numerical integration | `test_hygrothermal.py` | Planned |
-| V4 | Failure criteria | Index 1 at each uniaxial strength; Hoffman coefficient; Hashin modes; Puck modes A, B and C | `test_failure_criteria.py` | Planned |
-| V5 | Array exposures | Against the scalar criteria and against 1d-fem's results to 1e-12 | `test_ply_exposure.py` | Planned |
-| V6 | Pagano's plate and ply recovery | The exact 3D solution; recovered ply stresses | `test_ply_stress_strain.py` | Planned |
+| [V1](V1_ply_laminate.md) | Ply and laminate closed forms | Q, Q̄ by two routes, 3D rotations, ABD of one ply, cross-ply coupling, offsets | R1–R3 | `test_materials.py`, `test_mechanics.py`, `test_kinematics.py` |
+| [V2](V2_through_thickness.md) | Through-thickness theories | Parabolic shear, k = 5/6, generalised section blocks, zig-zag function, layerwise = RZT | R3–R6 | `test_kinematics.py` |
+| [V3](V3_hygrothermal.md) | Hygrothermal resultants and temperature tables | Coefficients, resultants against integration, free ply, temperature interpolation | R7 | `test_hygrothermal.py`, `test_temperature.py` |
+| [V4](V4_failure_criteria.md) | Failure criteria | Uniaxial strengths, strength ratio, interaction terms, Hashin, delamination, Puck modes B and C | R9 | `test_failure_criteria.py`, `test_ply_exposure.py`, `test_tsai_wu_default.py` |
+| [V5](V5_exposures.md) | Array exposures and their gradients | Against the scalar criteria and a stored reference, homogeneity, gradients against finite differences | R9 | `test_ply_exposure.py`, `test_exposure_gradients.py` |
+| [V6](V6_pagano_recovery.md) | Pagano's plate and ply recovery | Published exact values, boundary and interface conditions, thin-plate limit, recovery | R8, R10 | `test_pagano.py`, `test_ply_stress_strain.py` |
 
-Until a document is written, the
-[README's verification list](../../README.md#verification)
-summarises the checks. The finite-element checks of these laws (Navier, Pagano,
+Each page states its method and shows a table of checks: the reference, the error
+measured, the tolerance and the test. The tables are written by
+`scripts/validation.py`, which the docs workflow runs before every build and which
+fails the build if an error exceeds its tolerance, so the published errors are
+those of the code the site documents. Run it locally with
+`python scripts/validation.py` (rewrite the tables) or `--check` (compare only).
+
+```{toctree}
+:maxdepth: 1
+:caption: V documents
+
+V1_ply_laminate
+V2_through_thickness
+V3_hygrothermal
+V4_failure_criteria
+V5_exposures
+V6_pagano_recovery
+```
+
+The finite-element checks of these laws (Navier, Pagano,
 free thermal warping, first-ply failure) are in
 [shell-fem](https://github.com/samhughes-fea/shell-fem).

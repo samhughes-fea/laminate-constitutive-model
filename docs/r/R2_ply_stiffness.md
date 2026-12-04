@@ -207,8 +207,7 @@ stores them read-only; (R2.11) is used only to check (R2.5).
 
 ## 7. Verification
 
-These results are checked by `tests/test_mechanics.py`; the
-[V manual](../v/index.md) will list each check with its tolerance.
+These results are checked by `tests/test_mechanics.py`; [V1](../v/V1_ply_laminate.md) lists each check with its measured error and tolerance.
 
 | Result | Check | Test |
 |---|---|---|

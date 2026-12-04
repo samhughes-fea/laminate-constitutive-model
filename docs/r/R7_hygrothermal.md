@@ -199,8 +199,7 @@ dependence; its accuracy depends on how closely the table is spaced.
 ## 7. Verification
 
 These results are checked by `tests/test_hygrothermal.py`, `tests/test_temperature.py`
-and `tests/test_ply_stress_strain.py`; the [V manual](../v/index.md) will list each
-check with its tolerance.
+and `tests/test_ply_stress_strain.py`; [V3](../v/V3_hygrothermal.md) lists each check with its measured error and tolerance.
 
 | Result | Check | Test |
 |---|---|---|

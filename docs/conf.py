@@ -48,7 +48,7 @@ extensions = [
 
 source_suffix = {".md": "markdown"}
 root_doc = "index"
-exclude_patterns = ["_build", "README.md", "Thumbs.db", ".DS_Store"]
+exclude_patterns = ["_build", "README.md", "Thumbs.db", ".DS_Store", "v/measured"]
 
 # One bibliography for the four manuals, printed in R0; author-year citations,
 # written {cite:t}`key` (textual) or {cite:p}`key` (parenthetical).

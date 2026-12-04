@@ -209,14 +209,14 @@ thickness deformation, falls as $1/S^2$.
 
 ## 7. Verification
 
-These results are checked by `tests/test_pagano.py`; the [V manual](../v/index.md)
-will list each check with its tolerance.
+These results are checked by `tests/test_pagano.py`; [V6](../v/V6_pagano_recovery.md) lists each check with its measured error and tolerance.
 
 | Result | Check | Test |
 |---|---|---|
 | (R10.9) | $\sigma_z = 0$ at the bottom and $q_0$ at the top; no shear traction on either face | `test_face_tractions` |
 | (R10.7) | displacements and $z$-tractions continuous at every interface | `test_interface_continuity` |
 | (R10.11) | $\bar w$ tends to the CLPT Navier value, with an excess falling as $1/S^2$ | `test_thin_plate_limit_approaches_clpt` |
+| (R10.10) | the published exact values of a $[0/90/90/0]$ plate at $a/h = 4$, 10 and 100 | `test_four_layer_plate_matches_published_values` |
 | Item 1 | an angle-ply laminate is refused | `test_angle_ply_is_refused` |
 
 ## 8. References

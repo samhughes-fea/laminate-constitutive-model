@@ -63,3 +63,20 @@ def test_unknown_position_is_refused(cfrp):
     lam = Laminate.from_angles(cfrp, [0], 1e-3)
     with pytest.raises(ValueError, match="positions"):
         ply_stress_strain(lam, np.zeros(3), np.zeros(3), positions=("centre",))
+
+
+def test_bending_resultants_rebuild_from_face_samples(cfrp):
+    # R8 Section 3.4: the stress is linear in each ply, so its bottom and top samples
+    # integrate exactly to N and M
+    lam = Laminate.from_angles(cfrp, [0, 30, -60, 90], 0.25e-3)
+    eps0, kappa = np.array([2.0e-4, -5.0e-5, 1.0e-5]), np.array([0.5, 0.2, -0.3])
+    rec = ply_stress_strain(lam, eps0, kappa, positions=("bottom", "top"))
+    N, M = np.zeros(3), np.zeros(3)
+    for k in range(lam.n_plies):
+        sb, st = rec.stress_global[2 * k], rec.stress_global[2 * k + 1]
+        zb, zt = rec.z[2 * k], rec.z[2 * k + 1]
+        N += 0.5 * (sb + st) * (zt - zb)
+        M += (zt - zb) / 6.0 * (sb * (2 * zb + zt) + st * (zb + 2 * zt))
+    nm = integrate_abd(lam) @ np.concatenate([eps0, kappa])
+    assert N == pytest.approx(nm[:3], rel=1e-12, abs=1e-12 * np.abs(nm[:3]).max())
+    assert M == pytest.approx(nm[3:], rel=1e-12, abs=1e-12 * np.abs(nm[3:]).max())
