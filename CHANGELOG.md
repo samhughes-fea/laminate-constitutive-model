@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
 ### Documentation
 
 - D manual: D1 architecture, D2 workflow, D3 testing and CI, D4 releases and

@@ -95,7 +95,7 @@ from .laminate_mechanics import (
     transform_reduced_stiffness,
 )
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 import types as _types
 

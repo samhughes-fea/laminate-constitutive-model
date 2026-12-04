@@ -34,6 +34,7 @@ The public names and their stability are listed in [U6](../u/U6_stability.md).
 
 | Version | Date | Notes |
 |---|---|---|
+| 0.5.0 | 2026-12-04 | Tsai–Wu defaults to the textbook interaction F12* = −½ (golden change); Hashin and Puck exposure gradients; the R, V and D manuals |
 | 0.4.0 | 2026-12-03 | The documentation site, docstrings, R0–R3; ply recovery, Puck, array exposures and their first gradients |
 | 0.3.0 | 2026-11-05 | Tagged while `__version__` said 0.2.0 ([#20](https://github.com/samhughes-fea/laminate-constitutive-model/issues/20)); its contents are listed under 0.4.0 |
 | 0.2.0 | 2026-11-05 | The split from composite-laminate-model; NumPy only |
