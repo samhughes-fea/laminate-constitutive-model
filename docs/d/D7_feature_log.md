@@ -1,0 +1,20 @@
+# D7 · Feature log
+
+**Audience: internal.** The curated record of features since the split (0.2.0),
+under the shared
+[feature log rules](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/documentation.md#bug-and-feature-logs).
+Each entry names what was added, the theory and validation pages that cover it, and
+the pull request.
+
+| ID | Feature | Theory | Validation | PR | Release |
+|---|---|---|---|---|---|
+| FD-001 | Array exposures: maximum stress, Tsai–Wu, Hashin, Puck and the envelope, vectorised over `(..., 6)` | [R9](../r/R9_failure.md) | [V5](../v/V5_exposures.md) | – | 0.3.0 |
+| FD-002 | Puck's criterion, `PuckCriterion` and `PuckParameters`, registered as `"puck"` | [R9](../r/R9_failure.md) | [V4](../v/V4_failure_criteria.md) | – | 0.3.0 |
+| FD-003 | `ply_stress_strain`: ply stress and strain at sample heights, in laminate and material axes, with a hygrothermal state | [R8](../r/R8_ply_recovery.md) | [V6](../v/V6_pagano_recovery.md) | – | 0.4.0 |
+| FD-004 | Stress gradients of the Tsai–Wu and maximum stress exposures, with the mode gap | [R9](../r/R9_failure.md) | [V5](../v/V5_exposures.md) | #21 | 0.4.0 |
+| FD-005 | Documentation site: the U, R, V and D manuals, NumPy docstrings, doctests and the measured V tables | – | – | #18, #19, #22, #24, #27, #28 | 0.4.0, next |
+| FD-006 | Stress gradients of the Hashin and Puck exposures, with Newton refinement of the fracture angle | [R9](../r/R9_failure.md) | [V5](../v/V5_exposures.md) | #25 | next |
+
+Earlier features, from before the split, are in the
+[changelog](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/CHANGELOG.md)
+under 0.1.0 and 0.2.0.

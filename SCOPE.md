@@ -21,5 +21,7 @@ and laminates, on its own.
 | Shell and solid finite elements, meshing | [shell-fem](https://github.com/samhughes-fea/shell-fem) |
 | Cross-section stiffness of a whole section | [anisotropic-section-model](https://github.com/samhughes-fea/anisotropic-section-model) |
 | Beam solvers | [1d-fem](https://github.com/samhughes-fea/1d-fem) |
+| Fatigue and constant-life diagrams | Not in the suite ([decision 0002](docs/decisions/0002-no-fatigue.md)) |
+| Progressive damage and stiffness degradation | Not in the suite ([decision 0003](docs/decisions/0003-no-progressive-damage.md)) |
 
 A feature that needs geometry, a mesh or a solver belongs downstream.

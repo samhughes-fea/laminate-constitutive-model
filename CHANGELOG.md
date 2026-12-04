@@ -8,6 +8,11 @@ All notable changes to this project are listed here. The format follows
 
 ### Documentation
 
+- D manual: D1 architecture, D2 workflow, D3 testing and CI, D4 releases and
+  consumers, D6 bug log (LM-001, the open Pagano deflection gap, and PK-001), D7
+  feature log and D9 roadmap. Decision records 0002 and 0003 put fatigue and
+  progressive damage out of scope, and `SCOPE.md` lists them. The #24 and #26 entries
+  move from 0.4.0 to Unreleased, since both merged after the `v0.4.0` tag. (#30)
 - V manual: V1 ply and laminate closed forms, V2 through-thickness theories, V3
   hygrothermal resultants and temperature tables, V4 failure criteria, V5 array
   exposures and gradients, and V6 Pagano's plate and ply recovery, with 49 checks
@@ -22,6 +27,11 @@ All notable changes to this project are listed here. The format follows
   solution with its thin-plate limit. New tests check the hygrothermal offset and
   free-ply cases, the temperature tables, the Pagano face tractions, interface
   continuity and CLPT limit, and delamination onset. (#27)
+- R manual, second part: R4 generalised section matrices and first-order shear
+  deformation (with the derivation of k = 5/6), R5 refined zig-zag theory and R6
+  layerwise theory and its condensation, which is shown to equal condensed RZT. Two
+  new tests check the generalised section's classical blocks and the shear
+  correction energy. (#24)
 
 ### Added
 
@@ -35,6 +45,12 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- **Tsai–Wu default (golden change).** `TsaiWuCriterion`, `tsai_wu_exposure`,
+  `ply_exposures` and the exposure gradients now default to the textbook interaction
+  `"tsai-wu"`, F12 = −½ √(F11 F22), instead of `"hoffman"`, so that "Tsai–Wu" means
+  the same in every repository of the suite (decision 0001). Results change wherever
+  two normal stresses act together; pass `interaction="hoffman"` for the old ones.
+  Example 01's σ1–σ2 envelope is regenerated. (#26)
 - The Tsai-Wu strength tensors live in a private module shared by `TsaiWuCriterion`
   and the exposures, which removes the import cycle between
   `laminate_failure_criteria` and `laminate_ply_exposure` reported by CodeQL. No
@@ -65,20 +81,9 @@ section of its own; it contained Puck's criterion and the array exposures, liste
   the Reuter matrix and the stiffness invariants) and R3 classical laminate theory
   (the ABD matrix, offsets, the CLPT shear penalty and parabolic shear stress), with
   `docs/references.bib`. A new test checks the offset parallel-axis rule of R3. (#22)
-- R manual, second part: R4 generalised section matrices and first-order shear
-  deformation (with the derivation of k = 5/6), R5 refined zig-zag theory and R6
-  layerwise theory and its condensation, which is shown to equal condensed RZT. Two
-  new tests check the generalised section's classical blocks and the shear
-  correction energy. (#24)
 
 ### Changed
 
-- **Tsai–Wu default (golden change).** `TsaiWuCriterion`, `tsai_wu_exposure`,
-  `ply_exposures` and the exposure gradients now default to the textbook interaction
-  `"tsai-wu"`, F12 = −½ √(F11 F22), instead of `"hoffman"`, so that "Tsai–Wu" means
-  the same in every repository of the suite (decision 0001). Results change wherever
-  two normal stresses act together; pass `interaction="hoffman"` for the old ones.
-  Example 01's σ1–σ2 envelope is regenerated. (#26)
 - Follows the shared development standard 0.2.1, which lives only in the
   development guidelines: the copy in `docs/conventions/standard/`,
   `.github/repo.yml` and `.github/labels.base.yml` are gone, and `pr-title`,
