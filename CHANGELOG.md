@@ -159,7 +159,7 @@ section of its own; it contained Puck's criterion and the array exposures, liste
 
 ### Changed
 
-- The package is now `composite_laminate_model`, split out of composite-laminate-fea
+- The package is now `composite_laminate_model`, split out of a private predecessor repository
   with its history. The implicit geometry is its own package,
   [implicit-geometry-kernel](https://github.com/samhughes-fea/implicit-geometry-kernel)
   (formerly `blade_geometry_model`), and thin-walled beam-section theory is
@@ -173,12 +173,12 @@ section of its own; it contained Puck's criterion and the array exposures, liste
 
 ### Added
 
-- `implicit_geometry_kernel` now holds a fork, with history, of blade-structure's
+- `implicit_geometry_kernel` now holds a fork, with history, of a private structural-model repository's
   implicit section geometry: `section_geometry` (signed-distance solids with CSG,
   40 structural layouts, wall midlines and cell-wall loops) with `section_contract`,
   `coordinate_frames`, `area_2d` and `shoelace_integration`, and their 785 tests.
   `src/implicit_geometry_kernel/FORK.md` records the fork point and the files that stayed
-  in blade-structure.
+  in that repository.
 - `BladeGeometry` lofts one of those layouts between `Station`s (chord, twist, pitch
   axis, offset and airfoil interpolated linearly) and `section_at(z)` returns a
   `SectionCut`: wall midlines with thickness and region labels, cell loops and any
@@ -226,7 +226,7 @@ section of its own; it contained Puck's criterion and the array exposures, liste
 
 ## [0.1.0] - not yet released
 
-First release of `composite-laminate-fea` (import name `laminate_modelling_package`).
+First release of the predecessor repository (import name `laminate_modelling_package`).
 
 ### Added
 
