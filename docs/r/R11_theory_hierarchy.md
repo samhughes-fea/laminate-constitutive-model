@@ -77,7 +77,8 @@ layerwise (50).
 Rank 30 is free for an equivalent-single-layer theory with a higher-order
 in-plane displacement, such as Reddy's third-order theory {cite:p}`reddy2004`. It
 would contain FSDT but not RZT: a smooth cubic cannot follow the slope changes of
-$\phi(z)$ at the interfaces. The package does not implement one.
+$\phi(z)$ at the interfaces. The package does not implement one, by decision
+[0004](../decisions/0004-no-third-order-theory.md).
 
 ### 3.4 Condensed sections
 

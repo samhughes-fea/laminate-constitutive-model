@@ -30,3 +30,4 @@ Out of scope by decision; see [D5](../decisions/README.md):
 
 - Fatigue and constant-life diagrams ([0002](../decisions/0002-no-fatigue.md)).
 - Progressive damage and stiffness degradation ([0003](../decisions/0003-no-progressive-damage.md)).
+- A higher-order equivalent-single-layer theory such as Reddy's third-order ([0004](../decisions/0004-no-third-order-theory.md)).
