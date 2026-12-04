@@ -42,6 +42,6 @@ agrees to round-off.
 
 These checks confirm that the section matrices are those the theories define.
 Whether a theory is accurate for a given plate is a different question, answered
-against the exact solution in [V6](V6_pagano_recovery.md) and, for complete
+against the exact solution in [V7](V7_theories_vs_pagano.md) and, for complete
 structures, by the finite-element checks in
 [shell-fem](https://github.com/samhughes-fea/shell-fem).

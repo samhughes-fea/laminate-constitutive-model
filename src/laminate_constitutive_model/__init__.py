@@ -18,7 +18,8 @@ Failure         MaximumStressCriterion, TsaiHillCriterion, TsaiWuCriterion, Hash
 Analysis        laminate_compliance (abd = ABD^-1), membrane_constants and bending_constants
                 (EngineeringConstants), solve_strains (resultants to strain and curvature),
                 first_ply_failure (FirstPlyFailure: load factor, critical ply and margin)
-Verification    PaganoPlate (exact 3D elasticity of a simply supported cross-ply plate)
+Verification    PaganoPlate (exact 3D elasticity of a simply supported cross-ply plate),
+                NavierPlate (the same plate under any kinematic theory)
 
 This package depends on numpy alone. Finite elements, solvers, meshing and blade
 models are in ``shell_fem``; beam-section theory is in ``anisotropic_section_model``.
@@ -64,6 +65,7 @@ from .laminate_ply_exposure import (
     tsai_wu_exposure_gradient,
 )
 from .laminate_elasticity_3d import PaganoPlate, PaganoProfile
+from .laminate_navier import NavierPlate
 from .laminate_temperature import TemperatureDependentMaterial, apply_operating_temperature, laminate_at_temperature
 from .laminate_kinematics import (
     CLPTModel,

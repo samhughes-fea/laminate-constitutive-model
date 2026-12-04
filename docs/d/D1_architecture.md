@@ -24,6 +24,7 @@ graph TD
     THY[laminate_theories<br/>theory registry, hierarchy]
     TEMP[laminate_temperature<br/>temperature tables]
     E3D[laminate_elasticity_3d<br/>Pagano's plate]
+    NAV[laminate_navier<br/>the theories on Pagano's plate]
     TW[_tsai_wu<br/>Tsai–Wu tensors]
     EXP[laminate_ply_exposure<br/>array exposures, gradients, Puck]
     FC[laminate_failure_criteria<br/>single-state criteria, registry]
@@ -38,6 +39,7 @@ graph TD
     THY --> KIN
     TEMP --> MECH
     E3D --> MECH
+    NAV --> KIN
     TW --> M3
     EXP --> TW
     FC --> TW
@@ -54,6 +56,7 @@ graph TD
 | `laminate_kinematics` | `integrate_abd`, the kinematic models and their generalised sections, `ply_stress_strain` | [R3](../r/R3_clpt_abd.md)–[R6](../r/R6_layerwise.md), [R8](../r/R8_ply_recovery.md) |
 | `laminate_temperature` | `TemperatureDependentMaterial`, `laminate_at_temperature` | [R7](../r/R7_hygrothermal.md) |
 | `laminate_elasticity_3d` | `PaganoPlate`, `PaganoProfile` | [R10](../r/R10_pagano.md) |
+| `laminate_navier` | `NavierPlate`, the Navier solution of any section model | [R10](../r/R10_pagano.md) Section 3.6 |
 | `_tsai_wu` | the Tsai–Wu strength tensors, shared by the two failure modules (private) | [R9](../r/R9_failure.md) |
 | `laminate_ply_exposure` | array exposures, their gradients, Puck's action-plane search | [R9](../r/R9_failure.md) |
 | `laminate_failure_criteria` | `FailureCriterion` and its subclasses, the criteria registry | [R9](../r/R9_failure.md) |

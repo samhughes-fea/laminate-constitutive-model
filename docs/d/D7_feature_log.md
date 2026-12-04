@@ -16,6 +16,7 @@ the pull request.
 | FD-006 | Stress gradients of the Hashin and Puck exposures, with Newton refinement of the fracture angle | [R9](../r/R9_failure.md) | [V5](../v/V5_exposures.md) | #25 | 0.5.0 |
 | FD-007 | The theory hierarchy: `TheoryKinematics` per theory, `dofs_per_node`, and `create_section_model` / `available_section_models` / `register_section_model` | [R11](../r/R11_theory_hierarchy.md) | `tests/test_theories.py` | #51 | Unreleased |
 | FD-008 | Laminate analysis: compliance, membrane and bending engineering constants, `solve_strains`, and `first_ply_failure` with the hygrothermal part held fixed | [R3](../r/R3_clpt_abd.md), [R9](../r/R9_failure.md) | [V1](../v/V1_ply_laminate.md), [V4](../v/V4_failure_criteria.md) | #53 | Unreleased |
+| FD-009 | `NavierPlate`: Navier solution of a cross-ply plate under any section model, with equilibrium shear recovery; every theory measured against Pagano's solution | [R10](../r/R10_pagano.md) | [V7](../v/V7_theories_vs_pagano.md) | – | Unreleased |
 
 Earlier features, from before the split, are in the
 [changelog](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/CHANGELOG.md)

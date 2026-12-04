@@ -36,6 +36,7 @@ from laminate_constitutive_model import (  # noqa: E402
     LayerwiseModel,
     MaterialCard,
     MaximumStressCriterion,
+    NavierPlate,
     PaganoPlate,
     Ply,
     PuckParameters,
@@ -725,6 +726,173 @@ def _():
     return max(rel(N, nm[:3]), rel(M, nm[3:]))
 
 
+# --- V7 Plate theories against Pagano's exact solution --------------------------------
+
+THEORIES = {
+    "CLPT": CLPTModel(),
+    "FSDT": FSDTModel(),
+    "RZT, condensed": RefinedZigZagModel(condensed=True),
+    "RZT": RefinedZigZagModel(),
+    "Layerwise, 4 per ply": LayerwiseModel(sublayers=4),
+}
+STACKS = {"[0/90/90/0]": [0, 90, 90, 0], "[0/90/0]": [0, 90, 0]}
+SPANS = (4, 10, 20, 50, 100)
+QUANTITIES = ("w", "sigma_x_top", "tau_xz_mid", "tau_yz_mid")
+SYMBOLS = {"w": "w̄", "sigma_x_top": "σ̄x", "tau_xz_mid": "τ̄xz", "tau_yz_mid": "τ̄yz"}
+# per theory: (largest error at a/h = 4, largest at a/h >= 10), the envelopes test_navier.py asserts
+ENVELOPES = {
+    "CLPT": (0.80, 0.45),
+    "FSDT": (0.47, 0.14),
+    "RZT, condensed": (0.47, 0.14),
+    "RZT": (0.16, 0.035),
+    "Layerwise, 4 per ply": (0.04, 0.006),
+}
+_GRID: Dict = {}
+
+
+def theory_grid() -> Dict:
+    """Relative error of every theory against PaganoPlate: grid[stack][S][theory][quantity]."""
+    if not _GRID:
+        for name, angles in STACKS.items():
+            lam = Laminate.from_angles(PAGANO_CARD, angles, 1.0 / len(angles))
+            _GRID[name] = {}
+            for S in SPANS:
+                exact = PaganoPlate(lam, S, S).nondimensional()
+                row = {}
+                for theory, model in THEORIES.items():
+                    nd = NavierPlate(model, lam, S, S).nondimensional()
+                    row[theory] = {k: nd[k] / exact[k] - 1.0 for k in QUANTITIES}
+                _GRID[name][S] = row
+    return _GRID
+
+
+def _worst(theory: str, spans) -> float:
+    grid = theory_grid()
+    return max(abs(grid[st][S][theory][k]) for st in STACKS for S in spans for k in QUANTITIES)
+
+
+@check("V7", "CLPT Navier solution against the closed form (R10.11), [0/90/0], a/h = 4 and 100", "closed form",
+       1e-12, "test_clpt_matches_closed_form")
+def _():
+    lam = Laminate.from_angles(PAGANO_CARD, [0, 90, 0], 1.0 / 3)
+    D = integrate_abd(lam)[3:, 3:]
+    errs = []
+    for S in (4.0, 100.0):
+        p = np.pi / S
+        w = 1.0 / (D[0, 0] * p**4 + 2 * (D[0, 1] + 2 * D[2, 2]) * p**4 + D[1, 1] * p**4)
+        errs.append(rel(NavierPlate(CLPTModel(), lam, S, S).centre_deflection(), w))
+    return max(errs)
+
+
+@check("V7", "FSDT Navier solution against the hand-assembled 3 x 3 bending system, [0/90/0], a/h = 4 to 100",
+       "independent computation", 1e-12, "test_fsdt_matches_hand_assembled_system")
+def _():
+    lam = Laminate.from_angles(PAGANO_CARD, [0, 90, 0], 1.0 / 3)
+    D = integrate_abd(lam)[3:, 3:]
+    As = FSDTModel().transverse_shear_matrix(lam)
+    A44, A55 = As[0, 0], As[1, 1]
+    errs = []
+    for S in SPANS:
+        p = q = np.pi / S
+        K = np.array([
+            [A55 * p * p + A44 * q * q, A55 * p, A44 * q],
+            [A55 * p, D[0, 0] * p * p + D[2, 2] * q * q + A55, (D[0, 1] + D[2, 2]) * p * q],
+            [A44 * q, (D[0, 1] + D[2, 2]) * p * q, D[2, 2] * p * p + D[1, 1] * q * q + A44],
+        ])
+        w = np.linalg.solve(K, [1.0, 0.0, 0.0])[0]
+        errs.append(rel(NavierPlate(FSDTModel(), lam, S, S).centre_deflection(), w))
+    return max(errs)
+
+
+# [0/90/90/0], FSDT with k = 5/6: Reddy and Chao (1981), as tabulated by Natarajan et al. (2013, Table 2)
+FSDT_PUBLISHED = {
+    (10, "w"): 0.6628, (10, "sigma_x"): 0.4989, (10, "sigma_y"): 0.3615, (10, "tau_xz"): 0.1667,
+    (100, "w"): 0.4337, (100, "sigma_x"): 0.5382, (100, "sigma_y"): 0.2705, (100, "tau_xz"): 0.1780,
+}
+
+
+def fsdt_four_layer(S: float) -> Dict[str, float]:
+    """FSDT values of the [0/90/90/0] plate as Reddy and Chao tabulate them (τxz from the ply law)."""
+    lam = Laminate.from_angles(PAGANO_CARD, [0, 90, 90, 0], 0.25)
+    plate = NavierPlate(FSDTModel(), lam, S, S)
+    nd = plate.nondimensional()
+    return {"w": nd["w"], "sigma_x": nd["sigma_x_top"],
+            "sigma_y": plate.in_plane_stress(0.25, side="below")[1] / S**2,
+            "tau_xz": plate.transverse_shear_stress(0.0)[0] / S}
+
+
+@check("V7", "[0/90/90/0] FSDT w, σx, σy, τxz against published values (8 entries)", "Reddy and Chao (1981)",
+       1e-3, "test_fsdt_matches_published_values")
+def _():
+    cache = {S: fsdt_four_layer(S) for S in {S for S, _ in FSDT_PUBLISHED}}
+    return max(rel(cache[S][q], v) for (S, q), v in FSDT_PUBLISHED.items())
+
+
+@check("V7", "equilibrium τxz, τyz vanish on the top face, every theory, both stacks, a/h = 4",
+       "boundary condition", 1e-12, "test_equilibrium_shear_vanishes_on_top_face", unit="abs./max τ")
+def _():
+    errs = []
+    for angles in STACKS.values():
+        lam = Laminate.from_angles(PAGANO_CARD, angles, 1.0 / len(angles))
+        for model in THEORIES.values():
+            plate = NavierPlate(model, lam, 4.0, 4.0)
+            zs = np.linspace(lam.z_interfaces[0], lam.z_interfaces[-1], 41)
+            scale = max(np.abs(plate.equilibrium_shear_stress(z)).max() for z in zs)
+            errs.append(np.abs(plate.equilibrium_shear_stress(lam.z_interfaces[-1])).max() / scale)
+    return float(max(errs))
+
+
+@check("V7", "layerwise with one layer per ply against RZT, both stacks, a/h = 4 to 100", "independent computation",
+       1e-9, "test_layerwise_one_layer_per_ply_equals_rzt")
+def _():
+    errs = []
+    for angles in STACKS.values():
+        lam = Laminate.from_angles(PAGANO_CARD, angles, 1.0 / len(angles))
+        for S in SPANS:
+            lw = NavierPlate(LayerwiseModel(), lam, S, S).nondimensional()
+            rzt = NavierPlate(RefinedZigZagModel(), lam, S, S).nondimensional()
+            errs.append(max(rel(lw[k], rzt[k]) for k in QUANTITIES))
+    return max(errs)
+
+
+def _envelope_checks():
+    for theory, (thick, rest) in ENVELOPES.items():
+        @check("V7", f"{theory}: largest error in w̄, σ̄x, τ̄xz, τ̄yz at a/h = 4, both stacks", "Pagano (exact 3D)",
+               thick, "test_theory_error_envelopes")
+        def _(theory=theory):
+            return _worst(theory, (4,))
+
+        @check("V7", f"{theory}: largest error at a/h = 10 to 100, both stacks", "Pagano (exact 3D)", rest,
+               "test_theory_error_envelopes")
+        def _(theory=theory):
+            return _worst(theory, SPANS[1:])
+
+
+_envelope_checks()
+
+
+@check("V7", "every theory within 1 % of every quantity at a/h = 100, both stacks", "Pagano (thin limit)", 1e-2,
+       "test_theories_converge_in_the_thin_limit")
+def _():
+    return max(_worst(theory, (100,)) for theory in THEORIES)
+
+
+def write_theory_grid() -> None:
+    """Write docs/v/measured/V7_grid.md: every theory's signed error at every a/h."""
+    grid = theory_grid()
+    lines = ["<!-- Written by scripts/validation.py; do not edit by hand. -->", ""]
+    for stack in STACKS:
+        lines += [f"**{stack}**, signed error in % against Pagano's solution: "
+                  + ", ".join(SYMBOLS[k] for k in QUANTITIES), "",
+                  "| Theory | " + " | ".join(f"a/h = {S}" for S in SPANS) + " |",
+                  "|---|" + "---|" * len(SPANS)]
+        for theory in THEORIES:
+            cells = [" / ".join(f"{100 * grid[stack][S][theory][k]:+.1f}" for k in QUANTITIES) for S in SPANS]
+            lines.append(f"| {theory} | " + " | ".join(cells) + " |")
+        lines.append("")
+    (OUT / "V7_grid.md").write_text("\n".join(lines))
+
+
 # --- output -----------------------------------------------------------------------------
 
 HEADER = ("<!-- Written by scripts/validation.py; do not edit by hand. -->\n\n"
@@ -753,6 +921,7 @@ def main() -> int:
         OUT.mkdir(parents=True, exist_ok=True)
         for key, lines in rows.items():
             (OUT / f"{key}.md").write_text(HEADER + "\n".join(lines) + "\n")
+        write_theory_grid()
     for line in failed:
         print("FAIL", line)
     print(f"{len(CHECKS) - len(failed)} of {len(CHECKS)} checks within tolerance")
