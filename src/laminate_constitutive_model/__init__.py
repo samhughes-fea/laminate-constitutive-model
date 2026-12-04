@@ -15,6 +15,9 @@ Failure         MaximumStressCriterion, TsaiHillCriterion, TsaiWuCriterion, Hash
                 DelaminationOnsetCriterion; register_criterion, create_criterion;
                 array exposures (ply_exposures) and their stress gradients
                 (ply_exposure_gradients)
+Analysis        laminate_compliance (abd = ABD^-1), membrane_constants and bending_constants
+                (EngineeringConstants), solve_strains (resultants to strain and curvature),
+                first_ply_failure (FirstPlyFailure: load factor, critical ply and margin)
 Verification    PaganoPlate (exact 3D elasticity of a simply supported cross-ply plate)
 
 This package depends on numpy alone. Finite elements, solvers, meshing and blade
@@ -22,6 +25,15 @@ models are in ``shell_fem``; beam-section theory is in ``anisotropic_section_mod
 Both depend on this package; it imports neither.
 """
 
+from .laminate_analysis import (
+    EngineeringConstants,
+    FirstPlyFailure,
+    bending_constants,
+    first_ply_failure,
+    laminate_compliance,
+    membrane_constants,
+    solve_strains,
+)
 from .laminate_failure_criteria import (
     FailureCriterion,
     FailureMode,

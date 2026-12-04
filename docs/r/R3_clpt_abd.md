@@ -218,12 +218,76 @@ integrates to the resultant,
 
 so it is statically consistent with $\mathbf{q}$ whatever the stack.
 
+### 3.7 Compliance, engineering constants and the load-to-strain solve
+
+The ABD matrix is symmetric and, for any stack of plies with positive definite
+$\mathbf{Q}$, positive definite, so it has an inverse, the laminate compliance
+
+\begin{equation*}
+\begin{bmatrix}\mathbf{a} & \mathbf{b}\\ \mathbf{b}^\mathsf{T} & \mathbf{d}\end{bmatrix}
+= \begin{bmatrix}\mathbf{A} & \mathbf{B}\\ \mathbf{B} & \mathbf{D}\end{bmatrix}^{-1} .
+\tag{R3.14}
+\end{equation*}
+
+With the hygrothermal resultants $\mathbf{N}^{ht}$, $\mathbf{M}^{ht}$ of (R7.7), the
+constitutive law (R3.8) becomes $[\mathbf{N}; \mathbf{M}] = \mathbf{ABD}\,
+[\boldsymbol\varepsilon^0; \boldsymbol\kappa] - [\mathbf{N}^{ht}; \mathbf{M}^{ht}]$,
+so the reference-surface strains under applied resultants are
+
+\begin{equation*}
+\begin{bmatrix}\boldsymbol\varepsilon^0\\ \boldsymbol\kappa\end{bmatrix}
+= \begin{bmatrix}\mathbf{a} & \mathbf{b}\\ \mathbf{b}^\mathsf{T} & \mathbf{d}\end{bmatrix}
+\begin{bmatrix}\mathbf{N} + \mathbf{N}^{ht}\\ \mathbf{M} + \mathbf{M}^{ht}\end{bmatrix} .
+\tag{R3.15}
+\end{equation*}
+
+These are total strains; R8 takes the free expansion off them before forming the
+ply stress.
+
+**Engineering constants.** Load the laminate by a uniform $N_x$ alone, with the
+moments zero. By (R3.15) $\varepsilon^0_x = a_{11}N_x$, and the average stress is
+$N_x/h$, so the effective modulus is $E_x = 1/(h\,a_{11})$. The same argument for
+each load gives {cite:p}`jones1999`
+
+\begin{equation*}
+E_x = \frac{1}{h a_{11}},\quad E_y = \frac{1}{h a_{22}},\quad
+G_{xy} = \frac{1}{h a_{66}},\quad
+\nu_{xy} = -\frac{a_{12}}{a_{11}},\quad \nu_{yx} = -\frac{a_{12}}{a_{22}},
+\tag{R3.16}
+\end{equation*}
+
+with Lekhnitskii's coupling coefficients $\eta_{xy,x} = a_{16}/a_{11}$,
+$\eta_{xy,y} = a_{26}/a_{22}$, $\eta_{x,xy} = a_{16}/a_{66}$ and
+$\eta_{y,xy} = a_{26}/a_{66}$. The flexural constants follow in the same way from a
+moment $M_x$ alone and the bending stress $12 M_x z/h^3$ of a homogeneous plate:
+
+\begin{equation*}
+E^f_x = \frac{12}{h^3 d_{11}},\quad E^f_y = \frac{12}{h^3 d_{22}},\quad
+G^f_{xy} = \frac{12}{h^3 d_{66}},\quad \nu^f_{xy} = -\frac{d_{12}}{d_{11}},
+\tag{R3.17}
+\end{equation*}
+
+and so on. Both sets use the compliance about the laminate mid-plane ($e = 0$), so
+they are properties of the stack and do not change with the offset. When
+$\mathbf{B} \neq \mathbf{0}$ about the mid-plane, $\mathbf{a}$ and $\mathbf{d}$ are
+blocks of the full inverse (R3.14), not $\mathbf{A}^{-1}$ and $\mathbf{D}^{-1}$: the
+membrane constants are those of a laminate free to bend, and the flexural ones of a
+laminate free to stretch. For a symmetric stack the two coincide.
+
+Two limiting cases check (R3.16). For one ply at 0° it returns $E_1$, $E_2$,
+$G_{12}$ and $\nu_{12}$, and the flexural constants equal the membrane ones. For a
+quasi-isotropic stack $\mathbf{A} = h\,[[U_1, U_4, 0], [U_4, U_1, 0], [0, 0, U_5]]$
+with the invariants of (R2.10), so $E_x = E_y = (U_1^2 - U_4^2)/U_1$,
+$\nu_{xy} = U_4/U_1$ and $G_{xy} = U_5$ {cite:p}`tsai1968`.
+
 ## 4. Algorithm
 
 (R3.1) is evaluated once, when the laminate is built. `integrate_abd` then loops
 over the plies once, adding each term of (R3.8) with the exact differences of the
 powers of the face heights. The penalty matrix (R3.11) is a sum over plies, and
-(R3.12) is evaluated pointwise at the requested height.
+(R3.12) is evaluated pointwise at the requested height. The compliance (R3.14) and
+the solve (R3.15) use a dense LU factorisation of the 6 × 6 ABD matrix; the
+constants (R3.16), (R3.17) invert the ABD of a copy of the laminate with zero offset.
 
 ## 5. Implementation
 
@@ -235,6 +299,9 @@ powers of the face heights. The penalty matrix (R3.11) is a sum over plies, and
 | Section 3.4 | {py:meth}`Laminate.is_symmetric <laminate_constitutive_model.Laminate.is_symmetric>`, {py:meth}`Laminate.is_balanced <laminate_constitutive_model.Laminate.is_balanced>` (which tests $A_{16}$ and $A_{26}$) |
 | (R3.11) | {py:meth}`CLPTModel.transverse_shear_matrix <laminate_constitutive_model.CLPTModel.transverse_shear_matrix>` |
 | (R3.12) | {py:meth}`CLPTModel.transverse_shear_stress <laminate_constitutive_model.CLPTModel.transverse_shear_stress>` |
+| (R3.14) | {py:func}`~laminate_constitutive_model.laminate_compliance` |
+| (R3.15) | {py:func}`~laminate_constitutive_model.solve_strains` |
+| (R3.16), (R3.17) | {py:func}`~laminate_constitutive_model.membrane_constants`, {py:func}`~laminate_constitutive_model.bending_constants`, {py:class}`~laminate_constitutive_model.EngineeringConstants` |
 
 ## 6. Limits
 
@@ -253,7 +320,7 @@ powers of the face heights. The penalty matrix (R3.11) is a sum over plies, and
 
 ## 7. Verification
 
-These results are checked by `tests/test_kinematics.py`; [V1](../v/V1_ply_laminate.md) and [V2](../v/V2_through_thickness.md) list each check with its measured error and tolerance.
+These results are checked by `tests/test_kinematics.py` and, from (R3.14) on, `tests/test_laminate_analysis.py`; [V1](../v/V1_ply_laminate.md) and [V2](../v/V2_through_thickness.md) list each check with its measured error and tolerance.
 
 | Result | Check | Test |
 |---|---|---|
@@ -264,9 +331,13 @@ These results are checked by `tests/test_kinematics.py`; [V1](../v/V1_ply_lamina
 | (R3.11) | the penalty shear matrix | `test_clpt_shear_is_penalty` |
 | (R3.12), (R3.13) | the parabolic stress vanishes on the faces and integrates to $\mathbf{q}$ | `test_clpt_parabolic_shear_integrates_to_resultant` |
 | (R3.1) | interface heights and ply lookup | `test_laminate_geometry` (`tests/test_mechanics.py`) |
+| (R3.14), (R3.15) | the compliance inverts ABD; the solve recovers the applied and hygrothermal resultants | `test_compliance_is_the_inverse_of_abd`, `test_solve_strains_inverts_abd`, `test_solve_strains_adds_hygrothermal_resultants` |
+| (R3.15) | Kaw's free thermal strains and ply stresses of a cooled $[0/90/0]$ | `test_free_thermal_strain_of_kaw_laminate` |
+| (R3.16), (R3.17) | one ply on and off axis, balanced symmetric stacks, the quasi-isotropic invariants, the bending constants, and offset independence | `test_single_ply_constants_are_the_ply_constants`, `test_off_axis_ply_constants_match_closed_form`, `test_balanced_symmetric_constants_match_closed_form`, `test_quasi_isotropic_constants_match_invariants`, `test_bending_constants_of_symmetric_laminate_match_d`, `test_constants_do_not_depend_on_the_offset` |
 
 ## 8. References
 
 Cited above: {cite:t}`reddy2004` for the Kirchhoff kinematics and the parabolic
-shear profile, and {cite:t}`jones1999` for the ABD matrix. Full entries are in the
+shear profile, {cite:t}`jones1999` for the ABD matrix and the laminate engineering
+constants, and {cite:t}`tsai1968` for the quasi-isotropic constants. Full entries are in the
 [bibliography](R0_notation.md#bibliography).

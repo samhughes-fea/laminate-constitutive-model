@@ -108,6 +108,22 @@ To add a theory, subclass `KinematicModel`, set `name` and `kinematics`, impleme
 `abd_matrix`, `transverse_shear_matrix` and, for extra fields, `enrichment`, then
 `register_section_model("my-theory", MyTheory)`.
 
+## Find the first-ply failure load of a laminate
+
+```python
+state = HygrothermalState(delta_temperature=-150.0)        # cool-down after cure
+fpf = first_ply_failure(laminate, N=[300e3, 0.0, 0.0], M=[0.0, 0.0, 0.0],
+                        criterion="tsai_wu", state=state)
+fpf.load_factor, fpf.margin, fpf.ply_index, fpf.position, fpf.mode
+```
+
+The applied `N` and `M` are multiplied by `load_factor` and the `state` is not, so
+the residual stress of the cool-down is counted once. `load_factors` holds the
+factor of every ply and position, and `stress_material` the stress at the critical
+point at failure. Use `solve_strains(laminate, N, M, state=state)` for the strains
+alone, `laminate_compliance` for abd = ABD⁻¹, and `membrane_constants` or
+`bending_constants` for Ex, Ey, Gxy, νxy and the coupling coefficients [R3, R9].
+
 ## Evaluate one criterion, or add your own
 
 ```python
