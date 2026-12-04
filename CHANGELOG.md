@@ -14,7 +14,7 @@ All notable changes to this project are listed here. The format follows
   3.6). V7 measures CLPT, FSDT, RZT and layerwise against Pagano's exact solution
   for $[0/90/90/0]$ and $[0/90/0]$ at a/h = 4 to 100, with an error envelope per
   theory, and checks the solver against the CLPT closed form and the published FSDT
-  values of Reddy and Chao (1981). (#PR)
+  values of Reddy and Chao (1981). (#52)
 
 ## [0.5.0] - 2026-12-04
 
