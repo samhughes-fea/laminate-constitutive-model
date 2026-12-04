@@ -14,7 +14,7 @@ All notable changes to this project are listed here. The format follows
   `create_section_model`, `available_section_models` and `register_section_model`
   create a theory by name and list them in hierarchy order. R11 derives the
   hierarchy and documents the `SectionModel` contract; U3 shows how to choose a
-  theory and use it in an element. (#PR)
+  theory and use it in an element. (#51)
 
 ## [0.5.0] - 2026-12-04
 
