@@ -35,6 +35,7 @@ and blade models are now [shell-fem](https://github.com/samhughes-fea/shell-fem)
 │   │   ├── laminate_mechanics.py           Ply (Q, Q_s, Q_bar, Q_bar_s), Laminate, Reuter transforms
 │   │   ├── laminate_temperature.py         TemperatureDependentMaterial
 │   │   ├── laminate_kinematics.py          integrate_abd; CLPT, FSDT, RZT, layerwise section matrices
+│   │   ├── laminate_theories.py            the theories by name, in hierarchy order (create_section_model)
 │   │   ├── laminate_failure_criteria.py    Max stress, Tsai-Hill, Tsai-Wu, Hashin, Puck, delamination; registry
 │   │   ├── laminate_ply_exposure.py        the criteria over arrays of stress states, as exposures
 │   │   └── laminate_elasticity_3d.py       PaganoPlate: exact 3D cross-ply solution
