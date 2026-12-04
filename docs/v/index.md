@@ -11,10 +11,10 @@ back.
 
 | Key | Title | Checks | R | Tests |
 |---|---|---|---|---|
-| [V1](V1_ply_laminate.md) | Ply and laminate closed forms | Q, Q̄ by two routes, 3D rotations, ABD of one ply, cross-ply coupling, offsets | R1–R3 | `test_materials.py`, `test_mechanics.py`, `test_kinematics.py` |
+| [V1](V1_ply_laminate.md) | Ply and laminate closed forms | Q, Q̄ by two routes, 3D rotations, ABD of one ply, cross-ply coupling, offsets, compliance, engineering constants, Kaw's thermal strains | R1–R3 | `test_materials.py`, `test_mechanics.py`, `test_kinematics.py`, `test_laminate_analysis.py` |
 | [V2](V2_through_thickness.md) | Through-thickness theories | Parabolic shear, k = 5/6, generalised section blocks, zig-zag function, layerwise = RZT | R3–R6 | `test_kinematics.py` |
 | [V3](V3_hygrothermal.md) | Hygrothermal resultants and temperature tables | Coefficients, resultants against integration, free ply, temperature interpolation | R7 | `test_hygrothermal.py`, `test_temperature.py` |
-| [V4](V4_failure_criteria.md) | Failure criteria | Uniaxial strengths, strength ratio, interaction terms, Hashin, delamination, Puck modes B and C | R9 | `test_failure_criteria.py`, `test_ply_exposure.py`, `test_tsai_wu_default.py` |
+| [V4](V4_failure_criteria.md) | Failure criteria | Uniaxial strengths, strength ratio, interaction terms, Hashin, delamination, Puck modes B and C, Kaw's first-ply failure | R9 | `test_failure_criteria.py`, `test_ply_exposure.py`, `test_tsai_wu_default.py`, `test_laminate_analysis.py` |
 | [V5](V5_exposures.md) | Array exposures and their gradients | Against the scalar criteria and a stored reference, homogeneity, gradients against finite differences | R9 | `test_ply_exposure.py`, `test_exposure_gradients.py` |
 | [V6](V6_pagano_recovery.md) | Pagano's plate and ply recovery | Published exact values, boundary and interface conditions, thin-plate limit, recovery | R8, R10 | `test_pagano.py`, `test_ply_stress_strain.py` |
 | [V7](V7_theories_vs_pagano.md) | Plate theories against Pagano | Navier solutions of CLPT and FSDT, error of each theory against the exact solution over a/h | R3–R6, R10 | `test_navier.py` |

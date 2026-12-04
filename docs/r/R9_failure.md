@@ -301,6 +301,51 @@ cross one. A design sensitivity is then $\mathrm{d}f/\mathrm{d}p =
 (\partial f/\partial\boldsymbol\sigma')\cdot(\mathrm{d}\boldsymbol\sigma'/\mathrm{d}p)$,
 with the second factor from the section or shell model.
 
+### 3.10 First-ply failure of a laminate
+
+A laminate carries resultants $\mathbf{N}$, $\mathbf{M}$ and a hygrothermal state
+that is set by the environment, not by the load. Scale the mechanical resultants by
+$\lambda$ and keep the state fixed. By (R3.15) and (R8.2) the ply stress is linear
+in the resultants, so at every point of every ply
+
+\begin{equation*}
+\boldsymbol\sigma'(\lambda) = \lambda\,\boldsymbol\sigma'_{m} + \boldsymbol\sigma'_{ht},
+\tag{R9.16}
+\end{equation*}
+
+where $\boldsymbol\sigma'_m$ is the stress under $\mathbf{N}$, $\mathbf{M}$ alone and
+$\boldsymbol\sigma'_{ht}$ the residual stress the state leaves in the unloaded
+laminate. The load factor of a point is the smallest $\lambda \ge 0$ at which the
+criterion reaches 1 there, and the first-ply failure load factor is the least over
+the laminate:
+
+\begin{equation*}
+\lambda_{FPF} = \min_{k,\,z}\ \min\left\{\lambda \ge 0 : I\left(\lambda\boldsymbol\sigma'_m
++ \boldsymbol\sigma'_{ht}\right) \ge 1\right\},\qquad
+\mathrm{MS} = \lambda_{FPF} - 1 .
+\tag{R9.17}
+\end{equation*}
+
+$\mathrm{MS}$ is the margin of safety of the applied loads. Without a hygrothermal
+state, $\boldsymbol\sigma'_{ht} = \mathbf{0}$ and the inner minimum is the strength
+ratio $R$ of (R9.1). With one, $R$ of the total stress is not the answer, because
+scaling the total stress would scale the residual stress too. For Tsai–Wu the
+inner minimum is the positive root of
+$a\lambda^2 + b\lambda + c = 0$ with $a = \boldsymbol\sigma_m'^\mathsf{T}\mathbf{F}_2\boldsymbol\sigma'_m$,
+$b = \mathbf{F}_1\cdot\boldsymbol\sigma'_m + 2\boldsymbol\sigma_{ht}'^\mathsf{T}\mathbf{F}_2\boldsymbol\sigma'_m$ and
+$c = \mathbf{F}_1\cdot\boldsymbol\sigma'_{ht} + \boldsymbol\sigma_{ht}'^\mathsf{T}\mathbf{F}_2\boldsymbol\sigma'_{ht} - 1$,
+which is how {cite:t}`kaw2006` finds the first-ply failure of a cooled cross-ply.
+The package solves every criterion the same way, by bisection on $\lambda$. Each
+built-in failure envelope bounds a convex set of stresses, so along the line
+(R9.16) the safe states form one interval $[0, \lambda^*]$ and the bisection
+converges to its end. A state that already fails at $\lambda = 0$ gives
+$\lambda_{FPF} = 0$.
+
+In a CLPT laminate the stress is linear in $z$ within a ply. For maximum stress the
+largest exposure in a ply is therefore at a face; the quadratic criteria can peak
+inside a ply only when the linear terms dominate, so the faces and the mid-plane of
+each ply are sampled.
+
 ## 4. Algorithm
 
 **One state.** A criterion object takes one stress and the strengths, and returns
@@ -321,6 +366,15 @@ $\partial f_{IFF}/\partial\theta = 0$, each limited to 1°, and evaluates the
 exposure and the gradient there; that exposure can exceed the one from the search
 alone by a small amount.
 
+**First-ply failure.** Solve (R3.15) twice, for the mechanical resultants alone and
+for the hygrothermal state alone, and recover the material-axis ply stresses of
+each at the bottom, middle and top of every ply (R8). At each sample the load
+factor is the strength ratio when there is no residual stress. Otherwise it is 0 if
+the residual stress alone fails the ply; else the bracket $[0, \lambda]$ is doubled,
+starting from the strength ratio of $\boldsymbol\sigma'_m$, until the far end fails,
+and bisected to a relative width of $10^{-13}$. The smallest factor, its ply,
+position, criterion and the mode at the failure stress are returned.
+
 ## 5. Implementation
 
 | Result | Implemented in |
@@ -335,6 +389,7 @@ alone by a small amount.
 | (R9.11)–(R9.13) | {py:func}`~laminate_constitutive_model.puck_exposure`, {py:class}`~laminate_constitutive_model.PuckCriterion`, {py:class}`~laminate_constitutive_model.PuckParameters` and its {py:meth}`R_TT <laminate_constitutive_model.PuckParameters.R_TT>` |
 | Section 3.8 | {py:func}`~laminate_constitutive_model.ply_exposures` |
 | (R9.14), (R9.15), Section 3.9 | {py:func}`~laminate_constitutive_model.max_stress_exposure_gradient`, {py:func}`~laminate_constitutive_model.tsai_wu_exposure_gradient`, {py:func}`~laminate_constitutive_model.hashin_exposure_gradient`, {py:func}`~laminate_constitutive_model.puck_exposure_gradient`, and all four with their mode gaps in {py:func}`~laminate_constitutive_model.ply_exposure_gradients` |
+| (R9.16), (R9.17) | {py:func}`~laminate_constitutive_model.first_ply_failure`, returning a {py:class}`~laminate_constitutive_model.FirstPlyFailure` (`load_factor`, `margin`, `ply_index`, `position`, `mode`) |
 | Registry | {py:func}`~laminate_constitutive_model.create_criterion`, {py:func}`~laminate_constitutive_model.register_criterion`, {py:func}`~laminate_constitutive_model.available_criteria` |
 
 ## 6. Limits
@@ -361,11 +416,17 @@ alone by a small amount.
    its transverse shear stresses are those of the kinematic theory. For
    delamination onset the through-thickness stresses should come from an
    equilibrium recovery or from R10.
+8. **First-ply failure is in plane stress.** `first_ply_failure` uses the CLPT ply
+   stresses of R8, so 3D criteria see $\sigma_3 = \tau_{23} = \tau_{13} = 0$ and
+   delamination onset never governs. It predicts the first ply to fail, not the
+   ultimate load; progressive failure is out of scope
+   ([decision 0003](../decisions/0003-no-progressive-damage.md)).
 
 ## 7. Verification
 
 These results are checked by `tests/test_failure_criteria.py`,
-`tests/test_ply_exposure.py` and `tests/test_exposure_gradients.py`; [V4](../v/V4_failure_criteria.md) and [V5](../v/V5_exposures.md) list each check with its measured error and tolerance.
+`tests/test_ply_exposure.py`, `tests/test_exposure_gradients.py` and
+`tests/test_laminate_analysis.py`; [V4](../v/V4_failure_criteria.md) and [V5](../v/V5_exposures.md) list each check with its measured error and tolerance.
 
 | Result | Check | Test |
 |---|---|---|
@@ -382,6 +443,9 @@ These results are checked by `tests/test_failure_criteria.py`,
 | Section 3.8 | regression against stored exposures, modes and fracture angles of eight 3D states (from 1d-fem's ply failure module) | `test_matches_onedfem_reference` |
 | (R9.14) | Euler's identity for every gradient | `test_euler_identity`, `test_euler_identity_hashin_puck` |
 | (R9.15), Section 3.9 | the gradients against central differences | `test_tsai_wu_gradient_matches_central_differences`, `test_max_stress_gradient_matches_central_differences`, `test_hashin_gradient_matches_central_differences_within_a_mode`, `test_puck_gradient_matches_central_differences` |
+| (R9.17) | Kaw's Tsai–Wu first-ply failure of a $[0/90/0]$ cooled by 75 K under $N_x$ | `test_first_ply_failure_of_kaw_laminate` |
+| (R9.16), (R9.17) | without a state it is the least strength ratio; with one, the Tsai–Wu quadratic root; only the mechanical part scales | `test_first_ply_failure_without_state_is_the_least_strength_ratio`, `test_first_ply_failure_with_bisection_matches_tsai_wu_quadratic`, `test_first_ply_failure_scales_mechanical_load_only` |
+| (R9.17) | a unidirectional laminate fails at $X_t h$ in tension and $X h^2/6$ in bending | `test_first_ply_failure_of_unidirectional_ply_is_fibre_strength`, `test_first_ply_failure_under_bending` |
 | Section 3.9 | the Puck gradient at a fixed angle is exact; the gaps flag a switch | `test_puck_iff_gradient_at_fixed_angle_is_exact`, `test_mode_gap_detects_a_tie`, `test_hashin_gap_flags_the_fibre_sign_switch` |
 
 ## 8. References
@@ -389,5 +453,6 @@ These results are checked by `tests/test_failure_criteria.py`,
 Cited above: {cite:t}`hill1948` and {cite:t}`azzi1965` for Tsai–Hill;
 {cite:t}`tsai1971` for the tensor polynomial; {cite:t}`hoffman1967` for its
 interaction terms; {cite:t}`hashin1980`; {cite:t}`brewer1988` for delamination
-onset; {cite:t}`puck2002` for the action-plane criterion. Full entries are in the
+onset; {cite:t}`puck2002` for the action-plane criterion; {cite:t}`kaw2006` for the
+first-ply failure of a thermally loaded laminate. Full entries are in the
 [bibliography](R0_notation.md#bibliography).

@@ -45,16 +45,22 @@ from laminate_constitutive_model import (  # noqa: E402
     TemperatureDependentMaterial,
     TsaiHillCriterion,
     TsaiWuCriterion,
+    bending_constants,
     create_default_library,
+    first_ply_failure,
     hashin_exposure,
     integrate_abd,
+    laminate_compliance,
     max_stress_exposure,
+    membrane_constants,
     ply_exposure_gradients,
     ply_exposures,
     ply_stress_strain,
     puck_exposure,
     q_bar_from_invariants,
     rotate_stiffness_3d,
+    solve_strains,
+    stiffness_invariants,
     strain_rotation_3d,
     stress_rotation_3d,
     transform_reduced_stiffness,
@@ -162,6 +168,51 @@ def _():
     shifted = integrate_abd(Laminate.from_angles(CFRP, [0, 30, -60, 90], 0.25e-3, offset=e))
     ref = np.block([[A, B + e * A], [B + e * A, D + 2 * e * B + e * e * A]])
     return rel(shifted, ref)
+
+
+@check("V1", "compliance abd times ABD is the identity", "identity", 1e-10, "test_compliance_is_the_inverse_of_abd")
+def _():
+    return rel(laminate_compliance(UNSYM) @ integrate_abd(UNSYM), np.eye(6))
+
+
+@check("V1", "constants of one 0° ply: E1, E2, G12, ν12, membrane and bending", "closed form", 1e-12,
+       "test_single_ply_constants_are_the_ply_constants")
+def _():
+    e = CFRP.elastic
+    lam = Laminate.from_angles(CFRP, [0], 1e-3)
+    ref = [e.E1, e.E2, e.G12, e.v12]
+    return max(rel([c.Ex, c.Ey, c.Gxy, c.nu_xy], ref) for c in (membrane_constants(lam), bending_constants(lam)))
+
+
+@check("V1", "Ex, Ey, Gxy, νxy of one 30° ply against the off-axis formulae", "closed form (Jones 1999)", 1e-12,
+       "test_off_axis_ply_constants_match_closed_form")
+def _():
+    e = CFRP.elastic
+    c, s = np.cos(np.radians(30.0)), np.sin(np.radians(30.0))
+    inv_ex = c**4 / e.E1 + (1 / e.G12 - 2 * e.v12 / e.E1) * s**2 * c**2 + s**4 / e.E2
+    inv_ey = s**4 / e.E1 + (1 / e.G12 - 2 * e.v12 / e.E1) * s**2 * c**2 + c**4 / e.E2
+    inv_g = 2 * (2 / e.E1 + 2 / e.E2 + 4 * e.v12 / e.E1 - 1 / e.G12) * s**2 * c**2 + (s**4 + c**4) / e.G12
+    nu = (e.v12 / e.E1 * (s**4 + c**4) - (1 / e.E1 + 1 / e.E2 - 1 / e.G12) * s**2 * c**2) / inv_ex
+    got = membrane_constants(Laminate.from_angles(CFRP, [30.0], 1e-3))
+    return max(rel(a, b) for a, b in
+               [(got.Ex, 1 / inv_ex), (got.Ey, 1 / inv_ey), (got.Gxy, 1 / inv_g), (got.nu_xy, nu)])
+
+
+@check("V1", "quasi-isotropic [0/45/-45/90]s: E = (U1² - U4²)/U1, ν = U4/U1, G = U5", "closed form (Tsai and Pagano 1968)",
+       1e-12, "test_quasi_isotropic_constants_match_invariants")
+def _():
+    U1, _, _, U4, U5 = stiffness_invariants(CFRP.elastic.reduced_stiffness())
+    got = membrane_constants(Laminate.from_angles(CFRP, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3))
+    E = (U1**2 - U4**2) / U1
+    return max(rel(got.Ex, E), rel(got.Ey, E), rel(got.nu_xy, U4 / U1), rel(got.Gxy, U5))
+
+
+@check("V1", "Kaw's [0/90/0] cooled by 75 K: mid-plane strains", "published (Kaw 2006)", 1e-9,
+       "test_free_thermal_strain_of_kaw_laminate")
+def _():
+    lam = Laminate.from_angles(CFRP, [0, 90, 0], 5e-3)
+    eps0, _ = solve_strains(lam, state=HygrothermalState(delta_temperature=-75.0))
+    return rel(eps0[:2], [-6.97695513817e-5, -1.94969027119e-4])
 
 
 # --- V2 Through-thickness theories ------------------------------------------------------
@@ -422,6 +473,34 @@ def _():
     angle = float(puck_exposure(_voigt(s2=-200e6), P_STRENGTH)[2])
     ref = np.degrees(np.arccos(np.sqrt(PuckParameters().R_TT(P_STRENGTH) / P_STRENGTH.Yc)))
     return abs(abs(angle) - ref)
+
+
+@check("V4", "Kaw's [0/90/0] cooled by 75 K: Tsai–Wu first-ply failure Nx = 4.278762324 MN/m",
+       "published (Kaw 2006)", 1e-9, "test_first_ply_failure_of_kaw_laminate")
+def _():
+    lam = Laminate.from_angles(CFRP, [0, 90, 0], 5e-3)
+    fpf = first_ply_failure(lam, N=[1e6, 0.0, 0.0], state=HygrothermalState(delta_temperature=-75.0))
+    zero_ply = fpf.load_factors[fpf.sample_ply_index == 0].min()
+    return max(rel(fpf.load_factor, 4.278762324), rel(zero_ply, 10.99660719))
+
+
+@check("V4", "first-ply failure with a residual stress against the Tsai–Wu quadratic root", "closed form", 1e-11,
+       "test_first_ply_failure_with_bisection_matches_tsai_wu_quadratic")
+def _():
+    state = HygrothermalState(delta_temperature=-120.0, delta_moisture=0.004)
+    N = [1e5, 2e4, -1e4]
+    fpf = first_ply_failure(UNSYM, N, state=state, positions=("top",))
+    F, FF = TsaiWuCriterion().coefficients(CFRP.strength)
+    idx = [0, 1, 5]
+    F, FF = F[idx], FF[np.ix_(idx, idx)]
+    mech = ply_stress_strain(UNSYM, *solve_strains(UNSYM, N), positions=("top",)).stress_material
+    fixed = ply_stress_strain(UNSYM, *solve_strains(UNSYM, state=state), positions=("top",),
+                              state=state).stress_material
+    roots = []
+    for m, t in zip(mech, fixed):
+        a, b, c = m @ FF @ m, F @ m + 2 * t @ FF @ m, F @ t + t @ FF @ t - 1.0
+        roots.append((-b + np.sqrt(b * b - 4 * a * c)) / (2 * a))
+    return rel(fpf.load_factors, roots)
 
 
 # --- V5 Array exposures and gradients ---------------------------------------------------

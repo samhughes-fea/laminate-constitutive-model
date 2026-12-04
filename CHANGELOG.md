@@ -16,6 +16,15 @@ All notable changes to this project are listed here. The format follows
   hierarchy and documents the `SectionModel` contract; U3 shows how to choose a
   theory and use it in an element. Decision record 0004: no higher-order
   equivalent-single-layer theory, such as Reddy's third-order, for now. (#51)
+- Laminate analysis: `laminate_compliance` (abd = ABD⁻¹), `membrane_constants` and
+  `bending_constants` (Ex, Ey, Gxy, νxy, νyx and Lekhnitskii's coupling
+  coefficients, as `EngineeringConstants`), `solve_strains` from (N, M) and a
+  hygrothermal state to (ε⁰, κ), and `first_ply_failure`, which returns the
+  load factor, margin, critical ply, position, criterion and mode under any
+  registered criterion, with the hygrothermal part held fixed while the loads are
+  scaled. R3 and R9 derive them; V1 and V4 check them against closed forms and
+  Kaw's thermally loaded [0/90/0] first-ply failure. U2 now uses them, and its
+  exposures are those of the textbook Tsai–Wu default. (#53)
 - `NavierPlate`: the Navier solution of a simply supported cross-ply plate under any
   section model, from its generalised section, with in-plane stress including the
   enrichment strains and transverse shear recovered from equilibrium (R10 Section
