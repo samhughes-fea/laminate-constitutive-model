@@ -65,7 +65,7 @@ def test_register_rejects_duplicates_and_non_callables(scratch_registry):
 
 
 def test_factory_must_return_a_section_model(scratch_registry):
-    register_section_model("bad", lambda: object())
+    register_section_model("bad", object)
     with pytest.raises(TypeError, match="not a SectionModel"):
         create_section_model("bad")
 
