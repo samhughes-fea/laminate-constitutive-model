@@ -8,7 +8,9 @@ Laminates       Ply, Laminate; ply stiffness transformations and invariants
 Environment     HygrothermalProperties, HygrothermalState, HygrothermalEngine
 Kinematics      section stiffness of the through-thickness theories: integrate_abd (ABD),
                 ply_stress_strain (ply stress and strain from mid-plane strain and curvature),
-                CLPTModel, FSDTModel, RefinedZigZagModel, LayerwiseModel
+                CLPTModel, FSDTModel, RefinedZigZagModel, LayerwiseModel, in one
+                hierarchy (TheoryKinematics); create_section_model,
+                available_section_models, register_section_model
 Failure         MaximumStressCriterion, TsaiHillCriterion, TsaiWuCriterion, HashinCriterion,
                 DelaminationOnsetCriterion; register_criterion, create_criterion;
                 array exposures (ply_exposures) and their stress gradients
@@ -74,11 +76,13 @@ from .laminate_kinematics import (
     RefinedZigZagModel,
     SectionModel,
     SectionStiffness,
+    TheoryKinematics,
     ThroughThicknessBasis,
     ThroughThicknessRecovery,
     integrate_abd,
     ply_stress_strain,
 )
+from .laminate_theories import available_section_models, create_section_model, register_section_model
 from .laminate_hygrothermal import HygrothermalEngine, HygrothermalProperties, HygrothermalState
 from .laminate_materials import (
     DuplicateMaterialError,

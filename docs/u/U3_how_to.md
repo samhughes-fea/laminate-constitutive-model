@@ -60,24 +60,53 @@ fields give a linear variation through the thickness.
 
 ## Choose a through-thickness theory
 
-Every theory returns the same `SectionStiffness`: the 6 × 6 ABD and the 2 × 2
-transverse shear stiffness A_s.
+The four theories form one hierarchy: each can represent every displacement field of
+the one before it [R11]. Create one by name; `available_section_models()` lists the
+names in that order.
 
 ```python
-for model in (CLPTModel(), FSDTModel(), RefinedZigZagModel(), LayerwiseModel()):
+available_section_models()          # ['clpt', 'fsdt', 'rzt', 'layerwise']
+for name in available_section_models():
+    model = create_section_model(name)
     section = model.section_stiffness(laminate)
-    print(model.name, section.shear[0, 0])
+    print(model.name, model.dofs_per_node(laminate), section.shear[0, 0])
 ```
 
-| Theory | Use when | Notes |
-|---|---|---|
-| `CLPTModel` | thin laminates, in-plane and bending response | A_s is a penalty (1000 × Σ Q̄_s h) that enforces zero shear |
-| `FSDTModel` | moderately thick laminates | A_s = k Σ Q̄_s h, k = 5/6 by default |
-| `RefinedZigZagModel` | thick or strongly heterogeneous stacks | zig-zag amplitudes as extra DOFs; `condensed=True` gives a 6-DOF section |
-| `LayerwiseModel` | interface-level shear and transverse stress | `sublayers` refines each ply; `condensed=True` gives a 6-DOF section |
+| Theory | Name | Fields per node | Adds | Use when |
+|---|---|---|---|---|
+| `CLPTModel` | `"clpt"` | 6 | the base: membrane and bending, zero shear (a penalty) | thin laminates, in-plane and bending response |
+| `FSDTModel` | `"fsdt"` | 6 | transverse shear, A_s = k Σ Q̄_s h with k = 5/6 | moderately thick laminates |
+| `RefinedZigZagModel` | `"rzt"` | 8 | a ply-wise zig-zag in u; continuous shear stress, no k | thick or strongly heterogeneous stacks, sandwich |
+| `LayerwiseModel` | `"layerwise"` | 6 + 2 (N − 1) | an independent in-plane displacement on each interface | interface-level shear, few plies |
 
-The enriched theories also return `generalized_section(laminate)` with the larger
-matrices that a shell element needs [R4 to R6].
+Options go to the constructor: `create_section_model("rzt", condensed=True)` and
+`create_section_model("layerwise", condensed=True)` give a 6-field section with the
+richer theory's shear stiffness; `sublayers=n` splits each layerwise ply. Each class's
+`kinematics` attribute states its displacement field, shear strain and rank.
+
+## Use a theory in a shell element
+
+A shell element needs only the `SectionModel` interface, never the class behind it
+[R11]:
+
+```python
+model = create_section_model("rzt")
+n_dofs = model.dofs_per_node(laminate)         # 6 + 2 m
+if n_dofs == 6:
+    section = model.section_stiffness(laminate)    # ABD (6 x 6), A_s (2 x 2)
+else:
+    general = model.generalized_section(laminate)  # C_ee, C_ss, basis
+```
+
+`general.C_ee` and `general.C_ss` act on the strain measures of (R4.3) and (R4.4);
+their leading blocks are ABD and the uncorrected shear stiffness. Two elements may
+share the extra fields at a node only when their `general.basis.signature` values
+are equal. Quadrilateral and triangular element formulations belong to the shell
+element, not to this package.
+
+To add a theory, subclass `KinematicModel`, set `name` and `kinematics`, implement
+`abd_matrix`, `transverse_shear_matrix` and, for extra fields, `enrichment`, then
+`register_section_model("my-theory", MyTheory)`.
 
 ## Find the first-ply failure load of a laminate
 
