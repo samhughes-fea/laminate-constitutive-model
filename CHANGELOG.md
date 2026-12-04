@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **README badges.** The README carries the standard badge set: tests, CodeQL, docs, docs audit, release, Python, licence and Ruff. The Python and licence badges read `pyproject.toml` and `LICENSE`, so they cannot drift.
+- **Link check no longer hangs.** It skips links to the maintainer's other GitHub repositories, which GitHub rate-limits until the job is cancelled; those files are checked where they live.
+
 ### Added
 
 - The through-thickness theories as one hierarchy for shell elements (#46): each
