@@ -9,7 +9,8 @@ It uses SI units throughout. The theory behind each step is cited by key.
 ```python
 import numpy as np
 from laminate_constitutive_model import (
-    Laminate, create_default_library, integrate_abd, ply_exposures, ply_stress_strain,
+    Laminate, create_default_library, first_ply_failure, integrate_abd, membrane_constants,
+    ply_exposures, ply_stress_strain, solve_strains,
 )
 
 card = create_default_library().get("T300/5208")
@@ -51,16 +52,25 @@ is zero to round-off because the stack is symmetric.
 
 ```python
 N = np.array([200e3, 0.0, 0.0])        # Nx = 200 kN/m
-eps0 = np.linalg.solve(ABD[:3, :3], N)  # no coupling, so no curvature
+eps0, kappa = solve_strains(laminate, N)
 ```
 
-With B = 0 the membrane and bending problems separate, and the A block alone gives
-the mid-plane strain. For an unsymmetric laminate, solve the full 6 × 6 system.
+`solve_strains` inverts the full 6 × 6 ABD matrix, so it also gives the curvature
+of an unsymmetric laminate; here κ is zero because B = 0. It takes moments `M` and a
+hygrothermal `state` as well [R3]. The same compliance gives the laminate's
+effective engineering constants:
+
+```python
+c = membrane_constants(laminate)
+c.Ex / 1e9, c.Gxy / 1e9, c.nu_xy   # (69.7, 26.9, 0.296)
+```
+
+Ex = Ey for a quasi-isotropic stack; `bending_constants` gives the flexural ones.
 
 ## 5. Ply stress and strain
 
 ```python
-plies = ply_stress_strain(laminate, eps0, np.zeros(3), positions=("mid",))
+plies = ply_stress_strain(laminate, eps0, kappa, positions=("mid",))
 plies.stress_material / 1e6   # MPa, [σ11, σ22, τ12] per ply
 ```
 
@@ -79,17 +89,30 @@ plies carry the fibre load; the 90° plies see transverse tension.
 ## 6. Failure
 
 ```python
+fpf = first_ply_failure(laminate, N)          # Tsai–Wu by default
+fpf.load_factor, fpf.margin                   # (2.76, 1.76)
+fpf.ply_index, fpf.position, fpf.mode         # (3, 'bottom', FailureMode.INTERACTIVE)
+```
+
+The first ply fails when the load is multiplied by 2.76, at about 552 kN/m: the
+inner 90° plies, under transverse tension. `criterion=` takes any registered name,
+such as `"max_stress"` or `"puck"`, or a criterion object, and `state=` adds a
+temperature or moisture change that is held fixed while the load is scaled [R9].
+
+To compare several criteria ply by ply, pass the ply stresses to `ply_exposures`:
+
+```python
 stress = np.zeros((len(plies.z), 6))       # 3D Voigt [11, 22, 33, 23, 13, 12]
 stress[:, [0, 1, 5]] = plies.stress_material
 out = ply_exposures(stress, card.strength)
-out["exposure"]      # [0.17, 0.30, 0.30, 0.35, 0.35, 0.30, 0.30, 0.17]
+out["exposure"]      # [0.17, 0.29, 0.29, 0.36, 0.36, 0.29, 0.29, 0.17]
 out["hashin_mode"]   # ['FT', 'MT', 'MT', 'MT', 'MT', 'MT', 'MT', 'FT']
 ```
 
 The exposure is the largest of four criteria (maximum stress, Tsai–Wu, Hashin and
-Puck), defined so that it is linear in the load: 1 means failure [R9]. The 90° plies
-are the most exposed, at 0.35 under matrix tension, so first-ply failure is at about
-200 / 0.35 ≈ 575 kN/m. `out["margin"]` gives 1/exposure − 1 directly.
+Puck), defined so that it is linear in the load: 1 means failure [R9].
+`out["margin"]` gives 1/exposure − 1 directly; at the 90° plies it is 1.76, the
+same margin as above, because Tsai–Wu governs there.
 
 ## Next
 

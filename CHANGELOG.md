@@ -6,6 +6,18 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Laminate analysis: `laminate_compliance` (abd = ABD⁻¹), `membrane_constants` and
+  `bending_constants` (Ex, Ey, Gxy, νxy, νyx and Lekhnitskii's coupling
+  coefficients, as `EngineeringConstants`), `solve_strains` from (N, M) and a
+  hygrothermal state to (ε⁰, κ), and `first_ply_failure`, which returns the
+  load factor, margin, critical ply, position, criterion and mode under any
+  registered criterion, with the hygrothermal part held fixed while the loads are
+  scaled. R3 and R9 derive them; V1 and V4 check them against closed forms and
+  Kaw's thermally loaded [0/90/0] first-ply failure. U2 now uses them, and its
+  exposures are those of the textbook Tsai–Wu default. (PRNUM)
+
 ## [0.5.0] - 2026-12-04
 
 ### Documentation

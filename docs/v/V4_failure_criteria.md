@@ -4,7 +4,8 @@
 
 Checks the single-state failure criteria of [R9](../r/R9_failure.md): maximum
 stress, Tsai–Hill, Tsai–Wu with both closures, Hashin in plane stress and 3D,
-delamination onset and Puck.
+delamination onset and Puck; and the first-ply failure load factor of a laminate
+(R9.17).
 
 ## Method
 
@@ -23,13 +24,21 @@ $S_{23} = 80$ MPa, Puck's $R_{\perp\perp}^A$ for the default parameters.
   small compression, and mode C under pure transverse compression, which fails at
   $\sigma_2 = -Y_c$ on the plane $\theta = \arccos\sqrt{R_{\perp\perp}^A/Y_c}$.
 
+- **First-ply failure.** {cite:t}`kaw2006` finds the Tsai–Wu first-ply failure of
+  a T300/5208 $[0/90/0]$ laminate with 5 mm plies, cooled by 75 K and then loaded
+  by $N_x$: the 90° ply fails at $N_x = 4.278762324$ MN/m and the 0° plies would at
+  10.99660719 MN/m, each the positive root of a quadratic in $N_x$. A second check
+  compares the bisection of (R9.17) with that quadratic root at every ply of an
+  unsymmetric laminate under a combined load and a temperature and moisture change.
+
 ## Results
 
 ```{include} measured/V4.md
 ```
 
 The Puck mode C exposure and angle carry the error of the 1° search and its
-parabolic refinement (R9.13); every other check agrees to round-off.
+parabolic refinement (R9.13), and Kaw's first-ply failure loads the ten figures he
+prints; every other check agrees to round-off.
 
 ## Limits
 
