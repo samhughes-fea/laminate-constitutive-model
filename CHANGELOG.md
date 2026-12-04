@@ -6,6 +6,16 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- The through-thickness theories as one hierarchy for shell elements (#46): each
+  model states its place and kinematics in a `kinematics` attribute
+  (`TheoryKinematics`), `SectionModel.dofs_per_node` gives the fields per node, and
+  `create_section_model`, `available_section_models` and `register_section_model`
+  create a theory by name and list them in hierarchy order. R11 derives the
+  hierarchy and documents the `SectionModel` contract; U3 shows how to choose a
+  theory and use it in an element. (#PR)
+
 ## [0.5.0] - 2026-12-04
 
 ### Documentation

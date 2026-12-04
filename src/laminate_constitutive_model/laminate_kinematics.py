@@ -17,6 +17,10 @@ depend only on what they use (interface segregation):
 
 Theories
 --------
+The theories form one hierarchy, ordered by how much through-thickness freedom
+the in-plane displacement has; each class states its place in ``kinematics`` (a
+``TheoryKinematics``), and ``laminate_theories`` creates them by name [R11].
+
 * ``CLPTModel``          Kirchhoff-Love, shear-rigid (penalty).
 * ``FSDTModel``          Mindlin-Reissner with shear correction k = 5/6.
 * ``RefinedZigZagModel`` Refined zig-zag theory. By default a full RZT element: the two
@@ -56,6 +60,47 @@ from .stage_log import stage
 # [u_x, u_y] <-> shear order [gamma_yz, gamma_xz]
 SWAP = np.array([[0.0, 1.0], [1.0, 0.0]])
 _GAUSS3 = (np.array([-np.sqrt(0.6), 0.0, np.sqrt(0.6)]), np.array([5.0, 8.0, 5.0]) / 9.0)
+
+
+# ---------------------------------------------------------------------------
+# Place of a theory in the hierarchy
+# ---------------------------------------------------------------------------
+@dataclass(frozen=True)
+class TheoryKinematics:
+    """Where a through-thickness theory sits in the hierarchy, and what it assumes.
+
+    Every theory of the package writes the displacement as (R4.1),
+    u(z) = u0 + z beta + sum_j H_j(z) a_j with w(z) = w0, and differs only in the
+    rotations and the enrichment functions H_j; this record states which [R11].
+
+    Parameters
+    ----------
+    rank : int
+        Sort key of the hierarchy: a theory with a larger rank has at least the
+        kinematic freedom of every theory below it. The built-in ranks are spaced
+        by 10 so that a theory can be placed between two others.
+    family : str
+        ``"equivalent single layer"``, ``"zig-zag"`` or ``"layerwise"``.
+    inplane : str
+        The in-plane displacement through the thickness.
+    transverse : str
+        The transverse displacement through the thickness.
+    shear_strain : str
+        The transverse shear strain through the thickness.
+    extra_fields : str
+        Fields per node beyond the 6 of a shell (u0, v0, w0, beta_x, beta_y and the
+        drilling rotation), as a formula in the number of layers N.
+    adds : str
+        What the theory adds to the one below it in the hierarchy.
+    """
+
+    rank: int
+    family: str
+    inplane: str
+    transverse: str
+    shear_strain: str
+    extra_fields: str
+    adds: str
 
 
 # ---------------------------------------------------------------------------
@@ -575,9 +620,24 @@ def harmonic_shear_stiffness(laminate: Laminate) -> np.ndarray:
 # Interfaces
 # ---------------------------------------------------------------------------
 class SectionModel(ABC):
-    """Interface of a theory that turns a laminate into shell section stiffness."""
+    """Interface of a theory that turns a laminate into shell section stiffness.
+
+    This is the contract a shell element builds on [R11]. An element that keeps
+    6 degrees of freedom per node uses :meth:`section_stiffness` (ABD and A_s). An
+    element that carries a theory's through-thickness fields uses
+    :meth:`generalized_section`, whose ``C_ee`` and ``C_ss`` act on the strain
+    measures of (R4.1) and whose ``basis`` gives the functions H_j(z); it adds
+    :meth:`dofs_per_node` - 6 fields per node, and two elements may share the extra
+    ones only when their ``basis.signature`` values are equal. Neither call depends
+    on which theory is behind it, so an element needs no theory-specific code.
+
+    A subclass implements :meth:`abd_matrix` and :meth:`transverse_shear_matrix`,
+    and :meth:`enrichment` if it has extra fields, and sets ``name`` and
+    ``kinematics``.
+    """
 
     name: str = "section-model"
+    kinematics: Optional[TheoryKinematics] = None
 
     @abstractmethod
     def abd_matrix(self, laminate: Laminate) -> np.ndarray:
@@ -651,6 +711,23 @@ class SectionModel(ABC):
         GeneralizedSection
         """
         return generalized_section(self, laminate)
+
+    def dofs_per_node(self, laminate: Laminate) -> int:
+        """Degrees of freedom per node of a shell element that uses this theory.
+
+        6 for a theory without enrichment, 6 + 2 m with m enrichment functions.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate; the count of a layerwise theory depends on its layers.
+
+        Returns
+        -------
+        int
+        """
+        basis = self.enrichment(laminate)
+        return 6 if basis is None else 6 + 2 * basis.n_functions
 
 
 class ThroughThicknessRecovery(ABC):
@@ -735,6 +812,15 @@ class CLPTModel(KinematicModel):
     """
 
     name = "CLPT"
+    kinematics = TheoryKinematics(
+        rank=10,
+        family="equivalent single layer",
+        inplane="u0 + z beta, linear in z, with beta = -grad w0 (Kirchhoff-Love)",
+        transverse="w0, constant",
+        shear_strain="zero (imposed by a penalty)",
+        extra_fields="0",
+        adds="the base of the hierarchy: membrane and bending only",
+    )
 
     def __init__(self, penalty: float = 1.0e3):
         if penalty <= 0.0:
@@ -813,6 +899,15 @@ class FSDTModel(KinematicModel):
     """
 
     name = "FSDT"
+    kinematics = TheoryKinematics(
+        rank=20,
+        family="equivalent single layer",
+        inplane="u0 + z beta, linear in z, beta independent (Mindlin-Reissner)",
+        transverse="w0, constant",
+        shear_strain="constant through the thickness, scaled by k",
+        extra_fields="0",
+        adds="transverse shear deformation, with a shear correction factor k",
+    )
 
     def __init__(self, shear_correction: float = 5.0 / 6.0):
         if not 0.0 < shear_correction <= 1.0:
@@ -872,6 +967,15 @@ class RefinedZigZagModel(KinematicModel):
     """
 
     name = "RZT"
+    kinematics = TheoryKinematics(
+        rank=40,
+        family="zig-zag",
+        inplane="u0 + z beta + phi(z) psi, phi piecewise linear and zero on both faces",
+        transverse="w0, constant",
+        shear_strain="piecewise constant, one value per ply",
+        extra_fields="2 (0 if condensed or the plies share one shear stiffness)",
+        adds="a ply-wise zig-zag in u that makes the shear stress continuous, with no k",
+    )
 
     def __init__(self, condensed: bool = False):
         self.condensed = bool(condensed)
@@ -1145,6 +1249,15 @@ class LayerwiseModel(KinematicModel):
     """
 
     name = "Layerwise"
+    kinematics = TheoryKinematics(
+        rank=50,
+        family="layerwise",
+        inplane="piecewise linear: an independent in-plane displacement on every interface",
+        transverse="w0, constant",
+        shear_strain="piecewise constant, one independent value per layer",
+        extra_fields="2 (N - 1) for N layers (0 if condensed)",
+        adds="independent interface displacements: any piecewise-linear u",
+    )
 
     def __init__(self, condensed: bool = False, sublayers: int = 1):
         if int(sublayers) < 1:

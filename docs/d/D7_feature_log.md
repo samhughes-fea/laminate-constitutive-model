@@ -14,6 +14,7 @@ the pull request.
 | FD-004 | Stress gradients of the Tsai–Wu and maximum stress exposures, with the mode gap | [R9](../r/R9_failure.md) | [V5](../v/V5_exposures.md) | #21 | 0.4.0 |
 | FD-005 | Documentation site: the U, R, V and D manuals, NumPy docstrings, doctests and the measured V tables | – | – | #18, #19, #22, #24, #27, #28, #30 | 0.4.0, 0.5.0 |
 | FD-006 | Stress gradients of the Hashin and Puck exposures, with Newton refinement of the fracture angle | [R9](../r/R9_failure.md) | [V5](../v/V5_exposures.md) | #25 | 0.5.0 |
+| FD-007 | The theory hierarchy: `TheoryKinematics` per theory, `dofs_per_node`, and `create_section_model` / `available_section_models` / `register_section_model` | [R11](../r/R11_theory_hierarchy.md) | `tests/test_theories.py` | #PR | Unreleased |
 
 Earlier features, from before the split, are in the
 [changelog](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/CHANGELOG.md)
