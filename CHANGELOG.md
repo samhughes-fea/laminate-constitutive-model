@@ -12,7 +12,7 @@ All notable changes to this project are listed here. The format follows
   consumers, D6 bug log (LM-001, the open Pagano deflection gap, and PK-001), D7
   feature log and D9 roadmap. Decision records 0002 and 0003 put fatigue and
   progressive damage out of scope, and `SCOPE.md` lists them. The #24 and #26 entries
-  move from 0.4.0 to Unreleased, since both merged after the `v0.4.0` tag. (#PR)
+  move from 0.4.0 to Unreleased, since both merged after the `v0.4.0` tag. (#30)
 - V manual: V1 ply and laminate closed forms, V2 through-thickness theories, V3
   hygrothermal resultants and temperature tables, V4 failure criteria, V5 array
   exposures and gradients, and V6 Pagano's plate and ply recovery, with 49 checks
