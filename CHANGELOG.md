@@ -17,6 +17,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
+- Shared workflows re-pinned to guidelines 795bd94: the bug-log check also takes a bug log split into a folder of area pages (#71).
 - Shared standard re-pinned: AGENTS rule 14 (log a bug when you find it) and the `conventional / bug-log` check; this repository's own rules now number from 15 (#64).
 
 ## [0.6.0] - 2026-12-05
