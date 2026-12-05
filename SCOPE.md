@@ -1,5 +1,8 @@
 # Scope
 
+**Type: tool** ([repository types](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/repo-types.md)),
+layer 2 of the suite: it imports no other tool.
+
 `laminate-constitutive-model` is the constitutive behaviour of composite plies
 and laminates, on its own.
 
