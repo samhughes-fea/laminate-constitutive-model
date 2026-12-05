@@ -2,7 +2,7 @@
 blank_issues_enabled: false
 contact_links:
   - name: Documentation
-    url: https://github.com/samhughes-fea/laminate-constitutive-model#readme
+    url: https://samhughes-fea.github.io/laminate-constitutive-model/
     about: Manual and API reference.
   - name: Security report
     url: https://github.com/samhughes-fea/laminate-constitutive-model/security/advisories/new
