@@ -7,6 +7,7 @@ All notable changes to this project are listed here. The format follows
 ## [Unreleased]
 
 - Documentation: `SCOPE.md` opens with the repository's type (tool) and its layer in the suite, as the guidelines' repository-types standard asks (#62).
+- `SCOPE.md`: the package holds the material card and library types and a small handbook library for examples; measured, fitted and published cards of record stay in their databases and are passed in by the caller (#60).
 - Tests run on the shared test workflow: lint and type check, the test suite (a pull request runs the tests not marked slow on the oldest and newest Python; `main`, the nightly run and the `full-ci` label run everything), the wheel alone and the examples, with one required check, `tests / result`. `requirements/lint.txt` pins NumPy so mypy reads real array types (#59).
 - Labels follow the shared standard's single source: the `area:` labels come from this repository's scopes in the guidelines' `repos.yml`, so `.github/labels.yml` is removed; `label-sync` also runs weekly and deletes labels made by hand; the PR check asks for exactly one type label; the gap form sets `consumer-gap` (#57).
 ### Changed
