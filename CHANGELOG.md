@@ -4,16 +4,7 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-- Documentation: `SCOPE.md` opens with the repository's type (tool) and its layer in the suite, as the guidelines' repository-types standard asks (#62).
-- `SCOPE.md`: the package holds the material card and library types and a small handbook library for examples; measured, fitted and published cards of record stay in their databases and are passed in by the caller (#60).
-- Tests run on the shared test workflow: lint and type check, the test suite (a pull request runs the tests not marked slow on the oldest and newest Python; `main`, the nightly run and the `full-ci` label run everything), the wheel alone and the examples, with one required check, `tests / result`. `requirements/lint.txt` pins NumPy so mypy reads real array types (#59).
-- Labels follow the shared standard's single source: the `area:` labels come from this repository's scopes in the guidelines' `repos.yml`, so `.github/labels.yml` is removed; `label-sync` also runs weekly and deletes labels made by hand; the PR check asks for exactly one type label; the gap form sets `consumer-gap` (#57).
-### Changed
-
-- **README badges.** The README carries the standard badge set: tests, CodeQL, docs, docs audit, release, Python, licence and Ruff. The Python and licence badges read `pyproject.toml` and `LICENSE`, so they cannot drift.
-- **Link check no longer hangs.** It skips links to the maintainer's other GitHub repositories, which GitHub rate-limits until the job is cancelled; those files are checked where they live.
+## [0.6.0] - 2026-12-05
 
 ### Added
 
@@ -41,6 +32,18 @@ All notable changes to this project are listed here. The format follows
   for $[0/90/90/0]$ and $[0/90/0]$ at a/h = 4 to 100, with an error envelope per
   theory, and checks the solver against the CLPT closed form and the published FSDT
   values of Reddy and Chao (1981). (#52)
+
+### Changed
+
+- **README badges.** The README carries the standard badge set: tests, CodeQL, docs, docs audit, release, Python, licence and Ruff. The Python and licence badges read `pyproject.toml` and `LICENSE`, so they cannot drift. (#54)
+- **Link check no longer hangs.** It skips links to the maintainer's other GitHub repositories, which GitHub rate-limits until the job is cancelled; those files are checked where they live. (#54)
+- Tests run on the shared test workflow: lint and type check, the test suite (a pull request runs the tests not marked slow on the oldest and newest Python; `main`, the nightly run and the `full-ci` label run everything), the wheel alone and the examples, with one required check, `tests / result`. `requirements/lint.txt` pins NumPy so mypy reads real array types (#59).
+- Labels follow the shared standard's single source: the `area:` labels come from this repository's scopes in the guidelines' `repos.yml`, so `.github/labels.yml` is removed; `label-sync` also runs weekly and deletes labels made by hand; the PR check asks for exactly one type label; the gap form sets `consumer-gap` (#57).
+
+### Documentation
+
+- `SCOPE.md` opens with the repository's type (tool) and its layer in the suite, as the guidelines' repository-types standard asks (#62).
+- `SCOPE.md`: the package holds the material card and library types and a small handbook library for examples; measured, fitted and published cards of record stay in their databases and are passed in by the caller (#60).
 
 ## [0.5.0] - 2026-12-04
 
