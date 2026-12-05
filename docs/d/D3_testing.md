@@ -13,6 +13,7 @@ pip install -r requirements/lint.txt
 ruff check .                    # lint (pinned ruff)
 mypy                            # typecheck (pinned mypy; level in pyproject.toml)
 pytest -q                       # the test suite
+python scripts/snapshots.py     # the public-API snapshot (--update after a deliberate change)
 python examples/run_all.py      # every example, with its figures
 ```
 
@@ -47,12 +48,45 @@ Each file tests one module and backs the R and V pages named beside it.
 | `test_pagano.py` | Pagano's plate: published values, tractions, continuity, thin limit | R10 | V6 |
 | `test_navier.py` | the theories' Navier solutions and their errors against Pagano's plate | R10 | V7 |
 | `test_import_boundary.py` | NumPy only, no suite imports, the old package name | [D1](D1_architecture.md) | – |
+| `test_api_snapshot.py` | public names and signatures against `tests/golden/api.json` | – | – |
 | `test_stage_log.py` | stage timing and its public contract | – | – |
 
 The fixtures in `conftest.py` take T300/5208 and Al 6061-T6 from the default
 library. A new result comes with a test that compares it with a closed form, an
 independent computation or a published value, and a row in `scripts/validation.py`
 so that V shows its error.
+
+## Public-API snapshot
+
+`tests/golden/api.json` lists every name in the package's `__all__` with its call
+signature and its public methods' signatures, and `test_api_snapshot.py` compares the
+package with it. Adding a name or an optional parameter after the existing ones
+passes; removing or changing one fails until it has been deprecated for a release
+([API stability](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/api-stability.md)).
+A new public name goes into the snapshot in the pull request that adds it. After a
+deliberate change, run `python scripts/snapshots.py --update`, label the pull request
+`golden-change` and say why in `CHANGELOG.md`.
+
+## Typing
+
+mypy checks the whole package in the `lint` job, at the levels of the shared
+[typing standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/typing.md).
+The levels are set in `pyproject.toml`; a module moves up in the pull request that
+annotates it, and never moves down.
+
+| Level | mypy settings | Modules |
+|-------|---------------|---------|
+| 3, strict | `disallow_untyped_defs`, `disallow_incomplete_defs`, `check_untyped_defs` | the package root, `_tsai_wu`, `laminate_elasticity_3d`, `laminate_hygrothermal`, `laminate_materials`, `laminate_materials_3d`, `laminate_navier`, `stage_log` |
+| 2, checked bodies | `check_untyped_defs`, `warn_unused_ignores` | `laminate_analysis`, `laminate_failure_criteria`, `laminate_kinematics`, `laminate_mechanics`, `laminate_ply_exposure`, `laminate_temperature`, `laminate_theories` |
+| 1, default | annotated functions only | none |
+
+### Next
+
+1. `laminate_mechanics` and `laminate_theories` to level 3: one unannotated signature each.
+2. `laminate_temperature`, `laminate_kinematics` and `laminate_analysis` to level 3
+   (three to five signatures each).
+3. `laminate_failure_criteria` (14) and `laminate_ply_exposure` (20) to level 3; then
+   the whole package is at level 3 and the overrides fold into the main settings.
 
 ## Workflows
 

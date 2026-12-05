@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A public-API snapshot: `tests/golden/api.json` holds every public name and signature, `tests/test_api_snapshot.py` fails when one is removed or changed without a deprecation, and `python scripts/snapshots.py --update` rewrites it after a deliberate change (#67).
+- A typing table in D3 (which module is at which mypy level, and what is next). The eight modules that already pass level 3 are now checked at level 3, so they cannot slip back (#67).
+
 ### Documentation
 
 - `ARCHITECTURE.md` at the root holds the architecture, as the guidelines' architecture standard asks; D1 includes it, so the modules, their layers and the rules have one source (#66).
