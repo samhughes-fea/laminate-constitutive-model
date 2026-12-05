@@ -63,15 +63,30 @@ select = ["E9", "F"]
 
 [tool.mypy]
 # Typing levels: https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/typing.md
-# This repository: the whole package is at level 2 (checked bodies)
-# Next 1: The whole package to level 3: about 30 unannotated signatures, most in
-#   `laminate_failure_criteria.py` and `laminate_ply_exposure.py`.
+# Which module is at which level, and the next steps: docs/d/D3_testing.md#typing.
+# Level 2 (checked bodies) for the whole package; the modules below are at level 3.
 python_version = "3.11"
 files = ["src/laminate_constitutive_model"]
 ignore_missing_imports = true
 show_error_codes = true
 check_untyped_defs = true
 warn_unused_ignores = true
+
+# Level 3: every signature annotated. A module moves here in the pull request that
+# annotates it, and never moves back.
+[[tool.mypy.overrides]]
+module = [
+    "laminate_constitutive_model",
+    "laminate_constitutive_model._tsai_wu",
+    "laminate_constitutive_model.laminate_elasticity_3d",
+    "laminate_constitutive_model.laminate_hygrothermal",
+    "laminate_constitutive_model.laminate_materials",
+    "laminate_constitutive_model.laminate_materials_3d",
+    "laminate_constitutive_model.laminate_navier",
+    "laminate_constitutive_model.stage_log",
+]
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
 
 [tool.interrogate]
 # Docstring coverage of public functions, classes and methods: every one is documented.
