@@ -39,6 +39,12 @@ for each rule, is in the [development guidelines](https://github.com/samhughes-f
     the fix, and moves the entry to **Fixed** with its verification and PR; the
     `conventional / bug-log` check fails a `bug` pull request that leaves the
     bug log unchanged ([documentation](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/documentation.md#bug-and-feature-logs)).
+15. **Open an issue first.** Every pull request answers an issue: open it (with
+    the issue form) before the work if none exists, and put `Closes #N`, or
+    `Refs #N` for part of the work, in the pull request body. The
+    `conventional / issue` check fails a body that links no issue; only
+    Dependabot's and the sync's pull requests are exempt
+    ([workflow](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/workflow.md#1-issue)).
 <!-- guidelines:end -->
 
 Read this before changing the repository. It applies to people and to coding
@@ -49,14 +55,14 @@ agents alike. [SCOPE.md](SCOPE.md) says what belongs here;
 
 These are this repository's own rules, numbered on from the shared ones above.
 
-15. **NumPy only.** `src/` depends on NumPy (and the standard library) alone: no
+16. **NumPy only.** `src/` depends on NumPy (and the standard library) alone: no
     geometry, mesh, solver or plotting import. `tests/test_import_boundary.py`
     checks every import, including ones inside functions.
-16. **Imports point down.** Nothing here imports the geometry kernel, shell-fem,
+17. **Imports point down.** Nothing here imports the geometry kernel, shell-fem,
     anisotropic-section-model or 1d-fem; they build on this package.
-17. **The old import name** `composite_laminate_model` only re-exports the public
+18. **The old import name** `composite_laminate_model` only re-exports the public
     API with a `DeprecationWarning`; never add code to it.
-18. **Release before the consumers.** shell-fem and anisotropic-section-model pin
+19. **Release before the consumers.** shell-fem and anisotropic-section-model pin
     this package by tag, so a change they need is released here first
     ([RELEASING.md](RELEASING.md)).
 
