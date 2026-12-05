@@ -70,7 +70,7 @@ in `_tsai_wu` so that the two failure modules do not import each other at load t
 
 ## Rules that keep it this way
 
-These are hard rules 13 to 15 in [AGENTS.md](../../AGENTS.md):
+These are hard rules 15 to 17 in [AGENTS.md](../../AGENTS.md):
 
 - **NumPy only.** `src/` needs NumPy and the standard library and nothing else.
   `tests/test_import_boundary.py` walks every import in the source tree, including
