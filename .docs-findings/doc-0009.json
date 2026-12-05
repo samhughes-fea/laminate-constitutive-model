@@ -1,0 +1,52 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0009",
+  "module": "src/laminate_constitutive_model/laminate_mechanics.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "laminate_constitutive_model.laminate_mechanics.Laminate.areal_density",
+          "laminate_constitutive_model.laminate_mechanics.Laminate.is_balanced",
+          "laminate_constitutive_model.laminate_mechanics.Laminate.is_symmetric",
+          "laminate_constitutive_model.laminate_mechanics.Laminate.mid_plane",
+          "laminate_constitutive_model.laminate_mechanics.Laminate.n_plies",
+          "laminate_constitutive_model.laminate_mechanics.Laminate.ply_bounds",
+          "laminate_constitutive_model.laminate_mechanics.Laminate.ply_midplanes",
+          "laminate_constitutive_model.laminate_mechanics.Laminate.replace_ply",
+          "laminate_constitutive_model.laminate_mechanics.Laminate.stacking_sequence",
+          "laminate_constitutive_model.laminate_mechanics.Laminate.thickness",
+          "laminate_constitutive_model.laminate_mechanics.Laminate.with_offset",
+          "laminate_constitutive_model.laminate_mechanics.Laminate.with_plies",
+          "laminate_constitutive_model.laminate_mechanics.Ply.to_material_shear",
+          "laminate_constitutive_model.laminate_mechanics.Ply.to_material_strain",
+          "laminate_constitutive_model.laminate_mechanics.Ply.to_material_stress",
+          "laminate_constitutive_model.laminate_mechanics.Ply.with_material",
+          "laminate_constitutive_model.laminate_mechanics.q_bar_from_invariants",
+          "laminate_constitutive_model.laminate_mechanics.reuter_matrix",
+          "laminate_constitutive_model.laminate_mechanics.shear_transformation",
+          "laminate_constitutive_model.laminate_mechanics.strain_transformation",
+          "laminate_constitutive_model.laminate_mechanics.stress_transformation",
+          "laminate_constitutive_model.laminate_mechanics.transform_shear_stiffness"
+        ],
+        "coverage": 0.328,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_mechanics.py, max_tokens=8000)",
+    "bundle_hash": "sha256:52fc1ebb71e9061b5cb0ce005c4169c476fe141ecdb01f3c6ea1a560b34cf9b7",
+    "tokens": 6707,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

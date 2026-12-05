@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0045",
+  "module": "src/composite_laminate_model",
+  "domain": "documentation",
+  "subclass": "orphan_directory",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "orphans().directories",
+      "result": {
+        "modules": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/composite_laminate_model, max_tokens=8000)",
+    "bundle_hash": "sha256:2b7779dba64e96865824c1dc71e8fcb6e7bab6e1e6e43ff3457574d5e8dfb53c",
+    "tokens": 367
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

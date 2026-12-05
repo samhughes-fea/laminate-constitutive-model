@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0018",
+  "module": "docs/r/R5_refined_zigzag.md",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R5_refined_zigzag.md)",
+      "result": {
+        "doc": "docs/r/R5_refined_zigzag.md",
+        "broken": [
+          {
+            "ref": "laminate_kinematics.harmonic_shear_stiffness",
+            "line": 170
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R5_refined_zigzag.md#L170"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src, max_tokens=8000)",
+    "bundle_hash": "sha256:45cf31a82ed334060e105b2e4b969b64b4cb89d7ab2481a597444ba44d808d28",
+    "tokens": 3580
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0010",
+  "module": "src/laminate_constitutive_model/laminate_navier.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "laminate_constitutive_model.laminate_navier.NavierPlate.centre_deflection",
+          "laminate_constitutive_model.laminate_navier.NavierPlate.equilibrium_shear_stress",
+          "laminate_constitutive_model.laminate_navier.NavierPlate.nondimensional",
+          "laminate_constitutive_model.laminate_navier.NavierPlate.transverse_shear_stress"
+        ],
+        "coverage": 0.328,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_navier.py, max_tokens=8000)",
+    "bundle_hash": "sha256:2ec4fdab6ff3476926f0cf85667f6ef3d58be357d48c15e26487bd50d8e39d56",
+    "tokens": 1696,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

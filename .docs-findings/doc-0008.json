@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0008",
+  "module": "src/laminate_constitutive_model/laminate_materials_3d.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "laminate_constitutive_model.laminate_materials_3d.ElasticProperties3D.as_dict",
+          "laminate_constitutive_model.laminate_materials_3d.ElasticProperties3D.compliance_matrix",
+          "laminate_constitutive_model.laminate_materials_3d.ElasticProperties3D.isotropic",
+          "laminate_constitutive_model.laminate_materials_3d.ElasticProperties3D.reduced_stiffness",
+          "laminate_constitutive_model.laminate_materials_3d.ElasticProperties3D.stiffness_matrix",
+          "laminate_constitutive_model.laminate_materials_3d.ElasticProperties3D.transverse_shear_stiffness",
+          "laminate_constitutive_model.laminate_materials_3d.ElasticProperties3D.transversely_isotropic",
+          "laminate_constitutive_model.laminate_materials_3d.ElasticProperties3D.v31",
+          "laminate_constitutive_model.laminate_materials_3d.ElasticProperties3D.v32",
+          "laminate_constitutive_model.laminate_materials_3d.ElasticProperties3D.with_updates",
+          "laminate_constitutive_model.laminate_materials_3d.StrengthProperties3D.as_dict",
+          "laminate_constitutive_model.laminate_materials_3d.reuter_matrix_3d",
+          "laminate_constitutive_model.laminate_materials_3d.rotate_stiffness_3d",
+          "laminate_constitutive_model.laminate_materials_3d.strain_rotation_3d",
+          "laminate_constitutive_model.laminate_materials_3d.stress_rotation_3d"
+        ],
+        "coverage": 0.328,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_materials_3d.py, max_tokens=8000)",
+    "bundle_hash": "sha256:2eee738e4e3fd679623588c6c72f619754a3b5e2166cbf29e886039131c550cf",
+    "tokens": 5026,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0012",
+  "module": "src/laminate_constitutive_model/laminate_temperature.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "laminate_constitutive_model.laminate_temperature.TemperatureDependentMaterial.at_temperature",
+          "laminate_constitutive_model.laminate_temperature.TemperatureDependentMaterial.temperature_range",
+          "laminate_constitutive_model.laminate_temperature.laminate_at_temperature"
+        ],
+        "coverage": 0.328,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_temperature.py, max_tokens=8000)",
+    "bundle_hash": "sha256:8a6591702d8d36471bd17451f90ce64470d553528b13f2d75c04508789176c11",
+    "tokens": 2335,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

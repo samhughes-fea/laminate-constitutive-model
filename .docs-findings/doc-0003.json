@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0003",
+  "module": "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "laminate_constitutive_model.laminate_elasticity_3d.PaganoPlate.centre_deflection",
+          "laminate_constitutive_model.laminate_elasticity_3d.PaganoPlate.nondimensional",
+          "laminate_constitutive_model.laminate_elasticity_3d.PaganoPlate.profile",
+          "laminate_constitutive_model.laminate_elasticity_3d.PaganoPlate.state_at",
+          "laminate_constitutive_model.laminate_elasticity_3d.PaganoProfile"
+        ],
+        "coverage": 0.328,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_elasticity_3d.py, max_tokens=8000)",
+    "bundle_hash": "sha256:b9f88382eb8c318b5839891e9a63c495741df2a1533c6a75b586a2360d1a1520",
+    "tokens": 1893,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

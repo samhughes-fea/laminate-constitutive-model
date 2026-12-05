@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0017",
+  "module": "src/laminate_constitutive_model/laminate_kinematics.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R4_generalised_fsdt.md)",
+      "result": {
+        "doc": "docs/r/R4_generalised_fsdt.md",
+        "broken": [
+          {
+            "ref": "laminate_kinematics.membrane_operator",
+            "line": 219
+          },
+          {
+            "ref": "laminate_kinematics.strain_operators_at",
+            "line": 220
+          },
+          {
+            "ref": "laminate_kinematics.generalized_section",
+            "line": 221
+          },
+          {
+            "ref": "laminate_kinematics.integrate_shear",
+            "line": 222
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R4_generalised_fsdt.md#L219"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_kinematics.py, max_tokens=8000)",
+    "bundle_hash": "sha256:5cc799363f487fbee08751e1ed43a6f2709303df2864074f9b4b76dd8da06bcc",
+    "tokens": 6676,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}
