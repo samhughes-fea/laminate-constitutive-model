@@ -6,7 +6,7 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
-- The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. `SCOPE.md` states the repository type. (#PR)
+- The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. `SCOPE.md` states the repository type. (#61)
 - Tests run on the shared test workflow: lint and type check, the test suite (a pull request runs the tests not marked slow on the oldest and newest Python; `main`, the nightly run and the `full-ci` label run everything), the wheel alone and the examples, with one required check, `tests / result`. `requirements/lint.txt` pins NumPy so mypy reads real array types (#59).
 - Labels follow the shared standard's single source: the `area:` labels come from this repository's scopes in the guidelines' `repos.yml`, so `.github/labels.yml` is removed; `label-sync` also runs weekly and deletes labels made by hand; the PR check asks for exactly one type label; the gap form sets `consumer-gap` (#57).
 ### Changed
