@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- `ARCHITECTURE.md` at the root holds the architecture, as the guidelines' architecture standard asks; D1 includes it, so the modules, their layers and the rules have one source (#66).
+
 ### Changed
 
 - Shared standard re-pinned: AGENTS rule 14 (log a bug when you find it) and the `conventional / bug-log` check; this repository's own rules now number from 15 (#64).
