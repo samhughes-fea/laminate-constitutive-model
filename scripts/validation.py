@@ -806,6 +806,13 @@ def _worst(theory: str, spans) -> float:
     return max(abs(grid[st][S][theory][k]) for st in STACKS for S in spans for k in QUANTITIES)
 
 
+@check("V7", "example 03: exact w̄ of the [0/90/90/0] plate at a/h = 100 against the published value",
+       "Pagano and Hatfield (1972)", 1e-3, "examples/03_theories_vs_pagano")
+def _():
+    lam = Laminate.from_angles(PAGANO_CARD, [0, 90, 90, 0], 0.25)
+    return rel(PaganoPlate(lam, 100, 100).nondimensional()["w"], 0.4347)
+
+
 @check("V7", "CLPT Navier solution against the closed form (R10.11), [0/90/0], a/h = 4 and 100", "closed form",
        1e-12, "test_clpt_matches_closed_form")
 def _():
