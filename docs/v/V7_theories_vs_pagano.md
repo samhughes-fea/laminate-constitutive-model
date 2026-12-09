@@ -64,10 +64,11 @@ The full grid of signed errors, in percent, written by the same script:
 - **Thin limit.** Every theory is within 1 % of every quantity at $a/h = 100$, and
   each error falls about fourfold from $a/h = 50$ to 100, as $(h/a)^2$.
 
-The reference is the code's `PaganoPlate`. Its $\bar w$ is 0.8–0.9 % below the
-published exact values at $a/h = 4$ and 10 ([#29](https://github.com/samhughes-fea/laminate-constitutive-model/issues/29));
-that open question does not affect these comparisons, which put every theory and
-the exact solution on the same plate with the same normalisation.
+The reference is the code's `PaganoPlate`, which matches an independent exact
+solution to five digits ([V6](V6_pagano_recovery.md)). Its $\bar w$ of the
+four-layer plate is 0.8–0.9 % below the values usually tabulated at $a/h = 4$ and
+10; V6 explains why those values are not used. Every theory and the exact
+solution here are on the same plate with the same normalisation.
 
 ## Limits
 
