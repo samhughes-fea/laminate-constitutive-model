@@ -272,6 +272,52 @@ law from rows 4 and 5 of (R1.1),
 
 which the shear-deformable theories of R4 to R6 use.
 
+### 3.7 Rotation into any axes
+
+A ply in the wall of a beam section is turned twice: by the ply angle about its
+normal, and then into the section's axes. Let $\mathbf{R}$ hold the material axes
+$\mathbf{e}_1, \mathbf{e}_2, \mathbf{e}_3$ as columns in the target axes. For a ply at
+angle $\theta$ in the plane of two orthonormal directions $\mathbf{d}_1$ (0 degrees)
+and $\mathbf{d}_2$ (90 degrees),
+
+\begin{equation*}
+\mathbf{e}_1 = \cos\theta\,\mathbf{d}_1 + \sin\theta\,\mathbf{d}_2,\quad
+\mathbf{e}_2 = -\sin\theta\,\mathbf{d}_1 + \cos\theta\,\mathbf{d}_2,\quad
+\mathbf{e}_3 = \mathbf{d}_1 \times \mathbf{d}_2.
+\tag{R1.19}
+\end{equation*}
+
+Stress transforms as $\sigma'_{ij} = R_{ik}R_{jm}\sigma_{km}$. In Voigt form
+$\boldsymbol{\sigma}' = \mathbf{T}\boldsymbol{\sigma}$, with the pair $I = (i, j)$ and
+$J = (k, m)$ of the order [11, 22, 33, 23, 13, 12],
+
+\begin{equation*}
+T_{IJ} = R_{ik}R_{jk}\ \ (k = m),\qquad
+T_{IJ} = R_{ik}R_{jm} + R_{im}R_{jk}\ \ (k \ne m).
+\tag{R1.20}
+\end{equation*}
+
+Engineering strains transform with $\mathbf{T}^{-\mathsf{T}}$, so the stiffness in the
+target axes is $\mathbf{C}' = \mathbf{T}\mathbf{C}\mathbf{T}^{\mathsf{T}}$ (R1.21), and
+$\mathbf{T}^{-1}$ is (R1.20) for $\mathbf{R}^{\mathsf{T}}$. With $\mathbf{d}_1 = x$ and
+$\mathbf{d}_2 = y$, $\mathbf{T} = \mathbf{T}_\sigma^{-1}$ of (R1.10) and (R1.21) is
+(R1.14).
+
+### 3.8 3D constants from ply constants
+
+A wall laminate uses $E_1, E_2, \nu_{12}, G_{12}$ and the transverse shear moduli
+$G_{13}, G_{23}$ only. A 3D card for it takes the out-of-plane constants of a
+transversely isotropic ply (R1.7), keeping the given $G_{13}$:
+
+\begin{equation*}
+E_3 = E_2,\quad \nu_{13} = \nu_{12},\quad \nu_{23} = \frac{E_2}{2G_{23}} - 1.
+\tag{R1.22}
+\end{equation*}
+
+Where (R1.4) fails for these, $\nu_{23} = 0$ is taken, and then $\nu_{13} = 0$. None
+of (R1.17) and (R1.18) depends on $E_3$, $\nu_{13}$ or $\nu_{23}$, so the wall's
+$\mathbf{Q}$ and transverse shear stiffness are the given ones whichever is taken.
+
 ## 4. Algorithm
 
 All results are closed forms. $\mathbf{C}$ is computed by inverting $\mathbf{S}$
@@ -293,6 +339,10 @@ eigenvalues of $\mathbf{S}$. Angles are converted from degrees on entry.
 | (R1.14) | {py:func}`~laminate_constitutive_model.rotate_stiffness_3d` (first form) |
 | (R1.17) | {py:meth}`~laminate_constitutive_model.ElasticProperties3D.reduced_stiffness` |
 | (R1.18) | {py:meth}`~laminate_constitutive_model.ElasticProperties3D.transverse_shear_stiffness` |
+| (R1.19) | {py:func}`~laminate_constitutive_model.ply_axes_3d` |
+| (R1.20) | {py:func}`~laminate_constitutive_model.bond_matrix_3d` |
+| (R1.21) | {py:func}`~laminate_constitutive_model.rotate_stiffness_to_axes` |
+| (R1.22) | {py:meth}`ElasticProperties3D.from_ply_constants <laminate_constitutive_model.ElasticProperties3D.from_ply_constants>` |
 
 ## 6. Limits
 

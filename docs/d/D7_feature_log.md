@@ -16,6 +16,7 @@ the pull request.
 | FD-006 | Stress gradients of the Hashin and Puck exposures, with Newton refinement of the fracture angle | [R9](../r/R9_failure.md) | [V5](../v/V5_exposures.md) | #25 | 0.5.0 |
 | FD-007 | The theory hierarchy: `TheoryKinematics` per theory, `dofs_per_node`, and `create_section_model` / `available_section_models` / `register_section_model` | [R11](../r/R11_theory_hierarchy.md) | `tests/test_theories.py` | #51 | 0.6.0 |
 | FD-008 | Laminate analysis: compliance, membrane and bending engineering constants, `solve_strains`, and `first_ply_failure` with the hygrothermal part held fixed | [R3](../r/R3_clpt_abd.md), [R9](../r/R9_failure.md) | [V1](../v/V1_ply_laminate.md), [V4](../v/V4_failure_criteria.md) | #53 | 0.6.0 |
+| FD-010 | `MaterialStrength` (a material's strengths with its Tsai–Wu interaction and Puck parameters), `ElasticProperties3D.from_ply_constants`, and the general 3D rotation `ply_axes_3d`, `bond_matrix_3d`, `rotate_stiffness_to_axes` | [R1](../r/R1_materials.md), [R9](../r/R9_failure.md) | `tests/test_rotation_3d.py`, `tests/test_ply_exposure.py` | #73 | unreleased |
 | FD-009 | `NavierPlate`: Navier solution of a cross-ply plate under any section model, with equilibrium shear recovery; every theory measured against Pagano's solution | [R10](../r/R10_pagano.md) | [V7](../v/V7_theories_vs_pagano.md) | #52 | 0.6.0 |
 
 Earlier features, from before the split, are in the

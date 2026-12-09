@@ -52,6 +52,7 @@ from .laminate_failure_criteria import (
 from .laminate_ply_exposure import (
     EXPOSURE_CRITERIA,
     GRADIENT_CRITERIA,
+    MaterialStrength,
     PuckParameters,
     hashin_exposure,
     hashin_exposure_gradient,
@@ -97,7 +98,10 @@ from .laminate_materials import (
 from .laminate_materials_3d import (
     ElasticProperties3D,
     StrengthProperties3D,
+    bond_matrix_3d,
+    ply_axes_3d,
     rotate_stiffness_3d,
+    rotate_stiffness_to_axes,
     strain_rotation_3d,
     stress_rotation_3d,
 )

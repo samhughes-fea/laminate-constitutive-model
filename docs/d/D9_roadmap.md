@@ -20,6 +20,9 @@ holds the live state; this page says why.
 - **One home for ply behaviour.** Other repositories of the suite still carry their
   own copies of parts of this package (ply stiffness, failure checks). Moving them onto
   this package's public API keeps one definition of each law in the suite.
+  Under way for anisotropic-section-model: `MaterialStrength`, `from_ply_constants`
+  and the general 3D rotation (#72) replace its `PlyStrength`, `card_from_constants`
+  and wall rotation; it moves onto them after the next release.
 - **More published checks in V.** Each criterion and theory should have a published
   reference case beside its closed-form checks, as AGENTS.md asks of new failure
   criteria.
