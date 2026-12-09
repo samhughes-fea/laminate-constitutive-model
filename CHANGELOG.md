@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. `SCOPE.md` states the repository type. (#61)
+
 ### Documentation
 
 - LM-001 closed as not a defect: `PaganoPlate` matches Loredo's independent exact solution to five digits at a/h = 2 to 100 (new test and V6 row), so the 0.8–0.9 % gap to the tabulated four-layer deflections lies in those values, not the code (#29, #77).
