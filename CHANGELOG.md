@@ -16,6 +16,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Documentation
 
+- An Examples section on the documentation site, linked from the home page and the U manual, includes every example README with its figure. Each example now ends with a reference check (`examples/_shared/checks.py`) that is also a V-manual row: 01 in V4, 02 in V1 (#79, #89).
 - LM-001 closed as not a defect: `PaganoPlate` matches Loredo's independent exact solution to five digits at a/h = 2 to 100 (new test and V6 row), so the 0.8–0.9 % gap to the tabulated four-layer deflections lies in those values, not the code (#29, #77).
 
 ## [0.7.0] - 2026-12-09

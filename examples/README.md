@@ -24,4 +24,23 @@ pip install -e ".[examples]"     # the package plus matplotlib
 python examples/run_all.py       # every example, figures into each folder
 ```
 
-Figures are committed so the READMEs render on GitHub.
+Figures are committed so the READMEs render on GitHub. The same pages, with their
+figures, are the [Examples section](https://samhughes-fea.github.io/laminate-constitutive-model/examples/index.html)
+of the documentation site.
+
+## Conventions
+
+Every example follows the same pattern, so a new one can be added from the last:
+
+- **Folder.** `NN_slug/` holds `slug.py`, `figures/slug.png` and a `README.md` with
+  the sections *The model*, *Walkthrough* and *Reading the figure*. `run_all.py`
+  picks it up by its number; add a page for it in `docs/examples/` and a row to the
+  tables here and in `docs/examples/index.md`.
+- **Public API only.** NumPy, matplotlib through `_shared/plotting.py`, and the
+  package's public names. No other suite package and no private names.
+- **Reference check.** The script ends with `_shared.checks.reference_check`: one
+  number against a closed form or a published value, asserted within a tolerance,
+  so a broken example fails CI. The same check is added to `scripts/validation.py`,
+  so it appears in the V manual tables with the example named as its test.
+- **Handbook data.** Cards come from `create_default_library()` or are built from
+  constants in the script; no measured or private data.

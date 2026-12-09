@@ -1,0 +1,32 @@
+# Examples
+
+Worked examples of the package on its own: no mesh and no solver. Each one is a
+script in [examples/](../../examples) that draws its figure, prints one number
+against a closed form or a published value, and fails if that number is out of
+tolerance. The same check runs in `scripts/validation.py`, so it appears in the
+[V manual](../v/index.md) tables too.
+
+| # | Example | What it shows |
+|---|---|---|
+| 01 | [Failure envelopes](01_failure_envelopes.md) | Maximum stress, Tsai-Hill, Tsai-Wu and Hashin envelopes for a T300/5208 ply |
+| 02 | [Stiffness polars](02_stiffness_polars.md) | Ex, Gxy and νxy against direction for four stacks |
+
+Run them all from the repository root:
+
+```bash
+pip install -e ".[examples]"     # the package plus matplotlib
+python examples/run_all.py       # every example, figures into each folder
+```
+
+Examples that solve plates, shells and blades are in
+[shell-fem](https://github.com/samhughes-fea/shell-fem/tree/main/examples); the
+beam-section examples are in
+[anisotropic-section-model](https://github.com/samhughes-fea/anisotropic-section-model/tree/main/examples).
+
+```{toctree}
+:hidden:
+:maxdepth: 1
+
+01_failure_envelopes
+02_stiffness_polars
+```

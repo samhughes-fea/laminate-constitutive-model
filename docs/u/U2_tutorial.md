@@ -118,5 +118,5 @@ same margin as above, because Tsai–Wu governs there.
 
 - [U3](U3_how_to.md) for temperature, moisture, the other theories and your own
   criteria.
-- The [examples](../../examples)
+- The [worked examples](../examples/index.md)
   for failure envelopes and stiffness polars, with figures.

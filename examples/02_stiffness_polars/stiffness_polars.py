@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np
 
+from _shared.checks import reference_check
 from _shared.plotting import SERIES, TEXT_SECONDARY, plt, save
 from laminate_constitutive_model import Laminate, create_default_library, integrate_abd
 
@@ -67,6 +68,10 @@ def main():
              "In-plane constants from A⁻¹.", fontsize=7.5, color=TEXT_SECONDARY)
     fig.tight_layout()
     save(fig, __file__, "stiffness_polars.png")
+
+    # a [0/45/-45/90]s stack is in-plane isotropic: Ex is the same in every direction
+    quasi = np.array([constants(card, STACKS["[0/45/-45/90]s"], np.degrees(p))[0] for p in phi])
+    reference_check("quasi-isotropic Ex at every angle against Ex at 0°", quasi, np.full_like(quasi, quasi[0]), 1e-9)
 
 
 if __name__ == "__main__":

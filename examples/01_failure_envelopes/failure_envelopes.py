@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import numpy as np
 
+from _shared.checks import reference_check
 from _shared.plotting import SERIES, TEXT_SECONDARY, plt, save
 from laminate_constitutive_model import (
     HashinCriterion,
@@ -54,6 +55,16 @@ def envelope(criterion, strength, components, n=720):
     return np.array(points) / 1e6  # MPa
 
 
+def uniaxial_points(criterion, strength):
+    """Envelope radius along +σ1, -σ1, +σ2, -σ2 and +τ12, in Pa."""
+    out = []
+    for k, sign in ((0, 1), (0, -1), (1, 1), (1, -1), (5, 1)):
+        stress = np.zeros(6)
+        stress[k] = sign * 1e6
+        out.append(criterion.evaluate(stress, strength).strength_ratio * 1e6)
+    return np.array(out)
+
+
 def main():
     strength = create_default_library().get("T300/5208").strength
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.5, 4.8), gridspec_kw={"width_ratios": [1.25, 1.0]})
@@ -86,6 +97,11 @@ def main():
              fontsize=7.5, color=TEXT_SECONDARY)
     fig.tight_layout()
     save(fig, __file__, "failure_envelopes.png")
+
+    # every criterion agrees on uniaxial strength by construction
+    strengths = [strength.Xt, strength.Xc, strength.Yt, strength.Yc, strength.S12]
+    reference_check("uniaxial envelope points equal Xt, Xc, Yt, Yc and S12 for every criterion",
+                    [uniaxial_points(c, strength) for c in CRITERIA.values()], [strengths] * len(CRITERIA), 1e-9)
 
 
 if __name__ == "__main__":
