@@ -84,3 +84,21 @@ def test_four_layer_plate_matches_published_values():
                     "tau_xz": nd["tau_xz_mid"], "tau_yz": nd["tau_yz_mid"]}
         for name, value in values.items():
             assert computed[name] == pytest.approx(value, rel=1e-2), (S, name)
+
+
+def test_rectangular_three_layer_plate_matches_independent_exact_solution():
+    # [0/90/0], equal plies, b = 3a, the Pagano material: centre deflection of the exact
+    # state-space solution of Loredo (2014), as tabulated by Loredo and Castel (2013,
+    # arXiv:1311.1463, Table 2) to five digits. An independent exact computation, so it
+    # checks the transfer-matrix solution itself, thick plates included (LM-001).
+    E2 = 1e9
+    card = MaterialCard(
+        name="Pagano",
+        elastic=ElasticProperties3D(E1=25 * E2, E2=E2, E3=E2, v12=0.25, v23=0.25, v13=0.25,
+                                    G12=0.5 * E2, G23=0.2 * E2, G13=0.5 * E2),
+        strength=StrengthProperties3D(1.0, 1.0, 1.0, 1.0, 1.0),
+    )
+    lam = Laminate.from_angles(card, [0, 90, 0], 1.0 / 3.0)
+    exact = {2: 8.1659, 4: 2.8211, 10: 0.91891, 100: 0.50766}
+    for S, w in exact.items():
+        assert PaganoPlate(lam, S, 3 * S).nondimensional()["w"] == pytest.approx(w, rel=1e-4), S
