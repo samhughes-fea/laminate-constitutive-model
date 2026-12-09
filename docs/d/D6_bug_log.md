@@ -9,7 +9,7 @@ is not a bug.
 
 | ID | Area | Summary | Status | Issue |
 |---|---|---|---|---|
-| [LM-001](#lm-001) | laminate | Pagano plate: thick-plate centre deflection 0.8–0.9 % below published values | Open | [#29](https://github.com/samhughes-fea/laminate-constitutive-model/issues/29) |
+| [LM-001](#lm-001) | laminate | Pagano plate: thick-plate centre deflection 0.8–0.9 % below published values | Not a defect | [#29](https://github.com/samhughes-fea/laminate-constitutive-model/issues/29) |
 | [PK-001](#pk-001) | packaging | The `v0.3.0` tag reports `__version__` 0.2.0 | Open | [#20](https://github.com/samhughes-fea/laminate-constitutive-model/issues/20) |
 
 Areas: `LM` laminate and kinematics, `MT` materials, `FC` failure, `EX` examples,
@@ -19,7 +19,7 @@ Areas: `LM` laminate and kinematics, `MT` materials, `FC` failure, `EX` examples
 
 ### LM-001
 
-**Status:** Open, found 2026-12-04 while writing [V6](../v/V6_pagano_recovery.md).
+**Status:** Not a defect, closed 2026-12-09. Found 2026-12-04 while writing [V6](../v/V6_pagano_recovery.md).
 
 **Symptom.** For the square $[0/90/90/0]$ benchmark ($E_1/E_2 = 25$,
 $G_{12} = G_{13} = 0.5E_2$, $G_{23} = 0.2E_2$, $\nu = 0.25$), `PaganoPlate` gives the
@@ -34,8 +34,18 @@ published values are those of {cite:t}`pagano1972` as tabulated by
 {cite:t}`natarajan2013` and {cite:t}`lohani2007`, neither of which says where
 through the thickness $\bar w$ is taken.
 
-**Next.** Read the original table to find where $\bar w$ is evaluated and how it is
-normalised; then add the two values to the V6 check or fix the code.
+**Resolution.** The code is right; the tabulated four-layer $\bar w$ is not
+consistent with the stated material. The same solver gives the rectangular
+$[0/90/0]$ plate ($b = 3a$) of {cite:t}`loredo2013` as 8.1659, 2.8211, 0.91891 and
+0.50766 at $a/h = 2$, 4, 10 and 100, equal to that independent exact solution
+({cite:t}`loredo2014`) to all five printed digits. For the symmetric four-layer
+plate the mid-plane $w$ does not depend on how the load is split between the faces,
+and no change of $G_{23}$ or $\nu_{23}$ fits 1.954, 0.743 and 0.517 together.
+
+**Verification.** `test_rectangular_three_layer_plate_matches_independent_exact_solution`
+and its V6 row (relative error $1.1\times10^{-5}$). The four-layer $\bar w$ at
+$a/h = 4$, 10 and 20 stays out of the V6 check, with the reason given there. The
+original table of {cite:t}`pagano1972` has still not been read.
 
 ## Packaging (PK)
 

@@ -5,8 +5,6 @@ holds the live state; this page says why.
 
 ## Next
 
-- **Close LM-001.** Find where the published $\bar w$ of Pagano's four-layer plate
-  is taken, then check it or fix the code ([D6](D6_bug_log.md)).
 - **Move the pins.** 0.7.0 adds `MaterialStrength`, `from_ply_constants` and the
   general 3D rotation, which anisotropic-section-model moves onto; 0.6.0 added the
   theory hierarchy ([R11](../r/R11_theory_hierarchy.md)), which shell-fem needs. Both
