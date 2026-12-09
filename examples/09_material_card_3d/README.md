@@ -48,6 +48,26 @@ R = ply_axes_3d(45.0, [1, 0, 0], d2)       # material axes as columns, in beam a
 C_beam = rotate_stiffness_to_axes(C, R)
 ```
 
+### Managing cards
+
+A `MaterialLibrary` is looked up by name. `"name" in library` tests for a card,
+`names()` lists them in registration order, and `remove(name)` deletes one. The
+two mistakes that matter both raise. Registering a name that is taken raises
+`DuplicateMaterialError` unless you pass `overwrite=True`, so an updated card never
+replaces an old one by accident. Getting a name that is not there raises
+`MaterialNotFoundError`, whose message lists the names that are, which catches a
+misspelt grade:
+
+```python
+library.register(updated_card, overwrite=True)   # replace on purpose
+library.get("Example glass/epxoy")              # MaterialNotFoundError: ... Available: T300/5208, ...
+```
+
+Code that only reads cards can take any `MaterialRepository` rather than a
+`MaterialLibrary`. The script defines `TestedCards`, a read-only repository standing
+in for a lab's materials database: it implements `register`, `get`, `remove` and
+`names`, and gets `contains` and `in` from the base class.
+
 Measured or published cards of record live outside this package, in a materials
 database, and are converted to `MaterialCard` by the caller ([SCOPE](../../SCOPE.md)).
 

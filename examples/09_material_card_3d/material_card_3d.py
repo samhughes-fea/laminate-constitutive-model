@@ -28,9 +28,12 @@ import numpy as np
 from _shared.checks import reference_check
 from _shared.plotting import SERIES, TEXT_SECONDARY, plt, save
 from laminate_constitutive_model import (
+    DuplicateMaterialError,
     ElasticProperties3D,
     HygrothermalProperties,
     MaterialCard,
+    MaterialNotFoundError,
+    MaterialRepository,
     StrengthProperties3D,
     create_default_library,
     ply_axes_3d,
@@ -59,6 +62,59 @@ def condensed(C):
     return np.linalg.inv(S[np.ix_(idx, idx)])
 
 
+class TestedCards(MaterialRepository):
+    """A read-only store of cards, standing in for a lab's materials database.
+
+    Code that takes a ``MaterialRepository`` works with this as with the in-memory
+    ``MaterialLibrary``: only ``register``, ``get``, ``remove`` and ``names`` are
+    required, and ``contains`` and ``in`` come with the base class.
+    """
+
+    def __init__(self, records):
+        self._cards = {card.name: card for card in records}
+
+    def register(self, card, overwrite=False):
+        raise PermissionError("tested cards are read-only; add them through the lab's database")
+
+    def get(self, name):
+        if name not in self._cards:
+            raise MaterialNotFoundError(f"No tested card named '{name}'")
+        return self._cards[name]
+
+    def remove(self, name):
+        raise PermissionError("tested cards are read-only")
+
+    def names(self):
+        return list(self._cards)
+
+
+def manage_library(library):
+    """Lookups, the two errors, overwrite and remove, and a repository of your own."""
+    print("\nManaging cards:")
+    print(f"  'Example glass/epoxy' in library: {'Example glass/epoxy' in library}")
+    try:
+        library.register(CARD)
+    except DuplicateMaterialError as err:
+        print(f"  register again -> DuplicateMaterialError: {err}")
+    stiffer = MaterialCard(CARD.name, CARD.elastic.with_updates(E1=45e9), CARD.strength, CARD.hygrothermal,
+                           CARD.density, "E1 raised after a test")
+    library.register(stiffer, overwrite=True)
+    print(f"  overwrite=True -> E1 = {library.get(CARD.name).elastic.E1 / 1e9:.0f} GPa")
+    library.register(CARD, overwrite=True)
+    try:
+        library.get("Example glass/epxoy")
+    except MaterialNotFoundError as err:
+        print(f"  misspelt name -> MaterialNotFoundError: {err}")
+    scratch = MaterialCard("scratch", CARD.elastic, CARD.strength)
+    library.register(scratch)
+    library.remove("scratch")
+    print(f"  register then remove 'scratch' -> 'scratch' in library: {'scratch' in library}")
+
+    tested = TestedCards([CARD])
+    print(f"  TestedCards (a MaterialRepository): names {tested.names()}, "
+          f"contains the card: {CARD.name in tested}")
+
+
 def main():
     library = create_default_library()
     library.register(CARD)
@@ -67,6 +123,7 @@ def main():
     print(f"{card.name}: {card.description}")
     print(f"  E3 = {card.elastic.E3 / 1e9:.1f} GPa, v23 = {card.elastic.v23:.3f}, v13 = {card.elastic.v13:.2f}")
     print(f"  library now holds: {', '.join(library.names())}")
+    manage_library(library)
 
     theta = np.arange(-90, 91, 2.5)
     about_normal = np.array([rotate_stiffness_3d(C, t) for t in theta]) / 1e9

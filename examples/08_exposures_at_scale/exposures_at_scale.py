@@ -9,13 +9,13 @@ sensitivity.
 
 * Left, the Puck exposure over the sigma2-tau12 plane, 40 000 states in one call,
   with the f = 1 contour: the envelope of example 01, now as a field.
-* Middle, the time per state of the array call against a loop over the criterion
-  objects.
 * Right, the error of a central finite difference against the analytic gradient,
   as the step shrinks: truncation error falls as h^2 until round-off takes over.
 
 The script ends with a reference check: the array exposures equal 1 / strength_ratio
-from the criterion objects, state by state.
+from the criterion objects, state by state. It also prints the time per state of
+the array call against a loop over the criterion objects; the timing is printed
+rather than drawn, so the committed figure does not change from machine to machine.
 """
 
 import sys
@@ -91,7 +91,7 @@ def main():
             errs.append(np.abs(fd - g[key + "_gradient"]).max() / np.abs(g[key + "_gradient"]).max())
         fd_error[key] = np.array(errs)
 
-    fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(13.5, 4.4), gridspec_kw={"width_ratios": [1.2, 0.8, 1.0]})
+    fig, (ax1, ax3) = plt.subplots(1, 2, figsize=(10.5, 4.4), gridspec_kw={"width_ratios": [1.2, 1.0]})
     im = ax1.pcolormesh(S2 / 1e6, T12 / 1e6, np.minimum(puck, 2.0), cmap=SEQUENTIAL, shading="auto", vmin=0, vmax=2)
     ax1.contour(S2 / 1e6, T12 / 1e6, puck, levels=[1.0], colors="#0b0b0b", linewidths=1.5)
     fig.colorbar(im, ax=ax1, label="Puck exposure f (clipped at 2)")
@@ -100,21 +100,13 @@ def main():
     ax1.set_title("40 000 states, one call")
     ax1.grid(False)
 
-    ax2.bar([0, 1], [t_array * 1e6, t_loop * 1e6], color=[SERIES[0], SERIES[1]])
-    ax2.set_xticks([0, 1], labels=["ply_exposures\n(4 criteria)", "criterion objects\n(4 criteria)"])
-    ax2.set_yscale("log")
-    ax2.set_ylabel("time per state [µs]")
-    ax2.set_title(f"{t_loop / t_array:.0f}× faster as arrays")
-    ax2.grid(axis="x", visible=False)
-
     for key, colour in zip(("tsai_wu", "puck"), SERIES):
         ax3.loglog(steps, fd_error[key], color=colour, marker="o", ms=3, label=LABELS[key])
     ax3.set_xlabel("finite-difference step h [Pa]")
     ax3.set_ylabel("relative error of the FD gradient")
     ax3.set_title("Analytic gradients pass the FD check")
     ax3.legend()
-    fig.text(0.0, -0.04, "T300/5208 strengths. Timing on the machine that drew this figure; random plane-stress states "
-             "spread over ±1.2 times the strengths. Gradient check at σ = [200, 20, 0, 0, 0, 40] MPa.",
+    fig.text(0.0, -0.04, "T300/5208 strengths. Gradient check at σ = [200, 20, 0, 0, 0, 40] MPa.",
              fontsize=7.5, color=TEXT_SECONDARY)
     fig.tight_layout()
     save(fig, __file__, "exposures_at_scale.png")

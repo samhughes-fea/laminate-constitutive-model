@@ -37,6 +37,26 @@ The result is what every failure criterion in the package works on. The same cal
 takes a `HygrothermalState`, which subtracts the free thermal and moisture
 expansion before applying $\bar Q$.
 
+### Rotating stress and strain by hand
+
+`stress_material` is the laminate-axis stress turned into ply axes. The rotation is
+public, so you can apply it to stresses from elsewhere, such as a shell model's
+output. `stress_transformation(θ)` gives $T$, with
+$\{\sigma_1, \sigma_2, \tau_{12}\} = T\,\{\sigma_x, \sigma_y, \tau_{xy}\}$. Strain
+uses the engineering shear $\gamma = 2\varepsilon$, so it turns with
+$R\,T\,R^{-1}$, where `reuter_matrix()` gives $R = \mathrm{diag}(1, 1, 2)$;
+`strain_transformation(θ)` is that product:
+
+```python
+T, R = stress_transformation(45.0), reuter_matrix()
+T @ rec.stress_global[3]                               # equals rec.stress_material[3]
+R @ T @ np.linalg.inv(R) @ rec.strain_global[3]        # equals rec.strain_material[3]
+```
+
+The script prints both for the top of the +45° ply and checks them against
+`ply_stress_strain`. Using $T$ on the engineering strain, without $R$, gets
+$\varepsilon_1$ and $\varepsilon_2$ wrong whenever $\gamma_{xy} \neq 0$.
+
 ## Reading the figure
 
 | Ply | z at top [mm] | σx [MPa] | σ1 [MPa] | σ2 [MPa] | τ12 [MPa] |
