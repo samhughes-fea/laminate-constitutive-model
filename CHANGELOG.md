@@ -6,13 +6,27 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-09
+
+### Added
+
 - The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. `SCOPE.md` states the repository type. (#61)
-- Tests run on the shared test workflow: lint and type check, the test suite (a pull request runs the tests not marked slow on the oldest and newest Python; `main`, the nightly run and the `full-ci` label run everything), the wheel alone and the examples, with one required check, `tests / result`. `requirements/lint.txt` pins NumPy so mypy reads real array types (#59).
-- Labels follow the shared standard's single source: the `area:` labels come from this repository's scopes in the guidelines' `repos.yml`, so `.github/labels.yml` is removed; `label-sync` also runs weekly and deletes labels made by hand; the PR check asks for exactly one type label; the gap form sets `consumer-gap` (#57).
+- `MaterialStrength(strength, tsai_wu_interaction, puck)`: a material's strengths with its own Tsai-Wu interaction and Puck parameters. Every exposure function and gradient takes it in place of a `StrengthProperties3D`; a keyword that conflicts with it raises `ValueError` (#73).
+- `ElasticProperties3D.from_ply_constants(E1, E2, v12, G12, G13, G23)`: 3D constants for a ply known by its in-plane and transverse shear constants (R1.22), with `G13` free of `G12` (#73).
+- General 3D rotations (R1.19 to R1.21): `ply_axes_3d` (material axes of a ply in the plane of two directions), `bond_matrix_3d` (the stress transformation of any rotation) and `rotate_stiffness_to_axes` (`T C T^T`), for turning a ply into the axes of a beam section (#73).
+- A public-API snapshot: `tests/golden/api.json` holds every public name and signature, `tests/test_api_snapshot.py` fails when one is removed or changed without a deprecation, and `python scripts/snapshots.py --update` rewrites it after a deliberate change (#67).
+- A typing table in D3 (which module is at which mypy level, and what is next). The eight modules that already pass level 3 are now checked at level 3, so they cannot slip back (#67).
+
+### Documentation
+
+- `ARCHITECTURE.md` at the root holds the architecture, as the guidelines' architecture standard asks; D1 includes it, so the modules, their layers and the rules have one source (#66).
+
 ### Changed
 
-- **README badges.** The README carries the standard badge set: tests, CodeQL, docs, docs audit, release, Python, licence and Ruff. The Python and licence badges read `pyproject.toml` and `LICENSE`, so they cannot drift.
-- **Link check no longer hangs.** It skips links to the maintainer's other GitHub repositories, which GitHub rate-limits until the job is cancelled; those files are checked where they live.
+- Shared workflows re-pinned to guidelines 795bd94: the bug-log check also takes a bug log split into a folder of area pages (#71).
+- Shared standard re-pinned: AGENTS rule 14 (log a bug when you find it) and the `conventional / bug-log` check; this repository's own rules now number from 15 (#64).
+
+## [0.6.0] - 2026-12-05
 
 ### Added
 
@@ -40,6 +54,18 @@ All notable changes to this project are listed here. The format follows
   for $[0/90/90/0]$ and $[0/90/0]$ at a/h = 4 to 100, with an error envelope per
   theory, and checks the solver against the CLPT closed form and the published FSDT
   values of Reddy and Chao (1981). (#52)
+
+### Changed
+
+- **README badges.** The README carries the standard badge set: tests, CodeQL, docs, docs audit, release, Python, licence and Ruff. The Python and licence badges read `pyproject.toml` and `LICENSE`, so they cannot drift. (#54)
+- **Link check no longer hangs.** It skips links to the maintainer's other GitHub repositories, which GitHub rate-limits until the job is cancelled; those files are checked where they live. (#54)
+- Tests run on the shared test workflow: lint and type check, the test suite (a pull request runs the tests not marked slow on the oldest and newest Python; `main`, the nightly run and the `full-ci` label run everything), the wheel alone and the examples, with one required check, `tests / result`. `requirements/lint.txt` pins NumPy so mypy reads real array types (#59).
+- Labels follow the shared standard's single source: the `area:` labels come from this repository's scopes in the guidelines' `repos.yml`, so `.github/labels.yml` is removed; `label-sync` also runs weekly and deletes labels made by hand; the PR check asks for exactly one type label; the gap form sets `consumer-gap` (#57).
+
+### Documentation
+
+- `SCOPE.md` opens with the repository's type (tool) and its layer in the suite, as the guidelines' repository-types standard asks (#62).
+- `SCOPE.md`: the package holds the material card and library types and a small handbook library for examples; measured, fitted and published cards of record stay in their databases and are passed in by the caller (#60).
 
 ## [0.5.0] - 2026-12-04
 

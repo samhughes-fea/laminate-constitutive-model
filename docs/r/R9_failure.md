@@ -258,6 +258,10 @@ For an array of states, the envelope exposure is the largest of the maximum
 stress, Tsai–Wu, Hashin and Puck exposures, and the margin of safety is $1/f - 1$
 by (R9.1).
 
+The Tsai–Wu interaction and Puck's inclination parameters are properties of a
+material, like its strengths. A `MaterialStrength` carries all three, and every
+exposure function takes it in place of the strengths alone.
+
 ### 3.9 Stress gradient of the exposure
 
 Because $f$ has degree one, Euler's theorem gives, wherever $f$ is smooth,
@@ -387,7 +391,7 @@ position, criterion and the mode at the failure stress are returned.
 | (R9.9) | {py:class}`~laminate_constitutive_model.HashinCriterion` (`"2d"`, `"3d"`), {py:func}`~laminate_constitutive_model.hashin_exposure` |
 | (R9.10) | {py:class}`~laminate_constitutive_model.DelaminationOnsetCriterion` |
 | (R9.11)–(R9.13) | {py:func}`~laminate_constitutive_model.puck_exposure`, {py:class}`~laminate_constitutive_model.PuckCriterion`, {py:class}`~laminate_constitutive_model.PuckParameters` and its {py:meth}`R_TT <laminate_constitutive_model.PuckParameters.R_TT>` |
-| Section 3.8 | {py:func}`~laminate_constitutive_model.ply_exposures` |
+| Section 3.8 | {py:func}`~laminate_constitutive_model.ply_exposures`, {py:class}`~laminate_constitutive_model.MaterialStrength` |
 | (R9.14), (R9.15), Section 3.9 | {py:func}`~laminate_constitutive_model.max_stress_exposure_gradient`, {py:func}`~laminate_constitutive_model.tsai_wu_exposure_gradient`, {py:func}`~laminate_constitutive_model.hashin_exposure_gradient`, {py:func}`~laminate_constitutive_model.puck_exposure_gradient`, and all four with their mode gaps in {py:func}`~laminate_constitutive_model.ply_exposure_gradients` |
 | (R9.16), (R9.17) | {py:func}`~laminate_constitutive_model.first_ply_failure`, returning a {py:class}`~laminate_constitutive_model.FirstPlyFailure` (`load_factor`, `margin`, `ply_index`, `position`, `mode`) |
 | Registry | {py:func}`~laminate_constitutive_model.create_criterion`, {py:func}`~laminate_constitutive_model.register_criterion`, {py:func}`~laminate_constitutive_model.available_criteria` |

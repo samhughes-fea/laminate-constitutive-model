@@ -17,7 +17,7 @@ NumPy alone.</p>
 ![Failure envelopes of a carbon/epoxy ply under four criteria](../examples/01_failure_envelopes/figures/failure_envelopes.png)
 
 ```bash
-pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.5.0"
+pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.7.0"
 ```
 
 The documentation is four manuals, after the structure used by large open-source

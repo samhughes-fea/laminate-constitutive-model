@@ -34,6 +34,8 @@ The public names and their stability are listed in [U6](../u/U6_stability.md).
 
 | Version | Date | Notes |
 |---|---|---|
+| 0.7.0 | 2026-12-09 | `MaterialStrength` (per-material Tsai–Wu interaction and Puck parameters), `ElasticProperties3D.from_ply_constants`, and the general 3D rotation `ply_axes_3d`, `bond_matrix_3d`, `rotate_stiffness_to_axes`; the public-API snapshot |
+| 0.6.0 | 2026-12-05 | The through-thickness theory hierarchy and its element interface (`TheoryKinematics`, `dofs_per_node`, `create_section_model`); laminate compliance, engineering constants, `solve_strains` and `first_ply_failure`; `NavierPlate` and every theory measured against Pagano (V7) |
 | 0.5.0 | 2026-12-04 | Tsai–Wu defaults to the textbook interaction F12* = −½ (golden change); Hashin and Puck exposure gradients; the R, V and D manuals |
 | 0.4.0 | 2026-12-03 | The documentation site, docstrings, R0–R3; ply recovery, Puck, array exposures and their first gradients |
 | 0.3.0 | 2026-11-05 | Tagged while `__version__` said 0.2.0 ([#20](https://github.com/samhughes-fea/laminate-constitutive-model/issues/20)); its contents are listed under 0.4.0 |
