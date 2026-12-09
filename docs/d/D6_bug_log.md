@@ -10,6 +10,7 @@ is not a bug.
 | ID | Area | Summary | Status | Issue |
 |---|---|---|---|---|
 | [LM-001](#lm-001) | laminate | Pagano plate: thick-plate centre deflection 0.8–0.9 % below published values | Open | [#29](https://github.com/samhughes-fea/laminate-constitutive-model/issues/29) |
+| [FC-001](#fc-001) | failure | `HashinCriterion`: `strength_ratio` is inf under transverse compression below Yc | Fixed | [#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87) |
 | [PK-001](#pk-001) | packaging | The `v0.3.0` tag reports `__version__` 0.2.0 | Open | [#20](https://github.com/samhughes-fea/laminate-constitutive-model/issues/20) |
 
 Areas: `LM` laminate and kinematics, `MT` materials, `FC` failure, `EX` examples,
@@ -36,6 +37,28 @@ through the thickness $\bar w$ is taken.
 
 **Next.** Read the original table to find where $\bar w$ is evaluated and how it is
 normalised; then add the two values to the V6 check or fix the code.
+
+## Failure criteria (FC)
+
+### FC-001
+
+**Status:** Fixed, found 2026-12-09 while adding a reference check to example 01.
+
+**Symptom.** `HashinCriterion("2d")` and `("3d")` return `strength_ratio = inf` and
+mode `NONE` under pure transverse compression below $Y_c$, for example
+$\sigma_2 = -1$ MPa, where the load factor to failure is $Y_c / |\sigma_2|$.
+
+**Evidence.** Hashin's matrix-compression index has a negative linear term, so it is
+below zero under light compression. `evaluate` solved for the load factor only when
+the governing index was positive, and returned inf otherwise. `hashin_exposure`
+gives the right exposure (0.4065 at $-100$ MPa for T300/5208), and
+`first_ply_failure` with Hashin missed a ply in this state
+([#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87)).
+
+**Fix.** `evaluate` always solves each mode's quadratic for the load factor; a zero
+stress still gives inf. Verified by
+`test_hashin_strength_ratio_under_transverse_compression_below_yc` (2D and 3D at
+$-1$ and $-100$ MPa), which fails before the fix.
 
 ## Packaging (PK)
 

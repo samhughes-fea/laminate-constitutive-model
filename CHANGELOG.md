@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `HashinCriterion.evaluate` returned `strength_ratio = inf` under transverse compression below Yc, where the matrix-compression index is negative but the load factor is finite; `first_ply_failure` with Hashin missed such plies (FC-001, #87, #88).
+
 - The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. `SCOPE.md` states the repository type. (#61)
 
 ## [0.7.0] - 2026-12-09

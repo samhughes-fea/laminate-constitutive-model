@@ -414,7 +414,10 @@ class HashinCriterion(FailureCriterion):
         mode_name = max(modes, key=lambda k: modes[k])
         index = float(modes[mode_name])
         mode = FailureMode(mode_name) if index > 0.0 else FailureMode.NONE
-        ratio = self._strength_ratio(s, strength, mode_name) if index > 0.0 else float("inf")
+        # Solved even when no index is positive: the matrix-compression index has a
+        # negative linear term, so it is below zero under light transverse
+        # compression although the load factor to failure is finite (FC-001).
+        ratio = self._strength_ratio(s, strength, mode_name)
         return FailureResult(self.name, index, ratio, mode, {k: float(v) for k, v in modes.items()})
 
     def _strength_ratio(self, s, strength, mode_name) -> float:

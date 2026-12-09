@@ -107,3 +107,12 @@ def test_delamination_onset_ignores_compression_by_default():
     assert weighted.strength_ratio == pytest.approx(1 / np.sqrt(weighted.index))
     with pytest.raises(ValueError):
         DelaminationOnsetCriterion(-1.0)
+
+
+@pytest.mark.parametrize("variant", ["2d", "3d"])
+def test_hashin_strength_ratio_under_transverse_compression_below_yc(variant):
+    # FC-001: the matrix-compression index is negative for small |s2|, but the load
+    # factor to failure is finite: Yc / |s2| under pure transverse compression.
+    for s2 in (-1e6, -100e6):
+        result = HashinCriterion(variant).evaluate(voigt(s2=s2), S)
+        assert result.strength_ratio == pytest.approx(S.Yc / abs(s2), rel=1e-9)
