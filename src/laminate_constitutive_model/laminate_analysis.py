@@ -401,7 +401,7 @@ def first_ply_failure(
 
     factors = np.array(
         [
-            _load_factor(crit, laminate.plies[k].material.strength, s_m, s_f)
+            _load_factor(crit, laminate.plies[k].material.require_strength(), s_m, s_f)
             for k, s_m, s_f in zip(mech.ply_index, mech.stress_material, fixed_stress)
         ]
     )
@@ -409,7 +409,7 @@ def first_ply_failure(
     lam = float(factors[i])
     scale = lam if np.isfinite(lam) else 1.0
     stress = scale * mech.stress_material[i] + fixed_stress[i]
-    result = crit.evaluate(stress, laminate.plies[int(mech.ply_index[i])].material.strength)
+    result = crit.evaluate(stress, laminate.plies[int(mech.ply_index[i])].material.require_strength())
     return FirstPlyFailure(
         load_factor=lam,
         margin=lam - 1.0,
