@@ -6,6 +6,16 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Material cards without published strengths. `MaterialCard.strength` may be `None` when the
+  source publishes none, as many blade definitions do (windIO files often give stiffness and
+  density only, or leave strengths at zero). Stiffness, mass and stress analysis are
+  unchanged; `MaterialCard.require_strength()` and `first_ply_failure` raise naming the card,
+  and `has_strength` tells the two apart. No strength is filled in. A temperature table takes
+  cards that all have strengths or all lack them. The API snapshot records the widened
+  annotation (a compatible change).
+
 ### Changed
 
 - The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. `SCOPE.md` states the repository type. (#61)
