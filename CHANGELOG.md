@@ -14,7 +14,7 @@ All notable changes to this project are listed here. The format follows
   unchanged; `MaterialCard.require_strength()` and `first_ply_failure` raise naming the card,
   and `has_strength` tells the two apart. No strength is filled in. A temperature table takes
   cards that all have strengths or all lack them. The API snapshot records the widened
-  annotation (a compatible change).
+  annotation (a compatible change) (#99, #100).
 
 ### Changed
 
