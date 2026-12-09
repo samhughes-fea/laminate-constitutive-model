@@ -10,6 +10,7 @@ walks through the model and how to read the results.
 | 02 | [Stiffness polars](02_stiffness_polars/) | Ex, Gxy and νxy against direction for four stacks | `Laminate`, `integrate_abd` |
 | 03 | [Theories against Pagano](03_theories_vs_pagano/) | CLPT, FSDT, RZT and layerwise against the exact 3D solution of a thick plate; delamination onset | `PaganoPlate`, `NavierPlate`, `create_section_model`, `DelaminationOnsetCriterion` |
 | 04 | [Ply stress through the thickness](04_ply_stress_through_thickness/) | Strain, stress and material-axis stress in every ply under tension and bending | `solve_strains`, `ply_stress_strain` |
+| 05 | [Thermal warping](05_thermal_warping/) | The saddle of a cooled unsymmetric cross-ply, and how moisture cancels it | `HygrothermalState`, `solve_strains` |
 
 Examples that solve plates, shells and blades (kinematic models against Navier,
 through-thickness stresses, progressive damage, blade beam properties and more)
