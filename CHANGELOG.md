@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Documentation
 
+- Bug log (D6): FC-002, the Puck gradient at a fracture-plane tie, recorded as not a defect, and EX-001, example 08's figure changing on every run, recorded as fixed (#83, #103, #107).
 - Example follow-ups: 08 prints its timing instead of drawing it, so its committed figure is the same on every run; 04 rotates stress and strain by hand with `stress_transformation` and `reuter_matrix`; 05 pulls the unsymmetric cross-ply and reads its coupling from `laminate_compliance`; 09 manages library cards and defines a `MaterialRepository` of its own (#103, #104).
 - Example 10: a maximum strain criterion and a from-scratch CLPT registered with `register_criterion` and `register_section_model` and used by name, checked against a hand calculation and the built-in CLPT (#85, #98).
 - Example 09: a material card built from ply constants and registered in a library, with its 3D stiffness turned about the ply normal and onto an inclined wall (#84, #97).
