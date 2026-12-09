@@ -678,6 +678,21 @@ def _():
     return max(rel(PaganoPlate(lam, S, 3 * S).nondimensional()["w"], w) for S, w in LOREDO_W.items())
 
 
+@check("V6", "example 04: [0/45/-45/90]s under Nx and Mx, ply stresses integrate to the applied N and M",
+       "equilibrium", 1e-12, "examples/04_ply_stress_through_thickness")
+def _():
+    lam = Laminate.from_angles(CFRP, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3)
+    N, M = np.array([100e3, 0.0, 0.0]), np.array([10.0, 0.0, 0.0])
+    rec = ply_stress_strain(lam, *solve_strains(lam, N, M), positions=("bottom", "top"))
+    N_out, M_out = np.zeros(3), np.zeros(3)
+    for k in range(lam.n_plies):
+        (b, t) = np.flatnonzero(rec.ply_index == k)
+        zb, zt, sb, st = rec.z[b], rec.z[t], rec.stress_global[b], rec.stress_global[t]
+        N_out += 0.5 * (sb + st) * (zt - zb)
+        M_out += (zt - zb) / 6.0 * (sb * (2 * zb + zt) + st * (zb + 2 * zt))
+    return max(rel(N_out, N), rel(M_out, M))
+
+
 @check("V6", "face tractions: σz = 0 below, q0 above; τxz = τyz = 0", "boundary conditions", 1e-9,
        "test_face_tractions", unit="abs./q0")
 def _():
