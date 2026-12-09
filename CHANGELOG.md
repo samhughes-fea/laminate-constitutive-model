@@ -6,11 +6,12 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+- The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. `SCOPE.md` states the repository type. (#61)
+
 ## [0.7.0] - 2026-12-09
 
 ### Added
 
-- The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. `SCOPE.md` states the repository type. (#61)
 - `MaterialStrength(strength, tsai_wu_interaction, puck)`: a material's strengths with its own Tsai-Wu interaction and Puck parameters. Every exposure function and gradient takes it in place of a `StrengthProperties3D`; a keyword that conflicts with it raises `ValueError` (#73).
 - `ElasticProperties3D.from_ply_constants(E1, E2, v12, G12, G13, G23)`: 3D constants for a ply known by its in-plane and transverse shear constants (R1.22), with `G13` free of `G12` (#73).
 - General 3D rotations (R1.19 to R1.21): `ply_axes_3d` (material axes of a ply in the plane of two directions), `bond_matrix_3d` (the stress transformation of any rotation) and `rotate_stiffness_to_axes` (`T C T^T`), for turning a ply into the axes of a beam section (#73).
