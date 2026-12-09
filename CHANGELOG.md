@@ -16,6 +16,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Documentation
 
+- Example 09: a material card built from ply constants and registered in a library, with its 3D stiffness turned about the ply normal and onto an inclined wall (#84, #97).
 - Example 08: every criterion on 40 000 stress states in one `ply_exposures` call, array against object timing, and a finite-difference check of the exposure gradients, with the mode-gap caveat at kinks (#83, #96).
 - Example 01 adds the Puck criterion to both envelope planes (#82, #95).
 - Example 02 reads the constants with `membrane_constants` instead of inverting A by hand, and adds Q̄ against ply angle from the stiffness invariants and the flexural modulus of each stack (#81, #94).
