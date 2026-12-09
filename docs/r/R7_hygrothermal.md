@@ -192,9 +192,9 @@ dependence; its accuracy depends on how closely the table is spaced.
 4. **Interpolated constants.** Each interpolated card is checked for admissibility
    (R1.4) when it is built; a widely spaced table whose Poisson's ratios change a lot
    can, in principle, interpolate to an inadmissible set, which raises an error.
-5. **Shell-fem coupling.** `apply_operating_temperature` updates the laminates of a
-   shell-fem mesh element by element; it expects shell-fem's mesh and load-case
-   objects and is not used on its own.
+5. **Shell-fem coupling.** Setting each element of a shell model to its operating
+   temperature belongs to shell-fem (`shell_fem.apply_operating_temperature`),
+   which calls `laminate_at_temperature` per element. The copy here is deprecated.
 
 ## 7. Verification
 

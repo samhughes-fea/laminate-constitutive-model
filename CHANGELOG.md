@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Deprecated
+
+- `apply_operating_temperature` warns with a `DeprecationWarning` and will be removed in a later minor release. It works on shell-fem's mesh and load case, and shell-fem now has its own (`shell_fem.apply_operating_temperature`, built on `laminate_at_temperature`) (#45, #105).
+
 ### Documentation
 
 - Bug log (D6): FC-002, the Puck gradient at a fracture-plane tie, recorded as not a defect, and EX-001, example 08's figure changing on every run, recorded as fixed (#83, #103, #107).
