@@ -37,3 +37,13 @@ def test_laminate_at_temperature_replaces_matching_plies(cfrp, aluminium, table)
     assert [p.angle for p in hot.plies] == [0.0, 90.0]
     other = Laminate.from_angles(aluminium, [0], 1e-3)
     assert laminate_at_temperature(other, {cfrp.name: table}, 120.0).plies[0].material is aluminium
+
+
+def test_cards_without_strengths_interpolate_without_them(cfrp):
+    from dataclasses import replace
+
+    bare = replace(cfrp, strength=None)
+    hot = bare.with_elastic(bare.elastic.with_updates(E2=0.6 * bare.elastic.E2))
+    assert TemperatureDependentMaterial({20.0: bare, 120.0: hot}).at_temperature(70.0).strength is None
+    with pytest.raises(ValueError, match="strengths"):
+        TemperatureDependentMaterial({20.0: cfrp, 120.0: hot})
