@@ -13,6 +13,7 @@ tolerance. The same check runs in `scripts/validation.py`, so it appears in the
 | 03 | [Theories against Pagano](03_theories_vs_pagano.md) | CLPT, FSDT, RZT and layerwise against the exact 3D solution of a thick plate |
 | 04 | [Ply stress through the thickness](04_ply_stress_through_thickness.md) | Strain, stress and material-axis stress in every ply under tension and bending |
 | 05 | [Thermal warping](05_thermal_warping.md) | The saddle of a cooled unsymmetric cross-ply, and how moisture cancels it |
+| 06 | [Laminate failure envelopes](06_laminate_failure_envelopes.md) | First-ply failure envelopes in force resultants for five criteria |
 
 Run them all from the repository root:
 
@@ -35,4 +36,5 @@ beam-section examples are in
 03_theories_vs_pagano
 04_ply_stress_through_thickness
 05_thermal_warping
+06_laminate_failure_envelopes
 ```

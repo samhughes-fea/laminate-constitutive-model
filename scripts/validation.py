@@ -529,6 +529,20 @@ def _():
     return rel(fpf.load_factors, roots)
 
 
+@check("V4", "example 06: [0/45/-45/90]s first-ply Nx under maximum stress against the hand calculation",
+       "closed form (invariants)", 1e-10, "examples/06_laminate_failure_envelopes")
+def _():
+    el, st, h = CFRP.elastic, CFRP.strength, 1e-3
+    d = 1.0 - el.v12 * el.v12 * el.E2 / el.E1
+    Q11, Q22, Q12, Q66 = el.E1 / d, el.E2 / d, el.v12 * el.E2 / d, el.G12
+    U1 = (3 * Q11 + 3 * Q22 + 2 * Q12 + 4 * Q66) / 8
+    U4 = (Q11 + Q22 + 6 * Q12 - 4 * Q66) / 8
+    det = (h * U1) ** 2 - (h * U4) ** 2
+    hand = st.Yt / (Q12 * (-h * U4 / det) + Q22 * (h * U1 / det))
+    lam = Laminate.from_angles(CFRP, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3)
+    return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion="max_stress").load_factor, hand)
+
+
 @check("V4", "example 01: envelope radius along ±σ1, ±σ2 and τ12 equals Xt, Xc, Yt, Yc, S12 (four criteria)",
        "uniaxial strengths", 1e-9, "examples/01_failure_envelopes")
 def _():
