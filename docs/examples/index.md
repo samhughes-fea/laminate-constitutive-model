@@ -10,6 +10,7 @@ tolerance. The same check runs in `scripts/validation.py`, so it appears in the
 |---|---|---|
 | 01 | [Failure envelopes](01_failure_envelopes.md) | Maximum stress, Tsai-Hill, Tsai-Wu and Hashin envelopes for a T300/5208 ply |
 | 02 | [Stiffness polars](02_stiffness_polars.md) | Ex, Gxy and νxy against direction for four stacks |
+| 03 | [Theories against Pagano](03_theories_vs_pagano.md) | CLPT, FSDT, RZT and layerwise against the exact 3D solution of a thick plate |
 
 Run them all from the repository root:
 
@@ -29,4 +30,5 @@ beam-section examples are in
 
 01_failure_envelopes
 02_stiffness_polars
+03_theories_vs_pagano
 ```
