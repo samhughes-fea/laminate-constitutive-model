@@ -54,12 +54,14 @@ from laminate_constitutive_model import (  # noqa: E402
     laminate_compliance,
     max_stress_exposure,
     membrane_constants,
+    ply_axes_3d,
     ply_exposure_gradients,
     ply_exposures,
     ply_stress_strain,
     puck_exposure,
     q_bar_from_invariants,
     rotate_stiffness_3d,
+    rotate_stiffness_to_axes,
     solve_strains,
     stiffness_invariants,
     strain_rotation_3d,
@@ -230,6 +232,19 @@ def _():
     _, kappa = solve_strains(Laminate.from_angles(CFRP, [0] * 4 + [90] * 4, 0.125e-3),
                              state=HygrothermalState(delta_temperature=dT))
     return rel([kappa[0], -kappa[1]], [k, k])
+
+
+@check("V1", "example 09: condensed rotated 3D stiffness against Q̄, flat-wall rotation against the in-plane one",
+       "independent computation", 1e-12, "examples/09_material_card_3d")
+def _():
+    el = ElasticProperties3D.from_ply_constants(E1=42e9, E2=11e9, v12=0.28, G12=4.2e9, G13=4.2e9, G23=3.8e9)
+    C, Q, idx = el.stiffness_matrix(), el.reduced_stiffness(), [0, 1, 5]
+    errs = []
+    for t in np.arange(-90.0, 91.0, 2.5):
+        Cr = rotate_stiffness_3d(C, t)
+        errs.append(rel(np.linalg.inv(np.linalg.inv(Cr)[np.ix_(idx, idx)]), transform_reduced_stiffness(Q, t)))
+        errs.append(rel(rotate_stiffness_to_axes(C, ply_axes_3d(t, [1, 0, 0], [0, 1, 0])), Cr))
+    return max(errs)
 
 
 @check("V1", "example 02: quasi-isotropic [0/45/-45/90]s Ex at every angle equals Ex at 0°", "in-plane isotropy",
