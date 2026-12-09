@@ -11,6 +11,8 @@ is not a bug.
 |---|---|---|---|---|
 | [LM-001](#lm-001) | laminate | Pagano plate: thick-plate centre deflection 0.8–0.9 % below published values | Not a defect | [#29](https://github.com/samhughes-fea/laminate-constitutive-model/issues/29) |
 | [FC-001](#fc-001) | failure | `HashinCriterion`: `strength_ratio` is inf under transverse compression below Yc | Fixed | [#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87) |
+| [FC-002](#fc-002) | failure | `ply_exposure_gradients`: Puck gradient differs from a central difference under transverse compression | Not a defect | [#83](https://github.com/samhughes-fea/laminate-constitutive-model/issues/83) |
+| [EX-001](#ex-001) | examples | Example 08's committed figure changes on every run | Fixed | [#103](https://github.com/samhughes-fea/laminate-constitutive-model/issues/103) |
 | [PK-001](#pk-001) | packaging | The `v0.3.0` tag reports `__version__` 0.2.0 | Open | [#20](https://github.com/samhughes-fea/laminate-constitutive-model/issues/20) |
 
 Areas: `LM` laminate and kinematics, `MT` materials, `FC` failure, `EX` examples,
@@ -68,7 +70,46 @@ gives the right exposure (0.4065 at $-100$ MPa for T300/5208), and
 **Fix.** `evaluate` always solves each mode's quadratic for the load factor; a zero
 stress still gives inf. Verified by
 `test_hashin_strength_ratio_under_transverse_compression_below_yc` (2D and 3D at
-$-1$ and $-100$ MPa), which fails before the fix.
+$-1$ and $-100$ MPa), which fails before the fix
+([#88](https://github.com/samhughes-fea/laminate-constitutive-model/pull/88)).
+
+### FC-002
+
+**Status:** Not a defect, closed 2026-12-09. Found 2026-12-09 while writing example 08.
+
+**Symptom.** At $\sigma$ = [600, −80, 0, 0, 0, 40] MPa (T300/5208), the
+$\tau_{23}$ and $\tau_{13}$ components of `ply_exposure_gradients(...)["puck_gradient"]`
+differ from a central finite difference at every step size, while Tsai-Wu's agree to
+$10^{-11}$.
+
+**Evidence.** Under transverse compression with no out-of-plane shear, Puck's
+fracture planes at $+\theta$ and $-\theta$ give the same exposure, so the exposure
+has a kink there and no unique gradient. `puck_mode_gap` at that state is
+$5\times10^{-8}$. The function returns one branch's gradient, while a central
+difference averages the two branches.
+
+**Resolution.** This is how the criterion behaves, not a bug. At a smooth state,
+σ = [200, 20, 0, 0, 0, 40] MPa with a mode gap of 0.62, the Puck gradient passes
+the finite-difference check to $10^{-11}$ (example 08, V5). Example 08's README
+explains `*_mode_gap` and the tie.
+
+## Examples (EX)
+
+### EX-001
+
+**Status:** Fixed, found 2026-12-09 in a review of the worked examples.
+
+**Symptom.** `python examples/run_all.py` rewrote
+`examples/08_exposures_at_scale/figures/exposures_at_scale.png` on every run. That
+broke shared rule 11, which says to commit a regenerated figure only when the
+example's subject changes.
+
+**Evidence.** The middle panel plotted measured wall-clock times per state, and its
+title printed their ratio, so every machine and run drew a different figure.
+
+**Fix.** The timing is printed, not drawn, and the figure keeps the exposure field
+and the gradient check. Verified by running the script twice: the two PNGs are
+byte-identical ([#104](https://github.com/samhughes-fea/laminate-constitutive-model/pull/104)).
 
 ## Packaging (PK)
 
