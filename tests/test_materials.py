@@ -99,3 +99,19 @@ def test_3d_rotations_are_consistent(cfrp, theta):
     assert np.allclose(np.linalg.inv(T_e), T_s.T)
     C = cfrp.elastic.stiffness_matrix()
     assert np.allclose(rotate_stiffness_3d(rotate_stiffness_3d(C, theta), -theta), C, rtol=1e-10, atol=1e-9 * C.max())
+
+
+def test_a_card_without_published_strengths_keeps_stiffness_and_refuses_failure(cfrp):
+    from dataclasses import replace
+
+    from laminate_constitutive_model import Laminate, Ply, first_ply_failure, integrate_abd
+
+    bare = replace(cfrp, name="no strengths", strength=None)
+    assert not bare.has_strength and cfrp.has_strength
+    assert cfrp.require_strength() is cfrp.strength
+    with pytest.raises(ValueError, match="no strengths"):
+        bare.require_strength()
+    lam = Laminate([Ply(bare, 1e-3, 0.0), Ply(bare, 1e-3, 90.0)])
+    assert np.allclose(integrate_abd(lam), integrate_abd(Laminate([Ply(cfrp, 1e-3, 0.0), Ply(cfrp, 1e-3, 90.0)])))
+    with pytest.raises(ValueError, match="no strengths"):
+        first_ply_failure(lam, N=[1e5, 0.0, 0.0])

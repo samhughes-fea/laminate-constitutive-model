@@ -190,9 +190,11 @@
  "laminate_constitutive_model.MaterialCard": {
   "kind": "class",
   "members": {
+   "has_strength": "",
+   "require_strength": "(self) -> 'StrengthProperties3D'",
    "with_elastic": "(self, elastic: 'ElasticProperties3D', suffix: 'str' = '') -> \"'MaterialCard'\""
   },
-  "signature": "(name: 'str', elastic: 'ElasticProperties3D', strength: 'StrengthProperties3D', hygrothermal: 'Optional[HygrothermalProperties]' = None, density: 'float' = 0.0, description: 'str' = '') -> None"
+  "signature": "(name: 'str', elastic: 'ElasticProperties3D', strength: 'Optional[StrengthProperties3D]', hygrothermal: 'Optional[HygrothermalProperties]' = None, density: 'float' = 0.0, description: 'str' = '') -> None"
  },
  "laminate_constitutive_model.MaterialLibrary": {
   "kind": "class",
