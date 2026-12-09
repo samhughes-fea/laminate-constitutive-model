@@ -661,6 +661,21 @@ def _():
                for c in ("max_stress", "tsai_wu", "hashin", "puck"))
 
 
+@check("V5", "example 08: array exposures against 1 / strength_ratio of the criterion objects (4 criteria, 2000 states)",
+       "independent computation", 1e-9, "examples/08_exposures_at_scale")
+def _():
+    st = CFRP.strength
+    rng = np.random.default_rng(0)
+    stress = np.zeros((2000, 6))
+    stress[:, 0] = rng.uniform(-1.2, 1.2, 2000) * st.Xt
+    stress[:, 1] = rng.uniform(-1.2, 1.2, 2000) * st.Yc
+    stress[:, 5] = rng.uniform(-1.2, 1.2, 2000) * st.S12
+    out = ply_exposures(stress, st)
+    objects = {"max_stress": MaximumStressCriterion(), "tsai_wu": TsaiWuCriterion(),
+               "hashin": HashinCriterion("3d"), "puck": PuckCriterion()}
+    return max(rel(out[k], [1.0 / c.evaluate(s, st).strength_ratio for s in stress]) for k, c in objects.items())
+
+
 # --- V6 Pagano's plate and ply recovery -------------------------------------------------
 
 E2 = 1e9
