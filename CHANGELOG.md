@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Documentation
 
+- Example 05: thermal warping of a cooled [0_4/90_4] laminate, the flat symmetric stack and the moisture uptake that cancels the warp (#49, #92).
 - Example 04: strain, stress and material-axis stress in every ply of a quasi-isotropic laminate under tension and bending (#49, #91).
 
 ## [0.8.0] - 2026-12-09

@@ -215,6 +215,22 @@ def _():
     return rel(eps0[:2], [-6.97695513817e-5, -1.94969027119e-4])
 
 
+@check("V3", "example 05: [0_4/90_4] cooled by 150 K, κx and -κy against the two-layer closed form",
+       "closed form", 1e-10, "examples/05_thermal_warping")
+def _():
+    el, ht, t, dT = CFRP.elastic, CFRP.hygrothermal, 0.5e-3, -150.0
+    d = 1.0 - el.v12 * el.v12 * el.E2 / el.E1
+    Q11, Q22, Q12 = el.E1 / d, el.E2 / d, el.v12 * el.E2 / d
+    a = Q11 * ht.alpha1 * dT + Q12 * ht.alpha2 * dT
+    b = Q12 * ht.alpha1 * dT + Q22 * ht.alpha2 * dT
+    system = np.array([[t * (Q11 + Q22 + 2 * Q12), 0.5 * t * t * (Q22 - Q11)],
+                       [0.5 * t * t * (Q22 - Q11), t**3 / 3.0 * (Q11 + Q22 - 2 * Q12)]])
+    _, k = np.linalg.solve(system, [t * (a + b), 0.5 * t * t * (b - a)])
+    _, kappa = solve_strains(Laminate.from_angles(CFRP, [0] * 4 + [90] * 4, 0.125e-3),
+                             state=HygrothermalState(delta_temperature=dT))
+    return rel([kappa[0], -kappa[1]], [k, k])
+
+
 @check("V1", "example 02: quasi-isotropic [0/45/-45/90]s Ex at every angle equals Ex at 0°", "in-plane isotropy",
        1e-9, "examples/02_stiffness_polars")
 def _():
