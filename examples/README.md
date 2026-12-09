@@ -12,6 +12,7 @@ walks through the model and how to read the results.
 | 04 | [Ply stress through the thickness](04_ply_stress_through_thickness/) | Strain, stress and material-axis stress in every ply under tension and bending | `solve_strains`, `ply_stress_strain` |
 | 05 | [Thermal warping](05_thermal_warping/) | The saddle of a cooled unsymmetric cross-ply, and how moisture cancels it | `HygrothermalState`, `solve_strains` |
 | 06 | [Laminate failure envelopes](06_laminate_failure_envelopes/) | First-ply failure envelopes in force resultants for five criteria | `first_ply_failure` |
+| 08 | [Exposures at scale](08_exposures_at_scale/) | Every criterion on 40 000 stress states in one call, and exact gradients | `ply_exposures`, `ply_exposure_gradients` |
 
 Examples that solve plates, shells and blades (kinematic models against Navier,
 through-thickness stresses, progressive damage, blade beam properties and more)

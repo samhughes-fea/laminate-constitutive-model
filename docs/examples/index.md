@@ -14,6 +14,7 @@ tolerance. The same check runs in `scripts/validation.py`, so it appears in the
 | 04 | [Ply stress through the thickness](04_ply_stress_through_thickness.md) | Strain, stress and material-axis stress in every ply under tension and bending |
 | 05 | [Thermal warping](05_thermal_warping.md) | The saddle of a cooled unsymmetric cross-ply, and how moisture cancels it |
 | 06 | [Laminate failure envelopes](06_laminate_failure_envelopes.md) | First-ply failure envelopes in force resultants for five criteria |
+| 08 | [Exposures at scale](08_exposures_at_scale.md) | Every criterion on 40 000 stress states in one call, and exact gradients |
 
 Run them all from the repository root:
 
@@ -37,4 +38,5 @@ beam-section examples are in
 04_ply_stress_through_thickness
 05_thermal_warping
 06_laminate_failure_envelopes
+08_exposures_at_scale
 ```
