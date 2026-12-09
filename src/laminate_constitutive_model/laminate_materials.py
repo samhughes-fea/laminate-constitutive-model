@@ -20,8 +20,11 @@ class MaterialCard:
         Unique, non-empty name, the key in a :class:`MaterialLibrary`.
     elastic : ElasticProperties3D
         Elastic constants in material axes.
-    strength : StrengthProperties3D
-        Strengths in material axes.
+    strength : StrengthProperties3D or None
+        Strengths in material axes, or ``None`` when the source publishes none
+        (many blade definitions give stiffness and density only). Stiffness,
+        mass and stress analysis work without them; a failure analysis raises
+        (:meth:`require_strength`). No strength is ever filled in.
     hygrothermal : HygrothermalProperties, optional
         Thermal and moisture expansion coefficients. ``None`` means no expansion.
     density : float, optional
@@ -37,7 +40,7 @@ class MaterialCard:
 
     name: str
     elastic: ElasticProperties3D
-    strength: StrengthProperties3D
+    strength: Optional[StrengthProperties3D]
     hygrothermal: Optional[HygrothermalProperties] = None
     density: float = 0.0
     description: str = ""
@@ -47,6 +50,24 @@ class MaterialCard:
             raise ValueError("MaterialCard.name must be a non-empty string")
         if self.density < 0.0:
             raise ValueError("density must be non-negative")
+
+    @property
+    def has_strength(self) -> bool:
+        """True when the card carries strengths."""
+        return self.strength is not None
+
+    def require_strength(self) -> StrengthProperties3D:
+        """The card's strengths, for a failure analysis.
+
+        Raises
+        ------
+        ValueError
+            If the card has none (its source publishes no strengths).
+        """
+        if self.strength is None:
+            raise ValueError(f"material {self.name!r} has no strengths: its source publishes none, "
+                             "so no failure criterion can be evaluated for it")
+        return self.strength
 
     def with_elastic(self, elastic: ElasticProperties3D, suffix: str = "") -> "MaterialCard":
         """Copy with different elastic constants.

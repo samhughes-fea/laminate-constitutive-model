@@ -60,8 +60,8 @@ class TemperatureDependentMaterial:
     Raises
     ------
     ValueError
-        If ``cards`` is empty, or some cards have expansion coefficients and
-        others do not.
+        If ``cards`` is empty, or some cards have expansion coefficients (or
+        strengths) and others do not.
 
     Examples
     --------
@@ -83,6 +83,9 @@ class TemperatureDependentMaterial:
         hyg = [c.hygrothermal is None for c in self.cards]
         if any(hyg) and not all(hyg):
             raise ValueError("Either every card or no card must have hygrothermal properties")
+        strengths = [c.strength is None for c in self.cards]
+        if any(strengths) and not all(strengths):
+            raise ValueError("Either every card or no card must have strengths")
 
     @property
     def temperature_range(self):
@@ -126,7 +129,9 @@ class TemperatureDependentMaterial:
         """
         w = self._weights(temperature)
         elastic = _interpolate(ElasticProperties3D, [c.elastic for c in self.cards], w)
-        strength = _interpolate(StrengthProperties3D, [c.strength for c in self.cards], w)
+        strength = None
+        if self.cards[0].strength is not None:
+            strength = _interpolate(StrengthProperties3D, [c.strength for c in self.cards], w)
         hyg = None
         if self.cards[0].hygrothermal is not None:
             hyg = _interpolate(HygrothermalProperties, [c.hygrothermal for c in self.cards], w)

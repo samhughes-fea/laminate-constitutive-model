@@ -6,6 +6,23 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- Example 05: thermal warping of a cooled [0_4/90_4] laminate, the flat symmetric stack and the moisture uptake that cancels the warp (#49, #92).
+- Example 04: strain, stress and material-axis stress in every ply of a quasi-isotropic laminate under tension and bending (#49, #91).
+
+## [0.8.0] - 2026-12-09
+
+### Added
+
+- Material cards without published strengths. `MaterialCard.strength` may be `None` when the
+  source publishes none, as many blade definitions do (windIO files often give stiffness and
+  density only, or leave strengths at zero). Stiffness, mass and stress analysis are
+  unchanged; `MaterialCard.require_strength()` and `first_ply_failure` raise naming the card,
+  and `has_strength` tells the two apart. No strength is filled in. A temperature table takes
+  cards that all have strengths or all lack them. The API snapshot records the widened
+  annotation (a compatible change) (#99, #100).
+
 ### Changed
 
 - The `slow`, `private_data` and `external` test markers of the shared testing standard are registered, with `--strict-markers`. `SCOPE.md` states the repository type. (#61)
@@ -16,8 +33,6 @@ All notable changes to this project are listed here. The format follows
 
 ### Documentation
 
-- Example 05: thermal warping of a cooled [0_4/90_4] laminate, the flat symmetric stack and the moisture uptake that cancels the warp (#49, #92).
-- Example 04: strain, stress and material-axis stress in every ply of a quasi-isotropic laminate under tension and bending (#49, #91).
 - Example 03: CLPT, FSDT, RZT and layerwise against Pagano's exact solution of a thick [0/90/90/0] plate, with delamination onset at the 0/90 interfaces (#49, #90).
 - An Examples section on the documentation site, linked from the home page and the U manual, includes every example README with its figure. Each example now ends with a reference check (`examples/_shared/checks.py`) that is also a V-manual row: 01 in V4, 02 in V1 (#79, #89).
 - LM-001 closed as not a defect: `PaganoPlate` matches Loredo's independent exact solution to five digits at a/h = 2 to 100 (new test and V6 row), so the 0.8–0.9 % gap to the tabulated four-layer deflections lies in those values, not the code (#29, #77).
