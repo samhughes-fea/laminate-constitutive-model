@@ -28,6 +28,9 @@ from laminate_constitutive_model import (  # noqa: E402
     CLPTModel,
     DelaminationOnsetCriterion,
     ElasticProperties3D,
+    FailureCriterion,
+    FailureMode,
+    FailureResult,
     FSDTModel,
     HashinCriterion,
     HygrothermalEngine,
@@ -42,6 +45,7 @@ from laminate_constitutive_model import (  # noqa: E402
     Ply,
     PuckParameters,
     RefinedZigZagModel,
+    SectionModel,
     StrengthProperties3D,
     TemperatureDependentMaterial,
     TsaiHillCriterion,
@@ -232,6 +236,32 @@ def _():
     _, kappa = solve_strains(Laminate.from_angles(CFRP, [0] * 4 + [90] * 4, 0.125e-3),
                              state=HygrothermalState(delta_temperature=dT))
     return rel([kappa[0], -kappa[1]], [k, k])
+
+
+@check("V1", "example 10: a CLPT written as a SectionModel subclass against the built-in CLPT (A, B, D, A_s)",
+       "independent computation", 1e-12, "examples/10_plug_in_your_own")
+def _():
+    class MyCLPT(SectionModel):
+        name = "My CLPT"
+
+        def abd_matrix(self, laminate):
+            z, out = laminate.z_interfaces, np.zeros((6, 6))
+            for ply, z0, z1 in zip(laminate.plies, z[:-1], z[1:]):
+                A, B, D = ply.Q_bar * (z1 - z0), ply.Q_bar * (z1**2 - z0**2) / 2, ply.Q_bar * (z1**3 - z0**3) / 3
+                out += np.block([[A, B], [B, D]])
+            return out
+
+        def transverse_shear_matrix(self, laminate):
+            return 1.0e3 * sum(ply.Q_bar_s * ply.thickness for ply in laminate.plies)
+
+    errs = []
+    for angles in ([0, 45, -45, 90, 90, -45, 45, 0], [0, 90], [30, -60, 15]):
+        lam = Laminate.from_angles(CFRP, angles, 0.125e-3)
+        a, b = MyCLPT().section_stiffness(lam), CLPTModel().section_stiffness(lam)
+        for i, j in ((slice(0, 3), slice(0, 3)), (slice(0, 3), slice(3, 6)), (slice(3, 6), slice(3, 6))):
+            errs.append(rel(a.abd[i, j], b.abd[i, j]))
+        errs.append(rel(a.shear, b.shear))
+    return max(errs)
 
 
 @check("V1", "example 09: condensed rotated 3D stiffness against Q̄, flat-wall rotation against the in-plane one",
@@ -557,6 +587,34 @@ def _():
     hand = st.Yt / (Q12 * (-h * U4 / det) + Q22 * (h * U1 / det))
     lam = Laminate.from_angles(CFRP, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3)
     return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion="max_stress").load_factor, hand)
+
+
+@check("V4", "example 10: [0/45/-45/90]s first-ply Nx under a registered maximum strain criterion",
+       "closed form (invariants)", 1e-10, "examples/10_plug_in_your_own")
+def _():
+    el, st, h = CFRP.elastic, CFRP.strength, 1e-3
+
+    class MaxStrain(FailureCriterion):
+        name = "MaxStrain"
+
+        def evaluate(self, stress, strength):
+            s = np.asarray(stress, float)
+            e = el.compliance_matrix() @ (s if s.size == 6 else np.array([s[0], s[1], 0, 0, 0, s[2]]))
+            f = max(e[0] * el.E1 / (strength.Xt if e[0] >= 0 else -strength.Xc),
+                    e[1] * el.E2 / (strength.Yt if e[1] >= 0 else -strength.Yc), abs(e[5]) * el.G12 / strength.S12,
+                    abs(e[4]) * el.G13 / strength.S13, abs(e[3]) * el.G23 / strength.S23)
+            return FailureResult(self.name, f, 1.0 / f if f > 0 else np.inf, FailureMode.INTERACTIVE)
+
+    d = 1.0 - el.v12 * el.v12 * el.E2 / el.E1
+    Q11, Q22, Q12, Q66 = el.E1 / d, el.E2 / d, el.v12 * el.E2 / d, el.G12
+    U1 = (3 * Q11 + 3 * Q22 + 2 * Q12 + 4 * Q66) / 8
+    U4 = (Q11 + Q22 + 6 * Q12 - 4 * Q66) / 8
+    det = (h * U1) ** 2 - (h * U4) ** 2
+    ex, ey = h * U1 / det, -h * U4 / det
+    hand = min(st.Xt / el.E1 / ex, -st.Yc / el.E2 / ey, st.Yt / el.E2 / ex, -st.Xc / el.E1 / ey,
+               st.Yt / el.E2 / ((ex + ey) / 2), st.S12 / el.G12 / (ex - ey))
+    lam = Laminate.from_angles(CFRP, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3)
+    return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion=MaxStrain()).load_factor, hand)
 
 
 @check("V4", "example 01: envelope radius along ±σ1, ±σ2 and τ12 equals Xt, Xc, Yt, Yc, S12 (five criteria)",

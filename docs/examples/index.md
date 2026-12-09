@@ -16,6 +16,7 @@ tolerance. The same check runs in `scripts/validation.py`, so it appears in the
 | 06 | [Laminate failure envelopes](06_laminate_failure_envelopes.md) | First-ply failure envelopes in force resultants for five criteria |
 | 08 | [Exposures at scale](08_exposures_at_scale.md) | Every criterion on 40 000 stress states in one call, and exact gradients |
 | 09 | [Building a material card](09_material_card_3d.md) | A card from ply constants, and its 3D stiffness turned about the normal and onto an inclined wall |
+| 10 | [Plug in your own criterion or theory](10_plug_in_your_own.md) | A maximum strain criterion and a CLPT written from scratch, registered and used by name |
 
 Run them all from the repository root:
 
@@ -41,4 +42,5 @@ beam-section examples are in
 06_laminate_failure_envelopes
 08_exposures_at_scale
 09_material_card_3d
+10_plug_in_your_own
 ```
