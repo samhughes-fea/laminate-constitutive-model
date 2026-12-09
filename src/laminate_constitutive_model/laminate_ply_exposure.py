@@ -22,6 +22,10 @@ and ``S23`` for ``t23``.
   inter-fibre failure on the most stressed action plane, found by a search over the
   plane angle. In plane stress it reduces to Puck's modes A, B and C.
 
+A material's criterion settings, its Tsai-Wu interaction and Puck parameters, travel
+with its strengths in ``MaterialStrength``; every function here takes one in place of
+a ``StrengthProperties3D``.
+
 The ``*_exposure_gradient`` functions and ``ply_exposure_gradients`` also return the
 gradient ``d f / d stress`` (``GRADIENT_CRITERIA``), the ply-level half of a design
 sensitivity ``d f / d p = (d f / d stress) . (d stress / d p)``.
@@ -40,6 +44,7 @@ from .laminate_materials_3d import StrengthProperties3D
 __all__ = [
     "EXPOSURE_CRITERIA",
     "GRADIENT_CRITERIA",
+    "MaterialStrength",
     "PuckParameters",
     "hashin_exposure",
     "hashin_exposure_gradient",
@@ -115,6 +120,81 @@ class PuckParameters:
         return strength.Yc / (2.0 * (1.0 + self.p_TT))
 
 
+_DEFAULT_INTERACTION = "tsai-wu"
+_DEFAULT_PUCK = PuckParameters()
+
+
+@dataclass(frozen=True)
+class MaterialStrength:
+    """A material's strengths with its own failure-criterion settings.
+
+    The Tsai-Wu interaction and Puck's inclination parameters are properties of a
+    material, like its strengths, so they travel together. Every exposure function in
+    this module takes a ``MaterialStrength`` wherever it takes a
+    ``StrengthProperties3D`` and then uses the bundle's settings.
+
+    Parameters
+    ----------
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa; a ``MaterialStrength`` also brings its criterion settings.
+    tsai_wu_interaction : str or float, default "tsai-wu"
+        The normal-stress interaction of the Tsai-Wu polynomial: ``"tsai-wu"``,
+        ``"hoffman"`` or a number, as in ``TsaiWuCriterion``.
+    puck : PuckParameters, optional
+        Puck's inclination parameters; default the glass-epoxy values.
+
+    Raises
+    ------
+    TypeError
+        If ``strength`` is not a ``StrengthProperties3D`` or ``puck`` not a
+        ``PuckParameters``.
+    ValueError
+        If ``tsai_wu_interaction`` is not a valid interaction.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import (MaterialStrength, PuckParameters,
+    ...     StrengthProperties3D, ply_exposures)
+    >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+    >>> m = MaterialStrength(s, tsai_wu_interaction=-0.5, puck=PuckParameters(0.35, 0.30, 0.25))
+    >>> float(ply_exposures([0, 25e6, 0, 0, 0, 0], m)["puck"])
+    0.5
+    """
+
+    strength: StrengthProperties3D
+    tsai_wu_interaction: Union[str, float] = _DEFAULT_INTERACTION
+    puck: PuckParameters = _DEFAULT_PUCK
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.strength, StrengthProperties3D):
+            raise TypeError(f"MaterialStrength.strength must be a StrengthProperties3D, got "
+                            f"{type(self.strength).__name__}")
+        if not isinstance(self.puck, PuckParameters):
+            raise TypeError(f"MaterialStrength.puck must be a PuckParameters, got {type(self.puck).__name__}")
+        tsai_wu_coefficients(self.strength, self.tsai_wu_interaction)  # validates the interaction
+
+
+def _same(a, b) -> bool:
+    return type(a) is type(b) and a == b
+
+
+def _resolve(strength, interaction=_DEFAULT_INTERACTION, puck=_DEFAULT_PUCK):
+    """``(strength, interaction, puck)`` from a ``MaterialStrength`` or plain strengths.
+
+    With a bundle, its settings are used; a keyword the caller set away from its
+    default must agree with the bundle.
+    """
+    if not isinstance(strength, MaterialStrength):
+        return strength, interaction, puck
+    if not _same(interaction, _DEFAULT_INTERACTION) and not _same(interaction, strength.tsai_wu_interaction):
+        raise ValueError(f"tsai_wu_interaction={interaction!r} conflicts with the MaterialStrength's "
+                         f"{strength.tsai_wu_interaction!r}; set it in one place")
+    if puck != _DEFAULT_PUCK and puck != strength.puck:
+        raise ValueError(f"puck={puck!r} conflicts with the MaterialStrength's {strength.puck!r}; "
+                         "set it in one place")
+    return strength.strength, strength.tsai_wu_interaction, strength.puck
+
+
 def _stress(stress) -> np.ndarray:
     s = np.asarray(stress, dtype=np.float64)
     if s.shape[-1] != 6:
@@ -139,8 +219,8 @@ def max_stress_exposure(stress, strength: StrengthProperties3D) -> Tuple[np.ndar
     ----------
     stress : array_like, shape (..., 6)
         Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
-    strength : StrengthProperties3D
-        Ply strengths in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa; a ``MaterialStrength`` also brings its criterion settings.
 
     Returns
     -------
@@ -161,6 +241,7 @@ def max_stress_exposure(stress, strength: StrengthProperties3D) -> Tuple[np.ndar
     >>> max_stress_exposure([[0, 25e6, 0, 0, 0, 0], [750e6, 0, 0, 0, 0, 35e6]], s)
     (array([0.5, 0.5]), array(['s22t', 's11t'], dtype='<U4'))
     """
+    strength, _, _ = _resolve(strength)
     s = _stress(stress)
     terms = _max_stress_terms(s, strength)
     k = np.argmax(terms, axis=0)
@@ -182,8 +263,8 @@ def tsai_wu_exposure(stress, strength: StrengthProperties3D,
     ----------
     stress : array_like, shape (..., 6)
         Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
-    strength : StrengthProperties3D
-        Ply strengths in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa; a ``MaterialStrength`` also brings its criterion settings.
     interaction : str or float, default "tsai-wu"
         The normal-stress interaction terms: ``"hoffman"``, ``"tsai-wu"`` or a number,
         as in ``TsaiWuCriterion``.
@@ -198,6 +279,7 @@ def tsai_wu_exposure(stress, strength: StrengthProperties3D,
     ValueError
         If the last axis of ``stress`` does not have 6 components.
     """
+    strength, interaction, _ = _resolve(strength, interaction)
     s = _stress(stress)
     F, FF = tsai_wu_coefficients(strength, interaction)
     a = np.einsum("...i,ij,...j->...", s, FF, s)
@@ -212,8 +294,8 @@ def hashin_exposure(stress, strength: StrengthProperties3D) -> Tuple[np.ndarray,
     ----------
     stress : array_like, shape (..., 6)
         Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
-    strength : StrengthProperties3D
-        Ply strengths in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa; a ``MaterialStrength`` also brings its criterion settings.
 
     Returns
     -------
@@ -236,6 +318,7 @@ def hashin_exposure(stress, strength: StrengthProperties3D) -> Tuple[np.ndarray,
     >>> float(f), str(mode)
     (0.5, 'MT')
     """
+    strength, _, _ = _resolve(strength)
     s = _stress(stress)
     s1, s2, s3, t23, t13, t12 = np.moveaxis(s, -1, 0)
     st = strength
@@ -288,8 +371,8 @@ def puck_exposure(stress, strength: StrengthProperties3D,
     ----------
     stress : array_like, shape (..., 6)
         Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
-    strength : StrengthProperties3D
-        Ply strengths in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa; a ``MaterialStrength`` also brings its criterion settings.
     puck : PuckParameters, optional
         The inclination parameters; glass-epoxy defaults.
 
@@ -315,6 +398,7 @@ def puck_exposure(stress, strength: StrengthProperties3D,
     >>> float(f), str(mode), float(angle)
     (0.5, 'IFF-A', 0.0)
     """
+    strength, _, puck = _resolve(strength, puck=puck)
     s = _stress(stress)
     s1, s2, s3, t23, t13, t12 = (x[..., None] for x in np.moveaxis(s, -1, 0))
     th = _THETA
@@ -348,12 +432,14 @@ def ply_exposures(stress, strength: StrengthProperties3D, tsai_wu_interaction: U
     ----------
     stress : array_like, shape (..., 6)
         Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
-    strength : StrengthProperties3D
-        Ply strengths in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa; a ``MaterialStrength`` also brings its criterion settings.
     tsai_wu_interaction : str or float, default "tsai-wu"
-        Passed to ``tsai_wu_exposure``.
+        Passed to ``tsai_wu_exposure``; with a ``MaterialStrength`` the bundle's
+        own setting is used, and a different value here raises ``ValueError``.
     puck : PuckParameters, optional
-        Passed to ``puck_exposure``.
+        Passed to ``puck_exposure``; with a ``MaterialStrength`` the bundle's
+        own setting is used, and a different value here raises ``ValueError``.
 
     Returns
     -------
@@ -367,7 +453,8 @@ def ply_exposures(stress, strength: StrengthProperties3D, tsai_wu_interaction: U
     Raises
     ------
     ValueError
-        If the last axis of ``stress`` does not have 6 components.
+        If the last axis of ``stress`` does not have 6 components, or a keyword
+        conflicts with a ``MaterialStrength``'s own setting.
 
     Examples
     --------
@@ -377,6 +464,7 @@ def ply_exposures(stress, strength: StrengthProperties3D, tsai_wu_interaction: U
     >>> out["exposure"], out["margin"]
     (array([0.5]), array([1.]))
     """
+    strength, tsai_wu_interaction, puck = _resolve(strength, tsai_wu_interaction, puck)
     out: Dict[str, np.ndarray] = {}
     out["max_stress"], out["max_stress_mode"] = max_stress_exposure(stress, strength)
     out["tsai_wu"] = tsai_wu_exposure(stress, strength, tsai_wu_interaction)
@@ -430,8 +518,8 @@ def max_stress_exposure_gradient(stress, strength: StrengthProperties3D
     ----------
     stress : array_like, shape (..., 6)
         Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
-    strength : StrengthProperties3D
-        Ply strengths in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa; a ``MaterialStrength`` also brings its criterion settings.
 
     Returns
     -------
@@ -456,6 +544,7 @@ def max_stress_exposure_gradient(stress, strength: StrengthProperties3D
     >>> float(f), g * 1e9, str(mode)
     (0.5, array([ 0., -5.,  0.,  0.,  0.,  0.]), 's22c')
     """
+    strength, _, _ = _resolve(strength)
     s = _stress(stress)
     f, mode = max_stress_exposure(s, strength)
     terms = _max_stress_terms(s, strength)
@@ -500,8 +589,8 @@ def tsai_wu_exposure_gradient(stress, strength: StrengthProperties3D,
     ----------
     stress : array_like, shape (..., 6)
         Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
-    strength : StrengthProperties3D
-        Ply strengths in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa; a ``MaterialStrength`` also brings its criterion settings.
     interaction : str or float, default "tsai-wu"
         As in ``tsai_wu_exposure``.
 
@@ -527,6 +616,7 @@ def tsai_wu_exposure_gradient(stress, strength: StrengthProperties3D,
     >>> bool(np.isclose(g @ stress, f))  # Euler's identity: f is degree-one homogeneous
     True
     """
+    strength, interaction, _ = _resolve(strength, interaction)
     s = _stress(stress)
     F, FF = tsai_wu_coefficients(strength, interaction)
     a_raw = np.einsum("...i,ij,...j->...", s, FF, s)
@@ -560,14 +650,16 @@ def ply_exposure_gradients(stress, strength: StrengthProperties3D, criteria=GRAD
     ----------
     stress : array_like, shape (..., 6)
         Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
-    strength : StrengthProperties3D
-        Ply strengths in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa; a ``MaterialStrength`` also brings its criterion settings.
     criteria : sequence of str, default ``GRADIENT_CRITERIA``
         Which criteria to evaluate, from ``GRADIENT_CRITERIA``.
     tsai_wu_interaction : str or float, default "tsai-wu"
-        Passed to ``tsai_wu_exposure_gradient``.
+        Passed to ``tsai_wu_exposure_gradient``; with a ``MaterialStrength`` the bundle's
+        own setting is used, and a different value here raises ``ValueError``.
     puck : PuckParameters, optional
-        Passed to ``puck_exposure_gradient``.
+        Passed to ``puck_exposure_gradient``; with a ``MaterialStrength`` the bundle's
+        own setting is used, and a different value here raises ``ValueError``.
 
     Returns
     -------
@@ -595,6 +687,7 @@ def ply_exposure_gradients(stress, strength: StrengthProperties3D, criteria=GRAD
     >>> out["max_stress"], out["max_stress_gradient"] * 1e9, out["max_stress_mode_gap"]
     (array([0.5]), array([[ 0., 20.,  0.,  0.,  0.,  0.]]), array([0.]))
     """
+    strength, tsai_wu_interaction, puck = _resolve(strength, tsai_wu_interaction, puck)
     unknown = [c for c in criteria if c not in GRADIENT_CRITERIA]
     if unknown:
         raise ValueError(f"no exposure gradient for {unknown}; available: {list(GRADIENT_CRITERIA)}")
@@ -682,8 +775,8 @@ def hashin_exposure_gradient(stress, strength: StrengthProperties3D
     ----------
     stress : array_like, shape (..., 6)
         Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
-    strength : StrengthProperties3D
-        Ply strengths in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa; a ``MaterialStrength`` also brings its criterion settings.
 
     Returns
     -------
@@ -707,6 +800,7 @@ def hashin_exposure_gradient(stress, strength: StrengthProperties3D
     >>> float(f), float(g[0] * 1.2e9), str(mode)
     (0.5, -1.0, 'FC')
     """
+    strength, _, _ = _resolve(strength)
     f, g, mode, _ = _hashin_gradient(_stress(stress), strength)
     return f, g, mode
 
@@ -816,8 +910,8 @@ def puck_exposure_gradient(stress, strength: StrengthProperties3D, puck: PuckPar
     ----------
     stress : array_like, shape (..., 6)
         Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
-    strength : StrengthProperties3D
-        Ply strengths in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa; a ``MaterialStrength`` also brings its criterion settings.
     puck : PuckParameters, optional
         The inclination parameters; glass-epoxy defaults.
 
@@ -845,5 +939,6 @@ def puck_exposure_gradient(stress, strength: StrengthProperties3D, puck: PuckPar
     >>> float(f), g * 1e9, str(mode), float(angle)
     (0.5, array([ 0., 20.,  0.,  0.,  0.,  0.]), 'IFF-A', 0.0)
     """
+    strength, _, puck = _resolve(strength, puck=puck)
     f, g, mode, angle, _ = _puck_gradient(_stress(stress), strength, puck)
     return f, g, mode, angle

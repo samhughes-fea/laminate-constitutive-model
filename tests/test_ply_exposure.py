@@ -5,6 +5,7 @@ import pytest
 
 from laminate_constitutive_model import (
     HashinCriterion,
+    MaterialStrength,
     MaximumStressCriterion,
     PuckCriterion,
     PuckParameters,
@@ -13,9 +14,12 @@ from laminate_constitutive_model import (
     create_criterion,
     hashin_exposure,
     max_stress_exposure,
+    ply_exposure_gradients,
     ply_exposures,
     puck_exposure,
+    puck_exposure_gradient,
     tsai_wu_exposure,
+    tsai_wu_exposure_gradient,
 )
 
 # S23 is Puck's R_TT^A = Yc / (2 (1 + p_TT)) = 80 MPa, as 1d-fem defaults it.
@@ -153,3 +157,63 @@ def test_puck_criterion_is_registered():
 def test_puck_parameters_are_checked():
     with pytest.raises(ValueError):
         PuckParameters(p_TT=1.0)
+
+
+# --- MaterialStrength: a material's criterion settings travel with its strengths -------
+
+_ST = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6, S23=60e6)
+_PUCK = PuckParameters(0.35, 0.30, 0.27)
+_STATES = np.array([[300e6, 10e6, 0, 0, 0, 20e6], [-200e6, -80e6, 5e6, 10e6, 3e6, 40e6],
+                    [0, 25e6, -10e6, 15e6, 0, 35e6]])
+
+
+@pytest.mark.parametrize("interaction", ["tsai-wu", "hoffman", -0.3])
+def test_material_strength_gives_the_keyword_results(interaction):
+    bundle = MaterialStrength(_ST, interaction, _PUCK)
+    a = ply_exposures(_STATES, bundle)
+    b = ply_exposures(_STATES, _ST, tsai_wu_interaction=interaction, puck=_PUCK)
+    assert a.keys() == b.keys()
+    for k in a:
+        np.testing.assert_array_equal(a[k], b[k])
+    ga = ply_exposure_gradients(_STATES, bundle)
+    gb = ply_exposure_gradients(_STATES, _ST, tsai_wu_interaction=interaction, puck=_PUCK)
+    for k in ga:
+        np.testing.assert_array_equal(ga[k], gb[k])
+    np.testing.assert_array_equal(tsai_wu_exposure(_STATES, bundle), tsai_wu_exposure(_STATES, _ST, interaction))
+    for x, y in zip(tsai_wu_exposure_gradient(_STATES, bundle), tsai_wu_exposure_gradient(_STATES, _ST, interaction)):
+        np.testing.assert_array_equal(x, y)
+    for x, y in zip(puck_exposure(_STATES, bundle), puck_exposure(_STATES, _ST, _PUCK)):
+        np.testing.assert_array_equal(x, y)
+    for x, y in zip(puck_exposure_gradient(_STATES, bundle), puck_exposure_gradient(_STATES, _ST, _PUCK)):
+        np.testing.assert_array_equal(x, y)
+    for fn in (max_stress_exposure, hashin_exposure):
+        for x, y in zip(fn(_STATES, bundle), fn(_STATES, _ST)):
+            np.testing.assert_array_equal(x, y)
+
+
+def test_material_strength_settings_change_the_result():
+    """The bundle's settings are used, not the defaults."""
+    plain = ply_exposures(_STATES, _ST)
+    bundled = ply_exposures(_STATES, MaterialStrength(_ST, "hoffman", _PUCK))
+    assert not np.allclose(plain["tsai_wu"], bundled["tsai_wu"])
+    assert not np.allclose(plain["puck"], bundled["puck"])
+
+
+def test_material_strength_refuses_a_conflicting_keyword():
+    bundle = MaterialStrength(_ST, "hoffman", _PUCK)
+    with pytest.raises(ValueError, match="conflicts"):
+        ply_exposures(_STATES, bundle, tsai_wu_interaction=-0.3)
+    with pytest.raises(ValueError, match="conflicts"):
+        ply_exposure_gradients(_STATES, bundle, puck=PuckParameters(0.2, 0.2, 0.2))
+    # the same setting given twice is fine
+    ply_exposures(_STATES, bundle, tsai_wu_interaction="hoffman", puck=PuckParameters(0.35, 0.30, 0.27))
+
+
+def test_material_strength_validates_its_fields():
+    with pytest.raises(TypeError):
+        MaterialStrength({"Xt": 1.0})
+    with pytest.raises(TypeError):
+        MaterialStrength(_ST, puck=(0.3, 0.25, 0.25))
+    with pytest.raises(ValueError):
+        MaterialStrength(_ST, tsai_wu_interaction="not-an-interaction")
+    assert MaterialStrength(_ST) == MaterialStrength(_ST, "tsai-wu", PuckParameters())

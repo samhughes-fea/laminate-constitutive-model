@@ -29,6 +29,7 @@
   "members": {
    "as_dict": "(self) -> 'dict'",
    "compliance_matrix": "(self) -> 'np.ndarray'",
+   "from_ply_constants": "(cls, E1: 'float', E2: 'float', v12: 'float', G12: 'float', G13: 'float | None' = None, G23: 'float | None' = None) -> \"'ElasticProperties3D'\"",
    "isotropic": "(cls, E: 'float', nu: 'float') -> \"'ElasticProperties3D'\"",
    "reduced_stiffness": "(self) -> 'np.ndarray'",
    "stiffness_matrix": "(self) -> 'np.ndarray'",
@@ -220,6 +221,11 @@
   },
   "signature": "()"
  },
+ "laminate_constitutive_model.MaterialStrength": {
+  "kind": "class",
+  "members": {},
+  "signature": "(strength: 'StrengthProperties3D', tsai_wu_interaction: 'Union[str, float]' = 'tsai-wu', puck: 'PuckParameters' = PuckParameters(p_TL_t=0.3, p_TL_c=0.25, p_TT=0.25)) -> None"
+ },
  "laminate_constitutive_model.MaximumStressCriterion": {
   "kind": "class",
   "members": {
@@ -399,6 +405,10 @@
   "kind": "function",
   "signature": "(laminate: 'Laminate') -> 'EngineeringConstants'"
  },
+ "laminate_constitutive_model.bond_matrix_3d": {
+  "kind": "function",
+  "signature": "(R: 'ArrayLike') -> 'np.ndarray'"
+ },
  "laminate_constitutive_model.create_criterion": {
   "kind": "function",
   "signature": "(name: 'str') -> 'FailureCriterion'"
@@ -447,6 +457,10 @@
   "kind": "function",
   "signature": "(laminate: 'Laminate') -> 'EngineeringConstants'"
  },
+ "laminate_constitutive_model.ply_axes_3d": {
+  "kind": "function",
+  "signature": "(theta_deg: 'float', direction_1: 'ArrayLike', direction_2: 'ArrayLike') -> 'np.ndarray'"
+ },
  "laminate_constitutive_model.ply_exposure_gradients": {
   "kind": "function",
   "signature": "(stress, strength: 'StrengthProperties3D', criteria=('max_stress', 'tsai_wu', 'hashin', 'puck'), tsai_wu_interaction: 'Union[str, float]' = 'tsai-wu', puck: 'PuckParameters' = PuckParameters(p_TL_t=0.3, p_TL_c=0.25, p_TT=0.25)) -> 'Dict[str, np.ndarray]'"
@@ -486,6 +500,10 @@
  "laminate_constitutive_model.rotate_stiffness_3d": {
   "kind": "function",
   "signature": "(C: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
+ },
+ "laminate_constitutive_model.rotate_stiffness_to_axes": {
+  "kind": "function",
+  "signature": "(C: 'np.ndarray', R: 'ArrayLike') -> 'np.ndarray'"
  },
  "laminate_constitutive_model.shear_transformation": {
   "kind": "function",

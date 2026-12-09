@@ -17,6 +17,12 @@ Orthotropic elastic constants, strengths, material cards, the material library a
 
 .. autofunction:: rotate_stiffness_3d
 
+.. autofunction:: ply_axes_3d
+
+.. autofunction:: bond_matrix_3d
+
+.. autofunction:: rotate_stiffness_to_axes
+
 .. autoclass:: MaterialCard
    :members:
 

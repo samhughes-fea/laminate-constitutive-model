@@ -41,6 +41,9 @@ The criteria, their registry and the array exposures [R9].
 .. autoclass:: PuckParameters
    :members:
 
+.. autoclass:: MaterialStrength
+   :members:
+
 .. autofunction:: max_stress_exposure
 
 .. autofunction:: tsai_wu_exposure

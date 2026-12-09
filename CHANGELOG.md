@@ -8,6 +8,10 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- `MaterialStrength(strength, tsai_wu_interaction, puck)`: a material's strengths with its own Tsai-Wu interaction and Puck parameters. Every exposure function and gradient takes it in place of a `StrengthProperties3D`; a keyword that conflicts with it raises `ValueError` (#PR).
+- `ElasticProperties3D.from_ply_constants(E1, E2, v12, G12, G13, G23)`: 3D constants for a ply known by its in-plane and transverse shear constants (R1.22), with `G13` free of `G12` (#PR).
+- General 3D rotations (R1.19 to R1.21): `ply_axes_3d` (material axes of a ply in the plane of two directions), `bond_matrix_3d` (the stress transformation of any rotation) and `rotate_stiffness_to_axes` (`T C T^T`), for turning a ply into the axes of a beam section (#PR).
+
 - A public-API snapshot: `tests/golden/api.json` holds every public name and signature, `tests/test_api_snapshot.py` fails when one is removed or changed without a deprecation, and `python scripts/snapshots.py --update` rewrites it after a deliberate change (#67).
 - A typing table in D3 (which module is at which mypy level, and what is next). The eight modules that already pass level 3 are now checked at level 3, so they cannot slip back (#67).
 

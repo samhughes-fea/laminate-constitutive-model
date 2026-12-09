@@ -6,6 +6,8 @@ Conventions used throughout the package
 * Voigt ordering of 3D stress / engineering-strain vectors: [11, 22, 33, 23, 13, 12].
 * Rotations are about the 3 (= global z) axis by the ply angle theta (degrees),
   measured counter-clockwise from the global x axis to the fibre direction.
+  ``ply_axes_3d``, ``bond_matrix_3d`` and ``rotate_stiffness_to_axes`` turn a ply into
+  any other axes, such as those of a beam section.
 * All quantities are unit-agnostic; the default material library uses SI (Pa, m, K).
 """
 
@@ -14,6 +16,7 @@ from __future__ import annotations
 from dataclasses import dataclass, fields, replace
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 VOIGT_LABELS_3D = ("11", "22", "33", "23", "13", "12")
 
@@ -130,6 +133,63 @@ class ElasticProperties3D:
         """
         G23 = E2 / (2.0 * (1.0 + v23))
         return cls(E1, E2, E2, v12, v23, v12, G12, G23, G12)
+
+    @classmethod
+    def from_ply_constants(
+        cls, E1: float, E2: float, v12: float, G12: float,
+        G13: float | None = None, G23: float | None = None,
+    ) -> "ElasticProperties3D":
+        """3D constants of a ply known by its in-plane and transverse shear constants.
+
+        A wall laminate (CLT plus first-order transverse shear) uses ``E1``, ``E2``,
+        ``v12``, ``G12``, ``G13`` and ``G23`` only. The out-of-plane constants it does not
+        use are those of a transversely isotropic ply, ``E3 = E2``, ``v13 = v12`` and
+        ``v23 = E2 / (2 G23) - 1``. Where these are not admissible (a ``G23`` well below
+        ``E2 / 4`` gives ``v23`` near or above 1) ``v23 = 0`` is used instead, and then
+        ``v13 = 0`` as well. Unlike
+        :meth:`transversely_isotropic`, ``G13`` may differ from ``G12``.
+
+        Parameters
+        ----------
+        E1, E2 : float
+            Fibre-direction and in-plane transverse moduli [Pa]; ``E3 = E2``.
+        v12 : float
+            In-plane major Poisson ratio [-].
+        G12 : float
+            In-plane shear modulus [Pa].
+        G13, G23 : float, optional
+            Transverse shear moduli [Pa]. Default ``G12``.
+
+        Returns
+        -------
+        ElasticProperties3D
+            The constants; the plane-stress ``Q`` and the transverse shear stiffness are
+            those of the given ply constants whatever fallback was taken.
+
+        Raises
+        ------
+        ValueError
+            If no fallback gives admissible constants (the in-plane constants
+            themselves are not admissible).
+
+        Examples
+        --------
+        >>> from laminate_constitutive_model import ElasticProperties3D
+        >>> e = ElasticProperties3D.from_ply_constants(40e9, 10e9, 0.3, 4e9, 3.5e9, 3e9)
+        >>> round(e.v23, 4), e.E3 == e.E2, e.G13
+        (0.6667, True, 3500000000.0)
+        """
+        G13 = G12 if G13 is None else G13
+        G23 = G12 if G23 is None else G23
+        _require_positive("G23", G23)
+        for v13, v23 in ((v12, E2 / (2.0 * G23) - 1.0), (v12, 0.0), (0.0, 0.0)):
+            try:
+                return cls(E1, E2, E2, v12, v23, v13, G12, G23, G13)
+            except ValueError:
+                continue
+        raise ValueError(
+            f"ply constants E1={E1}, E2={E2}, v12={v12}, G12={G12} are not admissible"
+        )
 
     # ----------------------------------------------------------- derived values
     @property
@@ -368,3 +428,130 @@ def rotate_stiffness_3d(C: np.ndarray, theta_deg: float) -> np.ndarray:
         6 x 6 stiffness in global axes [Pa].
     """
     return np.linalg.inv(stress_rotation_3d(theta_deg)) @ C @ strain_rotation_3d(theta_deg)
+
+
+# ---------------------------------------------------------------------------
+# General 3D rotations (ply axes in any frame, e.g. a beam section)
+# ---------------------------------------------------------------------------
+_VOIGT_PAIRS = ((0, 0), (1, 1), (2, 2), (1, 2), (0, 2), (0, 1))
+
+
+def ply_axes_3d(theta_deg: float, direction_1: ArrayLike, direction_2: ArrayLike) -> np.ndarray:
+    """Material axes of a ply at angle ``theta`` in the plane of two directions.
+
+    The ply lies in the plane spanned by the unit vectors ``d1`` (the 0-degree
+    direction) and ``d2`` (the 90-degree direction); its normal is ``d1 x d2``. With
+    ``d1 = x`` and ``d2 = y`` this is the rotation of :func:`rotate_stiffness_3d`.
+
+    Parameters
+    ----------
+    theta_deg : float
+        Ply angle from ``d1`` toward ``d2`` [deg].
+    direction_1, direction_2 : array_like, shape (3,)
+        Orthonormal in-plane directions, in the target axes.
+
+    Returns
+    -------
+    numpy.ndarray, shape (3, 3)
+        Columns ``e1, e2, e3`` (fibre, in-plane transverse, normal) in the target axes,
+        a proper rotation.
+
+    Raises
+    ------
+    ValueError
+        If the directions are not orthonormal.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from laminate_constitutive_model import ply_axes_3d
+    >>> np.round(ply_axes_3d(90.0, [1, 0, 0], [0, 1, 0]), 12) + 0.0
+    array([[ 0., -1.,  0.],
+           [ 1.,  0.,  0.],
+           [ 0.,  0.,  1.]])
+    """
+    d1 = np.asarray(direction_1, dtype=np.float64)
+    d2 = np.asarray(direction_2, dtype=np.float64)
+    if d1.shape != (3,) or d2.shape != (3,):
+        raise ValueError("ply_axes_3d needs two 3-vectors")
+    gram = np.array([[d1 @ d1, d1 @ d2], [d2 @ d1, d2 @ d2]])
+    if not np.allclose(gram, np.eye(2), atol=1e-12):
+        raise ValueError("ply_axes_3d needs two orthonormal directions")
+    t = np.radians(theta_deg)
+    c, s = np.cos(t), np.sin(t)
+    e1 = c * d1 + s * d2
+    e2 = -s * d1 + c * d2
+    return np.column_stack([e1, e2, np.cross(d1, d2)])
+
+
+def bond_matrix_3d(R: ArrayLike) -> np.ndarray:
+    """Bond matrix for a general rotation: ``sigma_target = T sigma_material``.
+
+    ``R`` holds the material axes as columns in the target axes (as
+    :func:`ply_axes_3d` returns them). Engineering strains transform with ``T^-T``, so
+    ``C_target = T C T^T``; ``T^-1`` is the Bond matrix of ``R^T``. Voigt order
+    [11, 22, 33, 23, 13, 12] in both frames [R1].
+
+    Parameters
+    ----------
+    R : array_like, shape (3, 3)
+        Rotation, columns the material axes in the target axes.
+
+    Returns
+    -------
+    numpy.ndarray, shape (6, 6)
+        The stress transformation.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from laminate_constitutive_model import bond_matrix_3d, ply_axes_3d, stress_rotation_3d
+    >>> T = bond_matrix_3d(ply_axes_3d(30.0, [1, 0, 0], [0, 1, 0]))
+    >>> bool(np.allclose(T, np.linalg.inv(stress_rotation_3d(30.0))))
+    True
+    """
+    R = np.asarray(R, dtype=np.float64)
+    if R.shape != (3, 3):
+        raise ValueError(f"bond_matrix_3d needs a 3 x 3 rotation, got shape {R.shape}")
+    T = np.zeros((6, 6))
+    for I, (i, j) in enumerate(_VOIGT_PAIRS):
+        for J, (k, m) in enumerate(_VOIGT_PAIRS):
+            if k == m:
+                T[I, J] = R[i, k] * R[j, m]
+            else:
+                T[I, J] = R[i, k] * R[j, m] + R[i, m] * R[j, k]
+    return T
+
+
+def rotate_stiffness_to_axes(C: np.ndarray, R: ArrayLike) -> np.ndarray:
+    """A 3D stiffness in material axes, turned into the axes of the rotation ``R``.
+
+    ``C_target = T C T^T`` with ``T = bond_matrix_3d(R)``, symmetrised against
+    round-off. With ``R = ply_axes_3d(theta, x, y)`` it equals
+    :func:`rotate_stiffness_3d`.
+
+    Parameters
+    ----------
+    C : numpy.ndarray, shape (6, 6)
+        Stiffness in material axes [Pa].
+    R : array_like, shape (3, 3)
+        Rotation, columns the material axes in the target axes.
+
+    Returns
+    -------
+    numpy.ndarray, shape (6, 6)
+        Stiffness in the target axes [Pa].
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from laminate_constitutive_model import (ElasticProperties3D, ply_axes_3d,
+    ...     rotate_stiffness_3d, rotate_stiffness_to_axes)
+    >>> C = ElasticProperties3D.transversely_isotropic(140e9, 10e9, 0.3, 5e9, 0.4).stiffness_matrix()
+    >>> Cx = rotate_stiffness_to_axes(C, ply_axes_3d(45.0, [1, 0, 0], [0, 1, 0]))
+    >>> bool(np.allclose(Cx, rotate_stiffness_3d(C, 45.0)))
+    True
+    """
+    T = bond_matrix_3d(R)
+    out = T @ np.asarray(C, dtype=np.float64) @ T.T
+    return 0.5 * (out + out.T)
