@@ -14,7 +14,7 @@ resultants and failure criteria. No mesh, no solver and no geometry; it needs
 NumPy alone.</p>
 </div>
 
-![Failure envelopes of a carbon/epoxy ply under four criteria](../examples/01_failure_envelopes/figures/failure_envelopes.png)
+![Failure envelopes of a carbon/epoxy ply under five criteria](../examples/01_failure_envelopes/figures/failure_envelopes.png)
 
 ```bash
 pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.8.0"

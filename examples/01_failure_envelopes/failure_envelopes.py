@@ -23,6 +23,7 @@ from _shared.plotting import SERIES, TEXT_SECONDARY, plt, save
 from laminate_constitutive_model import (
     HashinCriterion,
     MaximumStressCriterion,
+    PuckCriterion,
     TsaiHillCriterion,
     TsaiWuCriterion,
     create_default_library,
@@ -33,12 +34,14 @@ CRITERIA = {
     "Tsai-Hill": TsaiHillCriterion(),
     "Tsai-Wu": TsaiWuCriterion(),
     "Hashin 2D": HashinCriterion("2d"),
+    "Puck": PuckCriterion(),
 }
 STYLES = {
     "Maximum stress": dict(color=SERIES[0]),
     "Tsai-Hill": dict(color=SERIES[1]),
     "Tsai-Wu": dict(color=SERIES[2]),
     "Hashin 2D": dict(color=SERIES[3], ls=(0, (5, 2))),
+    "Puck": dict(color=SERIES[4]),
 }
 # Voigt order in material axes: [s11, s22, s33, t23, t13, t12]
 PLANES = {"s1-s2": (0, 1), "s2-t12": (1, 5)}
@@ -79,19 +82,19 @@ def main():
     mpa = lambda v: v / 1e6
     ax1.set_xlabel("σ1, fibre direction [MPa]")
     ax1.set_ylabel("σ2, transverse [MPa]")
-    ax1.set_title("σ1–σ2: Hashin and maximum stress coincide")
+    ax1.set_title("σ1–σ2: Hashin, Puck and maximum stress coincide")
     ax1.set_xlim(-1.15 * mpa(strength.Xc), 1.15 * mpa(strength.Xt))
     ax1.set_ylim(-1.25 * mpa(strength.Yc), 2.5 * mpa(strength.Yt))
     ax2.set_xlabel("σ2, transverse [MPa]")
     ax2.set_ylabel("τ12, in-plane shear [MPa]")
-    ax2.set_title("σ2–τ12: Tsai-Wu gains shear strength in compression")
+    ax2.set_title("σ2–τ12: Tsai-Wu and Puck gain shear strength in compression")
     ax2.set_xlim(-1.15 * mpa(strength.Yc), 1.6 * mpa(strength.Yt))
-    ax2.set_ylim(-1.3 * mpa(strength.S12), 1.3 * mpa(strength.S12))
+    ax2.set_ylim(-1.5 * mpa(strength.S12), 1.5 * mpa(strength.S12))
     for ax in (ax1, ax2):
         ax.axhline(0, color=TEXT_SECONDARY, lw=0.8)
         ax.axvline(0, color=TEXT_SECONDARY, lw=0.8)
     handles, labels = ax1.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=4, bbox_to_anchor=(0.5, 1.05))
+    fig.legend(handles, labels, loc="upper center", ncol=5, bbox_to_anchor=(0.5, 1.05))
     fig.text(0.0, -0.03, f"T300/5208: Xt = {mpa(strength.Xt):.0f}, Xc = {mpa(strength.Xc):.0f}, Yt = {mpa(strength.Yt):.0f}, "
              f"Yc = {mpa(strength.Yc):.0f}, S12 = {mpa(strength.S12):.0f} MPa. Tsai-Wu uses the textbook F12* = -1/2.",
              fontsize=7.5, color=TEXT_SECONDARY)
