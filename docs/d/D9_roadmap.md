@@ -7,10 +7,10 @@ holds the live state; this page says why.
 
 - **Close LM-001.** Find where the published $\bar w$ of Pagano's four-layer plate
   is taken, then check it or fix the code ([D6](D6_bug_log.md)).
-- **Move the pins.** 0.6.0 adds the theory hierarchy and its element interface
-  ([R11](../r/R11_theory_hierarchy.md)), which shell-fem needs, and the laminate
-  analysis functions; shell-fem and anisotropic-section-model move their pins to
-  `v0.6.0` ([D4](D4_releases.md)).
+- **Move the pins.** 0.7.0 adds `MaterialStrength`, `from_ply_constants` and the
+  general 3D rotation, which anisotropic-section-model moves onto; 0.6.0 added the
+  theory hierarchy ([R11](../r/R11_theory_hierarchy.md)), which shell-fem needs. Both
+  move their pins to `v0.7.0` ([D4](D4_releases.md)).
 - **Remove the old package name.** `composite_laminate_model` has warned since 0.2.0
   and says it goes "in the next minor release"; 0.4.0 kept it. Removing it needs only
   a check that no consumer still imports it ([D1](D1_architecture.md)).
