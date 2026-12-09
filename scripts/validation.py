@@ -666,6 +666,18 @@ def _():
     return max(rel(cache[S][q], v) for (S, q), v in PUBLISHED.items())
 
 
+# [0/90/0], equal plies, b = 3a: Loredo's (2014) exact state-space solution, as tabulated by
+# Loredo and Castel (2013, arXiv:1311.1463, Table 2) to five digits.
+LOREDO_W = {2: 8.1659, 4: 2.8211, 10: 0.91891, 100: 0.50766}
+
+
+@check("V6", "[0/90/0], b = 3a: w at a/h = 2, 4, 10 and 100 against an independent exact solution",
+       "Loredo (2014)", 1e-4, "test_rectangular_three_layer_plate_matches_independent_exact_solution")
+def _():
+    lam = Laminate.from_angles(PAGANO_CARD, [0, 90, 0], 1.0 / 3.0)
+    return max(rel(PaganoPlate(lam, S, 3 * S).nondimensional()["w"], w) for S, w in LOREDO_W.items())
+
+
 @check("V6", "face tractions: σz = 0 below, q0 above; τxz = τyz = 0", "boundary conditions", 1e-9,
        "test_face_tractions", unit="abs./q0")
 def _():
