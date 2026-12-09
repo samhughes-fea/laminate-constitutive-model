@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- An Examples section on the documentation site, linked from the home page and the U manual, includes every example README with its figure. Each example now ends with a reference check (`examples/_shared/checks.py`) that is also a V-manual row: 01 in V4, 02 in V1 (#79, #89).
+
 ### Fixed
 
 - `HashinCriterion.evaluate` returned `strength_ratio = inf` under transverse compression below Yc, where the matrix-compression index is negative but the load factor is finite; `first_ply_failure` with Hashin missed such plies (FC-001, #87, #88).

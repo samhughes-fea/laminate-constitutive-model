@@ -19,6 +19,9 @@ error is listed. It says what to do; the derivations are in the
 | U6 | [Stability, deprecation and migration](U6_stability.md) |
 | U7 | [Known limitations and performance](U7_limitations.md) |
 
+The [worked examples](../examples/index.md) show each part of the package in a
+runnable script with its figure.
+
 ```{toctree}
 :maxdepth: 1
 :caption: U documents

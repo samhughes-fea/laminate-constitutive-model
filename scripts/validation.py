@@ -215,6 +215,16 @@ def _():
     return rel(eps0[:2], [-6.97695513817e-5, -1.94969027119e-4])
 
 
+@check("V1", "example 02: quasi-isotropic [0/45/-45/90]s Ex at every angle equals Ex at 0°", "in-plane isotropy",
+       1e-9, "examples/02_stiffness_polars")
+def _():
+    def ex(phi):
+        lam = Laminate.from_angles(CFRP, [a - phi for a in (0, 45, -45, 90, 90, -45, 45, 0)], 0.125e-3)
+        return 1.0 / (lam.thickness * np.linalg.inv(integrate_abd(lam)[:3, :3])[0, 0])
+    values = np.array([ex(phi) for phi in np.arange(0.0, 361.0, 2.5)])
+    return rel(values, np.full_like(values, values[0]))
+
+
 # --- V2 Through-thickness theories ------------------------------------------------------
 
 @check("V2", "parabolic CLPT shear integrates to A_s γ0 (trapezoid, 2001 points)", "numerical integration", 1e-5,
@@ -501,6 +511,19 @@ def _():
         a, b, c = m @ FF @ m, F @ m + 2 * t @ FF @ m, F @ t + t @ FF @ t - 1.0
         roots.append((-b + np.sqrt(b * b - 4 * a * c)) / (2 * a))
     return rel(fpf.load_factors, roots)
+
+
+@check("V4", "example 01: envelope radius along ±σ1, ±σ2 and τ12 equals Xt, Xc, Yt, Yc, S12 (four criteria)",
+       "uniaxial strengths", 1e-9, "examples/01_failure_envelopes")
+def _():
+    st = CFRP.strength
+    errs = []
+    for c in (MaximumStressCriterion(), TsaiHillCriterion(), TsaiWuCriterion(), HashinCriterion("2d")):
+        for k, sign, ref in ((0, 1, st.Xt), (0, -1, st.Xc), (1, 1, st.Yt), (1, -1, st.Yc), (5, 1, st.S12)):
+            stress = np.zeros(6)
+            stress[k] = sign * 1e6
+            errs.append(rel(c.evaluate(stress, st).strength_ratio * 1e6, ref))
+    return max(errs)
 
 
 # --- V5 Array exposures and gradients ---------------------------------------------------

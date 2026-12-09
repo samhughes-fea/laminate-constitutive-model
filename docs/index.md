@@ -20,7 +20,7 @@ NumPy alone.</p>
 pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.7.0"
 ```
 
-The documentation is four manuals, after the structure used by large open-source
+The documentation is four manuals and a set of worked examples, after the structure used by large open-source
 engineering codes: **U** says how to use the package, **R** derives what it
 computes, **V** shows the evidence that it computes it correctly, and **D** records
 how it is developed. Pages are cited by key, for example [R2], and equations by
@@ -53,6 +53,14 @@ Closed forms, the through-thickness theories, failure criteria and Pagano's exac
 solution, each with its tolerance and the test that keeps it in CI.
 :::
 
+:::{grid-item-card} Examples
+:link: examples/index
+:link-type: doc
+
+Runnable scripts with their figures: failure envelopes, stiffness polars and more,
+each checked against a reference value.
+:::
+
 :::{grid-item-card} D · Development
 :link: d/index
 :link-type: doc
@@ -68,6 +76,7 @@ the tracker.
 :maxdepth: 2
 
 u/index
+examples/index
 r/index
 v/index
 d/index
