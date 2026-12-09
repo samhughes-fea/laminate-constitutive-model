@@ -55,6 +55,7 @@ from laminate_constitutive_model import (  # noqa: E402
     first_ply_failure,
     hashin_exposure,
     integrate_abd,
+    laminate_at_temperature,
     laminate_compliance,
     max_stress_exposure,
     membrane_constants,
@@ -442,6 +443,27 @@ def _():
 def _():
     lam = Laminate.from_angles(CFRP, [0, 90, 90, 0], 0.25e-3)
     return float(np.abs(HygrothermalEngine().resultants(lam, HygrothermalState(-100.0))[1]).max())
+
+
+@check("V3", "example 07: first-ply Nx from a temperature table at 20 and 120 °C against the base and hand-knocked-down cards",
+       "independent computation", 1e-12, "examples/07_hot_wet_knockdown")
+def _():
+    from dataclasses import replace
+
+    base = create_default_library().get("IM7/8552")
+    f = dict(E2=0.80, G12=0.70)
+    s = dict(Yt=0.85, Zt=0.85, Yc=0.70, Zc=0.70, S12=0.70, S13=0.70, Xc=0.85)
+    hot = MaterialCard(base.name, base.elastic.with_updates(**{k: v * getattr(base.elastic, k) for k, v in f.items()}),
+                       replace(base.strength, **{k: v * getattr(base.strength, k) for k, v in s.items()}),
+                       base.hygrothermal, base.density)
+    table = {base.name: TemperatureDependentMaterial({20.0: base, 120.0: hot})}
+    lam = Laminate.from_angles(base, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3)
+
+    def nx(laminate):
+        return first_ply_failure(laminate, N=[1.0, 0.0, 0.0], criterion="tsai_wu").load_factor
+
+    computed = [nx(laminate_at_temperature(lam, table, t)) for t in (20.0, 120.0)]
+    return rel(computed, [nx(lam), nx(Laminate.from_angles(hot, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3))])
 
 
 @check("V3", "temperature table: linear interpolation at 25 % of an interval", "closed form (R7.10)", 1e-12,

@@ -12,6 +12,7 @@ walks through the model and how to read the results.
 | 04 | [Ply stress through the thickness](04_ply_stress_through_thickness/) | Strain, stress and material-axis stress in every ply under tension and bending | `solve_strains`, `ply_stress_strain` |
 | 05 | [Thermal warping](05_thermal_warping/) | The saddle of a cooled unsymmetric cross-ply, and how moisture cancels it | `HygrothermalState`, `solve_strains` |
 | 06 | [Laminate failure envelopes](06_laminate_failure_envelopes/) | First-ply failure envelopes in force resultants for five criteria | `first_ply_failure` |
+| 07 | [Hot/wet knockdown](07_hot_wet_knockdown/) | First-ply failure across the operating temperature, with the cure residual stress and moisture | `TemperatureDependentMaterial`, `laminate_at_temperature` |
 | 08 | [Exposures at scale](08_exposures_at_scale/) | Every criterion on 40 000 stress states in one call, and exact gradients | `ply_exposures`, `ply_exposure_gradients` |
 | 09 | [Building a material card](09_material_card_3d/) | A card from ply constants, and its 3D stiffness turned about the normal and onto an inclined wall | `MaterialCard`, `from_ply_constants`, `ply_axes_3d`, `rotate_stiffness_to_axes` |
 | 10 | [Plug in your own criterion or theory](10_plug_in_your_own/) | A maximum strain criterion and a CLPT written from scratch, registered and used by name | `register_criterion`, `register_section_model`, `FailureCriterion`, `SectionModel` |
