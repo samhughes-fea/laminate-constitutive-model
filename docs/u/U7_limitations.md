@@ -18,8 +18,8 @@
   no extrapolation by default.
 - **Material library.** The default cards are handbook values for examples and
   verification, not design allowables.
-- **`apply_operating_temperature`** expects a mesh and a load case with the
-  interface of shell-fem's; it is kept for shell-fem and is not useful on its own.
+- **`apply_operating_temperature`** is deprecated: it expects shell-fem's mesh and
+  load case, and shell-fem now has its own. Use `laminate_at_temperature` here.
 
 ## Performance
 

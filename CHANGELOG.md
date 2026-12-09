@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Deprecated
+
+- `apply_operating_temperature` warns with a `DeprecationWarning` and will be removed in a later minor release. It works on shell-fem's mesh and load case, and shell-fem now has its own (`shell_fem.apply_operating_temperature`, built on `laminate_at_temperature`) (#45, #105).
+
 ### Documentation
 
 - Example follow-ups: 08 prints its timing instead of drawing it, so its committed figure is the same on every run; 04 rotates stress and strain by hand with `stress_transformation` and `reuter_matrix`; 05 pulls the unsymmetric cross-ply and reads its coupling from `laminate_compliance`; 09 manages library cards and defines a `MaterialRepository` of its own (#103, #104).

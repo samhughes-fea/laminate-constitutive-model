@@ -9,7 +9,9 @@ the operating temperature of each element and held fixed for the solve.
     table = TemperatureDependentMaterial({20.0: rt_card, 120.0: hot_card})
     card = table.at_temperature(80.0)   # MaterialCard named 'IM7 [T=80]'
     hot_laminate = laminate_at_temperature(lam, {"IM7": table}, 80.0)
-    apply_operating_temperature(mesh, load_case, {"IM7": table}, reference_temperature=20.0)
+
+Setting each element of a shell model to its operating temperature is shell-fem's
+job (``shell_fem.apply_operating_temperature``), built on ``laminate_at_temperature``.
 
 Temperatures are absolute operating temperatures in whatever unit the table uses;
 the hygrothermal load still works with changes from the stress-free state.
@@ -17,6 +19,7 @@ the hygrothermal load still works with changes from the stress-free state.
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import fields, replace
 from typing import Mapping, Optional
 
@@ -195,9 +198,15 @@ def laminate_at_temperature(
 def apply_operating_temperature(
     mesh, load_case, tables: Mapping[str, TemperatureDependentMaterial], reference_temperature: float
 ) -> None:
-    """Set each element's laminate at its mid-plane operating temperature.
+    """Set each element's laminate at its mid-plane operating temperature (deprecated).
 
-    Kept for shell-fem: ``mesh`` and ``load_case`` must have shell-fem's interface
+    .. deprecated:: 0.9.0
+        Use ``shell_fem.apply_operating_temperature``, which shell-fem owns because
+        it works on shell-fem's mesh and load case, or call
+        :func:`laminate_at_temperature` per element. This copy will be removed in a
+        later minor release.
+
+    ``mesh`` and ``load_case`` must have shell-fem's interface
     (``mesh.elements``, ``mesh.replace_element``, ``element.with_laminate``,
     ``load_case.state_for``). The operating temperature of an element is
     ``reference_temperature`` plus the mean temperature change of its
@@ -213,7 +222,18 @@ def apply_operating_temperature(
         Tables by material name.
     reference_temperature : float
         Stress-free temperature, in the tables' unit.
+
+    Warns
+    -----
+    DeprecationWarning
+        Always: the function moves to shell-fem.
     """
+    warnings.warn(
+        "laminate_constitutive_model.apply_operating_temperature is deprecated and will be removed in a later "
+        "minor release; use shell_fem.apply_operating_temperature, or laminate_at_temperature per element",
+        DeprecationWarning,
+        stacklevel=2,
+    )
     for element in mesh.elements:
         T = reference_temperature + load_case.state_for(element.element_id).delta_temperature
         mesh.replace_element(element.with_laminate(laminate_at_temperature(element.laminate, tables, T)))

@@ -27,6 +27,7 @@ and [versioning](https://github.com/samhughes-fea/repository-guidelines/blob/mai
 | Name | Since | Replacement | Removed in |
 |---|---|---|---|
 | The package name `composite_laminate_model` | 0.2.0 | `laminate_constitutive_model` | the next minor release |
+| `apply_operating_temperature` | 0.9.0 | `shell_fem.apply_operating_temperature`, or `laminate_at_temperature` per element | a later minor release |
 
 ## Migrating from composite_laminate_model
 

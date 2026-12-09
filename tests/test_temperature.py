@@ -4,7 +4,9 @@ import pytest
 
 from laminate_constitutive_model import (
     Laminate,
+    HygrothermalState,
     TemperatureDependentMaterial,
+    apply_operating_temperature,
     laminate_at_temperature,
 )
 
@@ -47,3 +49,30 @@ def test_cards_without_strengths_interpolate_without_them(cfrp):
     assert TemperatureDependentMaterial({20.0: bare, 120.0: hot}).at_temperature(70.0).strength is None
     with pytest.raises(ValueError, match="strengths"):
         TemperatureDependentMaterial({20.0: cfrp, 120.0: hot})
+
+
+def test_apply_operating_temperature_is_deprecated_and_still_works(cfrp, table):
+    """Deprecated for shell-fem's own copy (#45); it warns and keeps working until removed."""
+
+    class Element:
+        def __init__(self, element_id, laminate):
+            self.element_id, self.laminate = element_id, laminate
+
+        def with_laminate(self, laminate):
+            return Element(self.element_id, laminate)
+
+    class Mesh:
+        def __init__(self, elements):
+            self.elements = list(elements)
+
+        def replace_element(self, element):
+            self.elements[element.element_id] = element
+
+    class LoadCase:
+        def state_for(self, element_id):
+            return HygrothermalState(delta_temperature=100.0)
+
+    mesh = Mesh([Element(0, Laminate.from_angles(cfrp, [0, 90], 0.25e-3))])
+    with pytest.warns(DeprecationWarning, match="shell_fem.apply_operating_temperature"):
+        apply_operating_temperature(mesh, LoadCase(), {cfrp.name: table}, reference_temperature=20.0)
+    assert mesh.elements[0].laminate.plies[0].material.elastic.E2 == pytest.approx(0.6 * cfrp.elastic.E2)
