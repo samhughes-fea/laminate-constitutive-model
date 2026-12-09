@@ -16,6 +16,11 @@ recovery of [R8](../r/R8_ply_recovery.md).
   {cite:t}`lohani2007` (Tables 3 and 4). $\sigma_x$ is at the top face,
   $\sigma_y$ at $z = h/4$, $\tau_{xz}$ and $\tau_{yz}$ on the mid-plane at the edge
   centres. The published values have three or four digits, so the tolerance is 1 %.
+- **Independent exact solution.** A rectangular $[0/90/0]$ plate with equal plies
+  and $b = 3a$, same material, against the exact state-space solution of
+  {cite:t}`loredo2014`, as tabulated to five digits by {cite:t}`loredo2013`
+  (Table 2): the normalised centre deflection at $a/h = 2$, 4, 10 and 100. It is
+  computed by a different method, so it checks thick plates to 0.01 %.
 - **Boundary and interface conditions.** The face tractions of a $[0/90/0]$ plate,
   and the continuity of $u, v, w, \sigma_z, \tau_{xz}, \tau_{yz}$ at every
   interface of a $[0/90/90/0]$ plate.
@@ -36,15 +41,19 @@ The largest difference from the published values is in $\sigma_y$ at $a/h = 10$,
 0.401 against 0.403. The thin-plate check measures the shear-deformation excess,
 about $8\times10^{-4}$ at $a/h = 200$, not an error.
 
-## Open discrepancy
+## The four-layer deflection
 
-The same sources list the centre deflection $\bar w$ of the four-layer plate as
-1.954 at $a/h = 4$ and 0.743 at $a/h = 10$; the code gives 1.937 and 0.737, 0.9 %
-and 0.8 % lower, while it matches 0.4347 at $a/h = 100$ and every tabulated stress.
-More sub-layers do not change the code's values, and neither the top, middle nor
-bottom value of $w$ matches. The sources do not state where through the thickness
-their $\bar w$ is taken, so these two entries are left out of the check until the
-original table is read.
+Published tables list the centre deflection $\bar w$ of the four-layer plate as
+1.954 at $a/h = 4$, 0.743 at $a/h = 10$ and 0.517 at $a/h = 20$. The code gives
+1.937, 0.737 and 0.513, 0.8–0.9 % lower, while it matches 0.4347 at $a/h = 100$
+and every tabulated stress. These three values are left out of the check because
+they do not follow from the stated material: the same solution reproduces the
+independent exact values of {cite:t}`loredo2014` to five digits at every $a/h$,
+thick plates included. Neither the bottom, middle nor top value of $w$, nor a
+change of sub-layer count or of the split of the load between the faces, gives
+1.954 (LM-001 in the
+[bug log](../d/D6_bug_log.md#lm-001)). The original table of {cite:t}`pagano1972`
+has not been read, so the source of the difference is not known.
 
 ## Limits
 
