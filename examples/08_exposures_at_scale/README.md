@@ -5,7 +5,7 @@ section model has a stress state at every ply sample of every element, so the
 package also has array functions. They evaluate every criterion on stresses of any
 shape at once, and give the gradient of each exposure with respect to the stress.
 
-![Puck exposure over the σ2–τ12 plane, timing of array against object calls, and a finite-difference check of the gradients](figures/exposures_at_scale.png)
+![Puck exposure over the σ2–τ12 plane, and a finite-difference check of the gradients](figures/exposures_at_scale.png)
 
 ## The model
 
@@ -48,9 +48,6 @@ g["puck_mode_gap"]                           # how close the state is to a kink
 - **The envelope as a field (left).** The $f = 1$ contour is Puck's envelope from
   example 01, but every point inside also has its exposure. That is what a contour
   plot over a structure shows.
-- **About 10× faster (middle).** The array call evaluates four criteria at about
-  11 µs per state on the machine that drew the figure, against about 120 µs for a
-  loop over the criterion objects. The exact figures depend on the machine.
 - **The gradients are exact (right).** The finite-difference error falls as $h^2$
   from large steps until round-off takes over below about 100 Pa, reaching
   $10^{-11}$. That V shape is what an exact analytic gradient gives; a wrong one
@@ -64,6 +61,11 @@ central difference averages the two. `*_mode_gap` measures how close a state is 
 such a tie: the check state here has a gap of 0.62, while one at
 σ = [600, −80, 0, 0, 0, 40] MPa has $5\times10^{-8}$, and its $\tau_{23}$ and
 $\tau_{13}$ components differ from a central difference for that reason.
+
+**Speed.** The script also prints the time per state: the array call evaluates
+four criteria about 10× faster than a loop over the criterion objects (roughly 15
+against 125 µs per state). The timing depends on the machine, so it is printed
+rather than drawn, and the committed figure stays the same on every run.
 
 **Reference check.** The array exposures equal $1/$`strength_ratio` from
 `MaximumStressCriterion`, `TsaiWuCriterion`, `HashinCriterion("3d")` and

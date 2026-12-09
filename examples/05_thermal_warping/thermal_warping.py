@@ -22,7 +22,14 @@ import numpy as np
 
 from _shared.checks import reference_check
 from _shared.plotting import DIVERGING, SERIES, TEXT_SECONDARY, plt, save
-from laminate_constitutive_model import HygrothermalState, Laminate, create_default_library, solve_strains
+from laminate_constitutive_model import (
+    HygrothermalState,
+    Laminate,
+    create_default_library,
+    integrate_abd,
+    laminate_compliance,
+    solve_strains,
+)
 
 PLY_T = 0.125e-3
 UNSYMMETRIC = [0] * 4 + [90] * 4
@@ -99,6 +106,19 @@ def main():
     for m in (0.005,):
         _, km = solve_strains(unsym, state=HygrothermalState(delta_temperature=DELTA_T, delta_moisture=m))
         print(f"with {m * 100:.1f} % moisture: kappa_x = {km[0]:.3f} 1/m ({km[0] / kappa[0] * 100:.0f} % of the dry value)")
+
+    # the same coupling under a mechanical load: abd = ABD^-1 has a b block
+    print("\nPulled with Nx = 100 N/mm, no temperature change:")
+    for lam, name in ((unsym, "[0_4/90_4]"), (sym, "[0_2/90_2]s")):
+        abd = laminate_compliance(lam)
+        response = abd @ np.array([100e3, 0, 0, 0, 0, 0])
+        print(f"  {name:12s} eps_x = {response[0] * 1e6:6.0f} µε, kappa_x = {round(response[3], 3) + 0.0:6.3f} 1/m, "
+              f"max|b| = {np.abs(abd[:3, 3:]).max():.1e} 1/N")
+    A, B, D = (lambda m: (m[:3, :3], m[:3, 3:], m[3:, 3:]))(integrate_abd(unsym))
+    print(f"  [0_4/90_4] a11 is {laminate_compliance(unsym)[0, 0] * A[0, 0]:.2f} times 1/A11: "
+          "the coupling makes the plate softer in tension than A alone says")
+    reference_check("[0_4/90_4] a block of laminate_compliance against (A - B D^-1 B)^-1",
+                    laminate_compliance(unsym)[:3, :3] * 1e9, np.linalg.inv(A - B @ np.linalg.solve(D, B)) * 1e9, 1e-10)
 
     k_closed = closed_form_curvature(card, 4 * PLY_T, DELTA_T)
     reference_check("[0_4/90_4] kappa_x and -kappa_y against the two-layer closed form",

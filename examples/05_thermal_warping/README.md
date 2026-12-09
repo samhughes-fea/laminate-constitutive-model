@@ -60,5 +60,15 @@ Real thin unsymmetric plates snap to one of two nearly cylindrical shapes
 instead of a saddle. That is a large-deflection effect, outside linear CLPT and
 this package.
 
+**The same coupling under load.** The script also pulls both laminates with
+$N_x$ = 100 N/mm at room temperature, through the compliance
+`laminate_compliance(lam)` $= [ABD]^{-1} = [[a, b], [b^T, d]]$. The symmetric stack
+has $b = 0$ and stretches 1040 µε. The unsymmetric one bends as well,
+$\kappa_x$ = 6.9 1/m, and stretches 2590 µε: when it is free to curl, its tensile
+compliance $a_{11}$ is 2.5 times $1/A_{11}$, because $a = (A - B D^{-1} B)^{-1}$,
+not $A^{-1}$. A coupon of an unsymmetric laminate held flat by its grips behaves
+closer to $A$ alone, so it reads a stiffer modulus than the free plate has. The script checks the $a$ block
+against that formula.
+
 **Reference check.** $\kappa_x$ and $-\kappa_y$ of $[0_4/90_4]$ match the closed
 form of a two-layer cross-ply, from $Q$ (R1.17) and the free strains, to round-off.

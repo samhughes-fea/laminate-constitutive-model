@@ -23,7 +23,15 @@ import numpy as np
 
 from _shared.checks import reference_check
 from _shared.plotting import SERIES, TEXT_SECONDARY, plt, save
-from laminate_constitutive_model import Laminate, create_default_library, ply_stress_strain, solve_strains
+from laminate_constitutive_model import (
+    Laminate,
+    create_default_library,
+    ply_stress_strain,
+    reuter_matrix,
+    solve_strains,
+    strain_transformation,
+    stress_transformation,
+)
 
 PLY_T = 0.125e-3
 ANGLES = [0, 45, -45, 90, 90, -45, 45, 0]
@@ -82,6 +90,19 @@ def main():
         k = int(rec.ply_index[i])
         print(f"{k:4d}{ANGLES[k]:7d}{rec.position[i]:>8}{z_mm[i]:9.3f}" +
               "".join(f"{v / 1e6:9.1f}" for v in (rec.stress_global[i, 0], *rec.stress_material[i])))
+
+    # the same rotation by hand, for the top of the +45° ply (sample 3)
+    i = 3
+    T, R = stress_transformation(ANGLES[1]), reuter_matrix()
+    by_hand_stress = T @ rec.stress_global[i]                        # {s1, s2, t12} = T {sx, sy, txy}
+    by_hand_strain = R @ T @ np.linalg.inv(R) @ rec.strain_global[i]  # engineering shear strain needs Reuter's R
+    print(f"\n+45° ply, top: T sigma_xy = {by_hand_stress / 1e6} MPa, "
+          f"R T R^-1 eps_xy = {by_hand_strain * 1e6} µε")
+    print("strain_transformation(45) equals R T R^-1:",
+          np.allclose(strain_transformation(ANGLES[1]), R @ T @ np.linalg.inv(R), rtol=0, atol=1e-15))
+    reference_check("stress and strain rotated by hand with T and R T R^-1 against ply_stress_strain (+45° ply)",
+                    np.concatenate([by_hand_stress / 1e6, by_hand_strain * 1e6]),
+                    np.concatenate([rec.stress_material[i] / 1e6, rec.strain_material[i] * 1e6]), 1e-12)
 
     N_out, M_out = resultants(rec, lam)
     reference_check("integrated ply stresses give back the applied N and M",
