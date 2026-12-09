@@ -1,6 +1,6 @@
 # 01 · Failure envelopes of a unidirectional ply
 
-The four failure criteria in the package agree on uniaxial strength by
+The five ply failure criteria drawn here agree on uniaxial strength by
 construction but differ under combined stress. This example draws each
 criterion's failure envelope for a T300/5208 ply in two stress planes.
 
@@ -11,7 +11,7 @@ criterion's failure envelope for a T300/5208 ply in two stress planes.
 | Item | Value |
 |---|---|
 | Material | T300/5208: Xt = Xc = 1500, Yt = 40, Yc = 246, S12 = 68 MPa |
-| Criteria | `MaximumStressCriterion`, `TsaiHillCriterion`, `TsaiWuCriterion` (textbook F12* = −1/2, the default), `HashinCriterion("2d")` |
+| Criteria | `MaximumStressCriterion`, `TsaiHillCriterion`, `TsaiWuCriterion` (textbook F12* = −1/2, the default), `HashinCriterion("2d")`, `PuckCriterion` (default inclination parameters) |
 | Load paths | 720 radial directions in each plane |
 
 ```bash
@@ -36,7 +36,7 @@ directions in each plane.
 
 ## Reading the figure
 
-- **σ1–σ2 (left).** Maximum stress and Hashin 2D coincide here (Hashin's fibre
+- **σ1–σ2 (left).** Maximum stress, Hashin 2D and Puck coincide here (their fibre
   and matrix modes are independent when τ12 = 0), giving a rectangle. Tsai-Hill
   rounds the corners. Tsai-Wu is one smooth ellipse. Because of the large
   difference between Yt and Yc, it allows fibre stresses beyond Xt when σ2 is
@@ -52,11 +52,17 @@ directions in each plane.
   | Maximum stress | 96 MPa |
   | Tsai-Hill | 93 MPa |
   | Hashin 2D | 96 MPa |
+  | Puck | 123 MPa |
   | Tsai-Wu | 139 MPa |
 
   Tsai-Wu's linear terms raise the shear strength under transverse compression
-  by about 45% over the other three criteria.
+  by about 45 % over maximum stress, Tsai-Hill and Hashin. Puck does so on
+  physical grounds: compression closes the fracture plane, and friction on it
+  carries shear. Its shear strength rises from 68 MPa to about 89 MPa at
+  σ2 = −100 MPa, then falls as the inclined fracture plane takes over.
 
-The criteria plug into shell-fem's `ProgressiveDamageAnalysis` and
-`ResultsExtractor(criterion=...)` the same way
-([shell-fem examples](https://github.com/samhughes-fea/shell-fem/tree/main/examples)).
+**Reference check.** Every criterion's envelope passes through Xt, Xc, Yt, Yc and
+S12 on the axes, as each is built to.
+
+The same criteria, by name, drive the laminate first-ply failure envelopes of
+example 06.

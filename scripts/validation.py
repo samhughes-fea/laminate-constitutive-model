@@ -38,6 +38,7 @@ from laminate_constitutive_model import (  # noqa: E402
     MaximumStressCriterion,
     NavierPlate,
     PaganoPlate,
+    PuckCriterion,
     Ply,
     PuckParameters,
     RefinedZigZagModel,
@@ -543,12 +544,12 @@ def _():
     return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion="max_stress").load_factor, hand)
 
 
-@check("V4", "example 01: envelope radius along ±σ1, ±σ2 and τ12 equals Xt, Xc, Yt, Yc, S12 (four criteria)",
+@check("V4", "example 01: envelope radius along ±σ1, ±σ2 and τ12 equals Xt, Xc, Yt, Yc, S12 (five criteria)",
        "uniaxial strengths", 1e-9, "examples/01_failure_envelopes")
 def _():
     st = CFRP.strength
     errs = []
-    for c in (MaximumStressCriterion(), TsaiHillCriterion(), TsaiWuCriterion(), HashinCriterion("2d")):
+    for c in (MaximumStressCriterion(), TsaiHillCriterion(), TsaiWuCriterion(), HashinCriterion("2d"), PuckCriterion()):
         for k, sign, ref in ((0, 1, st.Xt), (0, -1, st.Xc), (1, 1, st.Yt), (1, -1, st.Yc), (5, 1, st.S12)):
             stress = np.zeros(6)
             stress[k] = sign * 1e6
