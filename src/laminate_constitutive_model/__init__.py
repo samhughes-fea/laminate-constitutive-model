@@ -82,6 +82,7 @@ from .laminate_kinematics import (
     TheoryKinematics,
     ThroughThicknessBasis,
     ThroughThicknessRecovery,
+    equilibrium_shear_correction,
     integrate_abd,
     ply_stress_strain,
 )

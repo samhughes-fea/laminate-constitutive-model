@@ -192,6 +192,28 @@ A_s = \frac56\,hG,\qquad k = \frac56 .
 The derivation holds for a homogeneous section; for a laminate $k = 5/6$ is an
 approximation, and the zig-zag and layerwise theories of R5 and R6 replace it.
 
+**Energy-consistent factor.** The same argument works for any stack
+{cite:p}`whitney1973`. In cylindrical bending along $y$, the bending stress is
+$\sigma_{yy} = E(z)(z - z_n)\kappa$ with $E = \bar Q_{22}$ of each ply, the neutral
+axis $z_n = \int E z\,dz / \int E\,dz$ and $D = \int E (z - z_n)^2 dz$. Equilibrium
+with a shear resultant $q$ gives $\tau(z) = \frac{q}{D}\int_{z_b}^{z} E(\zeta)
+(\zeta - z_n)\,d\zeta$, which stores $\tfrac12 q^2 \int \tau^2/(q^2 G)\,dz$ with
+$G = \bar Q_{s,11}$ (the $yz$ entry). Matching $q^2/(2A)$:
+
+\begin{equation*}
+A_{yz} = \Big(\int \frac{\hat\tau^2}{G}\,dz\Big)^{-1},\qquad
+k_{yz} = \frac{A_{yz}}{\int G\,dz},\qquad
+A_{s,ij} = \sqrt{k_i k_j}\sum \bar Q_{s,ij} h ,
+\tag{R4.13}
+\end{equation*}
+
+with $\hat\tau = \tau/q$, and $k_{xz}$ the same with $\bar Q_{11}$ and the $xz$ entry.
+$\hat\tau$ is quadratic in each ply, so three Gauss points per ply integrate it
+exactly. A homogeneous section gives $k = 5/6$ again. A sandwich with thin faces at
+distance $d$ on a core of thickness $t_c$ gives $A \approx G_c d^2/t_c$, the
+classical sandwich shear stiffness, where $k = 5/6$ is dominated by the faces and can
+overstate it several times.
+
 ### 3.7 The condensed section
 
 A shell element with six degrees of freedom per node uses only the leading blocks:
@@ -222,6 +244,7 @@ their enrichment.
 | (R4.7) | {py:func}`~laminate_constitutive_model.integrate_abd`, `laminate_kinematics.integrate_shear` |
 | (R4.9) | {py:meth}`ThroughThicknessRecovery.transverse_shear_stress <laminate_constitutive_model.ThroughThicknessRecovery.transverse_shear_stress>`, which `FSDTModel` inherits |
 | (R4.10), (R4.12) | {py:meth}`FSDTModel.transverse_shear_matrix <laminate_constitutive_model.FSDTModel.transverse_shear_matrix>`, with `shear_correction` (default 5/6) |
+| (R4.13) | {py:func}`~laminate_constitutive_model.equilibrium_shear_correction`; `FSDTModel(shear_correction="equilibrium")` |
 | Section 3.7 | {py:meth}`SectionModel.section_stiffness <laminate_constitutive_model.SectionModel.section_stiffness>`, returning a {py:class}`~laminate_constitutive_model.SectionStiffness` |
 
 ## 6. Limits
@@ -233,7 +256,9 @@ their enrichment.
    equilibrium recovery, for interlaminar shear.
 3. **The value of $k$.** $5/6$ is exact in energy only for a homogeneous section.
    For sandwich or strongly graded stacks it can be far from the energetically
-   consistent value; `shear_correction` accepts any value in $(0, 1]$.
+   consistent value; `shear_correction` accepts any value in $(0, 1]$, or
+   `"equilibrium"` for (R4.13). (R4.13) assumes cylindrical bending in each
+   direction separately; the off-diagonal entry is scaled by $\sqrt{k_i k_j}$.
 4. **Tabulation must include the interfaces.** (R4.8) is exact only if no interval
    spans two plies; every basis in the package is tabulated at the ply interfaces
    or a refinement of them.
@@ -248,10 +273,12 @@ These results are checked by `tests/test_kinematics.py`; [V2](../v/V2_through_th
 | (R4.10) | $\mathbf{A}_s$ equals $k\sum\bar{\mathbf{Q}}_s h$, for $k = 5/6$ and $k = 1$ | `test_fsdt_shear_correction` |
 | (R4.11), (R4.12) | the parabolic-stress energy of one ply equals the energy of FSDT with $k = 5/6$ | `test_shear_correction_matches_parabolic_shear_energy` |
 | (R4.9) | FSDT shear stress jumps at interfaces | `test_fsdt_shear_stress_jumps_at_interfaces` |
+| (R4.13) | $k = 5/6$ for one angled ply; a thin-faced sandwich within 2 % of $G_c d^2/t_c$; a mixed unsymmetric stack against an independent fine-grid integration to $10^{-5}$ | `test_equilibrium_shear_correction_of_a_homogeneous_section_is_five_sixths`, `test_equilibrium_shear_of_a_sandwich_is_the_core_over_the_face_distance`, `test_equilibrium_shear_correction_matches_quadrature` |
 
 ## 8. References
 
 Cited above: {cite:t}`reissner1945` and {cite:t}`mindlin1951` for first-order shear
 deformation plate theory, and {cite:t}`reddy2004` for its laminated form and the
-shear correction factor. Full entries are in the
+shear correction factor, and {cite:t}`whitney1973` for the energy-consistent factor
+of a laminate. Full entries are in the
 [bibliography](R0_notation.md#bibliography).

@@ -616,6 +616,47 @@ def harmonic_shear_stiffness(laminate: Laminate) -> np.ndarray:
     return np.linalg.inv(S_mean)
 
 
+def equilibrium_shear_correction(laminate: Laminate) -> np.ndarray:
+    """Energy-consistent shear correction factors from cylindrical bending [R4].
+
+    For each direction the shear stress that equilibrates a linearly varying bending
+    stress, ``tau(z) = Q / D int_{z_b}^{z} E (zeta - z_n) dzeta`` with ``E`` the ply's
+    ``Qbar_11`` (or ``Qbar_22``), ``z_n`` the neutral axis and ``D = int E (z - z_n)^2``,
+    stores ``Q^2 / 2 int tau^2 / G dz``. Matching ``Q^2 / (2 A)`` gives the section's
+    shear stiffness ``A = (int tau^2 / G dz)^-1`` and ``k = A / int G dz`` (R4.13). A
+    homogeneous section gives ``k = 5/6``; a sandwich gives ``A`` close to ``G_c d^2 / t_c``.
+
+    Parameters
+    ----------
+    laminate : Laminate
+        The laminate.
+
+    Returns
+    -------
+    numpy.ndarray
+        ``(k_yz, k_xz)``, the order of the rows of ``transverse_shear_matrix``.
+    """
+    bounds = laminate.ply_bounds()
+    xg, wg = np.polynomial.legendre.leggauss(3)
+    out = np.zeros(2)
+    for r, (i_bend, i_shear) in enumerate(((1, 0), (0, 1))):  # yz: bending in y; xz: bending in x
+        E = np.array([float(p.Q_bar[i_bend, i_bend]) for p in laminate.plies])
+        G = np.array([float(p.Q_bar_s[i_shear, i_shear]) for p in laminate.plies])
+        zb = np.array([b[0] for b in bounds])
+        zt = np.array([b[1] for b in bounds])
+        h = zt - zb
+        zn = float(np.sum(E * (zt**2 - zb**2) / 2.0) / np.sum(E * h))
+        D = float(np.sum(E * ((zt - zn) ** 3 - (zb - zn) ** 3) / 3.0))
+        tau0, flex = 0.0, 0.0
+        for k in range(laminate.n_plies):
+            z = 0.5 * (zb[k] + zt[k]) + 0.5 * h[k] * xg
+            tau = tau0 + E[k] * ((z - zn) ** 2 - (zb[k] - zn) ** 2) / (2.0 * D)
+            flex += 0.5 * h[k] * float(np.sum(wg * tau**2)) / G[k]
+            tau0 += E[k] * ((zt[k] - zn) ** 2 - (zb[k] - zn) ** 2) / (2.0 * D)
+        out[r] = (1.0 / flex) / float(np.sum(G * h))
+    return out
+
+
 # ---------------------------------------------------------------------------
 # Interfaces
 # ---------------------------------------------------------------------------
@@ -889,13 +930,16 @@ class FSDTModel(KinematicModel):
 
     Parameters
     ----------
-    shear_correction : float, optional
-        k, in (0, 1]. Default 5/6.
+    shear_correction : float or "equilibrium", optional
+        k, in (0, 1]. Default 5/6. ``"equilibrium"`` takes each direction's energy-consistent
+        factor from ``equilibrium_shear_correction`` (R4.13), with
+        ``A_s,ij = sqrt(k_i k_j) sum Qbar_s,ij h``; use it for sandwich and strongly graded
+        stacks, where 5/6 lets the stiff faces hide a soft core.
 
     Raises
     ------
     ValueError
-        If ``shear_correction`` is outside (0, 1].
+        If ``shear_correction`` is outside (0, 1] and not ``"equilibrium"``.
     """
 
     name = "FSDT"
@@ -909,7 +953,13 @@ class FSDTModel(KinematicModel):
         adds="transverse shear deformation, with a shear correction factor k",
     )
 
-    def __init__(self, shear_correction: float = 5.0 / 6.0):
+    def __init__(self, shear_correction: float | str = 5.0 / 6.0):
+        self.shear_correction: float | str
+        if isinstance(shear_correction, str):
+            if shear_correction != "equilibrium":
+                raise ValueError("shear_correction must lie in (0, 1] or be 'equilibrium'")
+            self.shear_correction = shear_correction
+            return
         if not 0.0 < shear_correction <= 1.0:
             raise ValueError("shear_correction must lie in (0, 1]")
         self.shear_correction = float(shear_correction)
@@ -942,6 +992,9 @@ class FSDTModel(KinematicModel):
         numpy.ndarray
             2 x 2 matrix [N/m].
         """
+        if isinstance(self.shear_correction, str):
+            k = np.sqrt(equilibrium_shear_correction(laminate))
+            return np.outer(k, k) * integrate_shear(laminate)
         return self.shear_correction * integrate_shear(laminate)
 
 

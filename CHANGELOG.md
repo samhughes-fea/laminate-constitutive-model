@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `equilibrium_shear_correction` and `FSDTModel(shear_correction="equilibrium")`: the energy-consistent transverse shear stiffness of any stack from cylindrical bending (R4.13, Whitney 1973). A homogeneous section gives 5/6 again; a sandwich gives the core's `G_c d^2 / t_c`, where 5/6 lets the stiff faces overstate it several times. The API snapshot records the wider `shear_correction` type (`float | str`); `float` values work as before (#109, #110).
+
 ### Deprecated
 
 - `apply_operating_temperature` warns with a `DeprecationWarning` and will be removed in a later minor release. It works on shell-fem's mesh and load case, and shell-fem now has its own (`shell_fem.apply_operating_temperature`, built on `laminate_at_temperature`) (#45, #105).

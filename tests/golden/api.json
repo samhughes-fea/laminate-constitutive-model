@@ -55,7 +55,7 @@
    "abd_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'",
    "transverse_shear_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'"
   },
-  "signature": "(shear_correction: 'float' = 0.8333333333333334)"
+  "signature": "(shear_correction: 'float | str' = 0.8333333333333334)"
  },
  "laminate_constitutive_model.FailureCriterion": {
   "kind": "class",
@@ -422,6 +422,10 @@
  "laminate_constitutive_model.create_section_model": {
   "kind": "function",
   "signature": "(name: 'str', **options) -> 'SectionModel'"
+ },
+ "laminate_constitutive_model.equilibrium_shear_correction": {
+  "kind": "function",
+  "signature": "(laminate: 'Laminate') -> 'np.ndarray'"
  },
  "laminate_constitutive_model.first_ply_failure": {
   "kind": "function",
