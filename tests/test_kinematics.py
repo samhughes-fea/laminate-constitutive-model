@@ -5,10 +5,14 @@ trapezoid = getattr(np, "trapezoid", None) or np.trapz
 
 from laminate_constitutive_model import (
     CLPTModel,
+    ElasticProperties3D,
     FSDTModel,
     Laminate,
     LayerwiseModel,
+    MaterialCard,
+    Ply,
     RefinedZigZagModel,
+    equilibrium_shear_correction,
     integrate_abd,
 )
 
@@ -61,6 +65,60 @@ def test_fsdt_shear_correction(unsymmetric):
     assert np.allclose(FSDTModel(1.0).transverse_shear_matrix(unsymmetric), raw)
     with pytest.raises(ValueError):
         FSDTModel(0.0)
+
+
+def _sandwich(face, tc, tf=1e-3):
+    foam = MaterialCard("foam", ElasticProperties3D.isotropic(105e6, 0.31), None)
+    return Laminate([Ply(face, tf), Ply(foam, tc), Ply(face, tf)])
+
+
+def _equilibrium_shear_by_quadrature(lam, i_bend, i_shear, n=4000):
+    """The energy-consistent shear stiffness on a fine midpoint grid (R4.13)."""
+    z, E, G, dz = [], [], [], []
+    for p, (zb, zt) in zip(lam.plies, lam.ply_bounds()):
+        edges = np.linspace(zb, zt, n + 1)
+        z += list(0.5 * (edges[1:] + edges[:-1]))
+        dz += list(np.diff(edges))
+        E += [p.Q_bar[i_bend, i_bend]] * n
+        G += [p.Q_bar_s[i_shear, i_shear]] * n
+    z, E, G, dz = map(np.asarray, (z, E, G, dz))
+    zn = np.sum(E * z * dz) / np.sum(E * dz)
+    D = np.sum(E * (z - zn) ** 2 * dz)
+    tau = (np.cumsum(E * (z - zn) * dz) - 0.5 * E * (z - zn) * dz) / D
+    return 1.0 / np.sum(tau**2 / G * dz)
+
+
+def test_equilibrium_shear_correction_of_a_homogeneous_section_is_five_sixths(cfrp):
+    lam = Laminate.from_angles(cfrp, [30], 2e-3)
+    assert np.allclose(equilibrium_shear_correction(lam), 5.0 / 6.0, rtol=1e-12)
+    raw = sum(p.Q_bar_s * p.thickness for p in lam.plies)
+    assert np.allclose(FSDTModel("equilibrium").transverse_shear_matrix(lam), 5.0 / 6.0 * raw, rtol=1e-12)
+
+
+def test_equilibrium_shear_of_a_sandwich_is_the_core_over_the_face_distance(cfrp):
+    """Thin stiff faces on a soft core: A close to G_c d^2 / t_c (faces at distance d), far below 5/6."""
+    tc, tf = 20e-3, 0.5e-3
+    lam = _sandwich(cfrp, tc, tf)
+    As = FSDTModel("equilibrium").transverse_shear_matrix(lam)
+    Gc = 105e6 / (2 * 1.31)
+    assert As[0, 0] == pytest.approx(Gc * (tc + tf) ** 2 / tc, rel=0.02)
+    assert As[1, 1] == pytest.approx(Gc * (tc + tf) ** 2 / tc, rel=0.02)
+    assert FSDTModel().transverse_shear_matrix(lam)[0, 0] > 4 * As[0, 0]
+
+
+def test_equilibrium_shear_correction_matches_quadrature(cfrp, aluminium):
+    """Unsymmetric, angled and mixed stacks against an independent fine-grid integration."""
+    lam = Laminate([Ply(cfrp, 0.3e-3, 0), Ply(cfrp, 0.5e-3, 45), Ply(aluminium, 1e-3), Ply(cfrp, 0.2e-3, -30)])
+    k = equilibrium_shear_correction(lam)
+    raw = sum(p.Q_bar_s * p.thickness for p in lam.plies)
+    for r, (i_bend, i_shear) in enumerate(((1, 0), (0, 1))):
+        A = _equilibrium_shear_by_quadrature(lam, i_bend, i_shear)
+        assert k[r] * raw[i_shear, i_shear] == pytest.approx(A, rel=1e-5)
+    As = FSDTModel("equilibrium").transverse_shear_matrix(lam)
+    assert np.allclose(As, As.T)
+    assert As[0, 1] == pytest.approx(np.sqrt(k[0] * k[1]) * raw[0, 1], rel=1e-12)
+    with pytest.raises(ValueError):
+        FSDTModel("parabolic")
 
 
 def test_clpt_shear_is_penalty(unsymmetric):
