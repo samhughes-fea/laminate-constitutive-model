@@ -34,6 +34,7 @@ The public names and their stability are listed in [U6](../u/U6_stability.md).
 
 | Version | Date | Notes |
 |---|---|---|
+| 0.9.0 | 2026-12-10 | The energy-consistent transverse shear stiffness of any stack (`equilibrium_shear_correction`, `FSDTModel("equilibrium")`, R4.13), which gives a sandwich its core's shear; `apply_operating_temperature` deprecated; examples 01 and 04 to 10 |
 | 0.8.0 | 2026-12-09 | Material cards without published strengths (`MaterialCard.strength` may be `None`; `require_strength`, `has_strength`); Hashin's finite strength ratio under transverse compression below Yc (FC-001) |
 | 0.7.0 | 2026-12-09 | `MaterialStrength` (per-material Tsai–Wu interaction and Puck parameters), `ElasticProperties3D.from_ply_constants`, and the general 3D rotation `ply_axes_3d`, `bond_matrix_3d`, `rotate_stiffness_to_axes`; the public-API snapshot |
 | 0.6.0 | 2026-12-05 | The through-thickness theory hierarchy and its element interface (`TheoryKinematics`, `dofs_per_node`, `create_section_model`); laminate compliance, engineering constants, `solve_strains` and `first_ply_failure`; `NavierPlate` and every theory measured against Pagano (V7) |
