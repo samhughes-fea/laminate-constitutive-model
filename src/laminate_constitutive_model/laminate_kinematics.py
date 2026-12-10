@@ -954,6 +954,7 @@ class FSDTModel(KinematicModel):
     )
 
     def __init__(self, shear_correction: float | str = 5.0 / 6.0):
+        self.shear_correction: float | str
         if isinstance(shear_correction, str):
             if shear_correction != "equilibrium":
                 raise ValueError("shear_correction must lie in (0, 1] or be 'equilibrium'")
@@ -991,7 +992,7 @@ class FSDTModel(KinematicModel):
         numpy.ndarray
             2 x 2 matrix [N/m].
         """
-        if self.shear_correction == "equilibrium":
+        if isinstance(self.shear_correction, str):
             k = np.sqrt(equilibrium_shear_correction(laminate))
             return np.outer(k, k) * integrate_shear(laminate)
         return self.shear_correction * integrate_shear(laminate)
