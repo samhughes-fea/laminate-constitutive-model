@@ -8,7 +8,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
-- Full expansion tensor: `HygrothermalProperties` takes 6-component thermal and moisture expansion in material axes, with the shear terms `alpha23`, `alpha13`, `alpha12`, `beta23`, `beta13` and `beta12` (default 0), and `HygrothermalProperties.from_vectors(alpha, beta)` builds it from two 6-vectors, so monoclinic and general materials can be described. The three-coefficient form is unchanged, and with zero shear terms every result is the same bit for bit. A `Ply` refuses non-zero 23 and 13 terms (`is_monoclinic_about_z`), so on the laminate path only `alpha12` and `beta12` are new and the free transverse shear strain stays zero (R7). The API snapshot records the new optional fields and members (#114).
+- Full expansion tensor: `HygrothermalProperties` takes 6-component thermal and moisture expansion in material axes, with the shear terms `alpha23`, `alpha13`, `alpha12`, `beta23`, `beta13` and `beta12` (default 0), and `HygrothermalProperties.from_vectors(alpha, beta)` builds it from two 6-vectors, so monoclinic and general materials can be described. The three-coefficient form is unchanged, and with zero shear terms every result is the same bit for bit. A `Ply` refuses non-zero 23 and 13 terms (`is_monoclinic_about_z`), so on the laminate path only `alpha12` and `beta12` are new and the free transverse shear strain stays zero (R7). The API snapshot records the new optional fields and members (#114, #117).
 
 ## [0.9.0] - 2026-12-10
 
