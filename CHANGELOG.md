@@ -9,6 +9,7 @@ All notable changes to this project are listed here. The format follows
 ### Added
 
 - `AnisotropicProperties3D`: a ply's elastic law from any symmetric positive-definite 6 x 6 stiffness, with `Q` and `Q_s` from the plane-stress blocks of its compliance (R1.23, R1.24), and the `ElasticMaterial3D` protocol that it and `ElasticProperties3D` satisfy; `MaterialCard.elastic` is typed against the protocol and checked against it. `is_monoclinic_z` and `is_orthotropic` test a stiffness. `Ply` refuses a stiffness not monoclinic about z, and `PaganoPlate` and `NavierPlate` one not orthotropic. A temperature table with a general law interpolates C. The API snapshot records the wider `MaterialCard.elastic` type; `ElasticProperties3D` works as before (#113, #118).
+- Full expansion tensor: `HygrothermalProperties` takes 6-component thermal and moisture expansion in material axes, with the shear terms `alpha23`, `alpha13`, `alpha12`, `beta23`, `beta13` and `beta12` (default 0), and `HygrothermalProperties.from_vectors(alpha, beta)` builds it from two 6-vectors, so monoclinic and general materials can be described. The three-coefficient form is unchanged, and with zero shear terms every result is the same bit for bit. A `Ply` refuses non-zero 23 and 13 terms (`is_monoclinic_about_z`), so on the laminate path only `alpha12` and `beta12` are new and the free transverse shear strain stays zero (R7). The API snapshot records the new optional fields and members (#114, #117).
 
 ## [0.9.0] - 2026-12-10
 

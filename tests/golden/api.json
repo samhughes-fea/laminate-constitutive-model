@@ -148,9 +148,11 @@
   "kind": "class",
   "members": {
    "alpha_vector": "(self) -> 'np.ndarray'",
-   "beta_vector": "(self) -> 'np.ndarray'"
+   "beta_vector": "(self) -> 'np.ndarray'",
+   "from_vectors": "(cls, alpha: 'ArrayLike', beta: 'Optional[ArrayLike]' = None, reference_temperature: 'float' = 0.0) -> \"'HygrothermalProperties'\"",
+   "is_monoclinic_about_z": ""
   },
-  "signature": "(alpha1: 'float', alpha2: 'float', alpha3: 'Optional[float]' = None, beta1: 'float' = 0.0, beta2: 'float' = 0.0, beta3: 'Optional[float]' = None, reference_temperature: 'float' = 0.0) -> None"
+  "signature": "(alpha1: 'float', alpha2: 'float', alpha3: 'Optional[float]' = None, beta1: 'float' = 0.0, beta2: 'float' = 0.0, beta3: 'Optional[float]' = None, reference_temperature: 'float' = 0.0, alpha23: 'float' = 0.0, alpha13: 'float' = 0.0, alpha12: 'float' = 0.0, beta23: 'float' = 0.0, beta13: 'float' = 0.0, beta12: 'float' = 0.0) -> None"
  },
  "laminate_constitutive_model.HygrothermalState": {
   "kind": "class",

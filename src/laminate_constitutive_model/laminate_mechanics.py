@@ -221,7 +221,9 @@ class Ply:
         If the thickness is not positive and finite, or the material's stiffness is
         not monoclinic about z (:func:`~laminate_constitutive_model.is_monoclinic_z`):
         the split into ``Q`` and ``Q_s``, which every through-thickness theory uses,
-        holds only when in-plane and transverse shear do not couple [R1.25].
+        holds only when in-plane and transverse shear do not couple [R1.25]. For the
+        same reason, the material's expansion may have no transverse shear term
+        (alpha23, alpha13, beta23 or beta13) [R7].
     """
 
     __slots__ = ("_material", "_thickness", "_angle", "_name", "_Q", "_Q_s", "_Q_bar", "_Q_bar_s", "_T", "_T_s")
@@ -239,6 +241,12 @@ class Ply:
             )
         if not np.isfinite(thickness) or thickness <= 0.0:
             raise ValueError("Ply thickness must be positive")
+        hygrothermal = material.hygrothermal
+        if hygrothermal is not None and not hygrothermal.is_monoclinic_about_z:
+            raise ValueError(
+                f"{material.name}: a Ply needs expansion monoclinic about z; "
+                "alpha23, alpha13, beta23 and beta13 must be zero"
+            )
         self._material = material
         self._thickness = float(thickness)
         self._angle = float(angle)
