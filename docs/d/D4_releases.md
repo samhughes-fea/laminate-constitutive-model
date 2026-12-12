@@ -35,6 +35,7 @@ The public names and their stability are listed in [U6](../u/U6_stability.md).
 
 | Version | Date | Notes |
 |---|---|---|
+| 0.10.0 | 2026-12-12 | The generalised section-model packages: a general anisotropic 3D ply stiffness (`AnisotropicProperties3D`), the full expansion tensor, per-ply through-thickness profiles with an eigenstrain (`ThroughThicknessProfile`) and layup derivatives with respect to ply angle and thickness (R12); plybook named as a consumer, with the hand-off contract in D1 |
 | 0.9.0 | 2026-12-10 | The energy-consistent transverse shear stiffness of any stack (`equilibrium_shear_correction`, `FSDTModel("equilibrium")`, R4.13), which gives a sandwich its core's shear; `apply_operating_temperature` deprecated; examples 01 and 04 to 10 |
 | 0.8.0 | 2026-12-09 | Material cards without published strengths (`MaterialCard.strength` may be `None`; `require_strength`, `has_strength`); Hashin's finite strength ratio under transverse compression below Yc (FC-001) |
 | 0.7.0 | 2026-12-09 | `MaterialStrength` (per-material Tsai–Wu interaction and Puck parameters), `ElasticProperties3D.from_ply_constants`, and the general 3D rotation `ply_axes_3d`, `bond_matrix_3d`, `rotate_stiffness_to_axes`; the public-API snapshot |
