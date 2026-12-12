@@ -1,6 +1,6 @@
 # Hygrothermal loads
 
-Expansion coefficients, environmental states and resultants [R7].
+Expansion coefficients, environmental states (linear, or per-ply polynomials with an eigenstrain) and resultants [R7].
 
 ```{eval-rst}
 .. currentmodule:: laminate_constitutive_model
@@ -12,5 +12,14 @@ Expansion coefficients, environmental states and resultants [R7].
    :members:
 
 .. autoclass:: HygrothermalEngine
+   :members:
+
+.. autoclass:: ThroughThicknessState
+   :members:
+
+.. autoclass:: ThroughThicknessProfile
+   :members:
+
+.. autoclass:: PlyProfile
    :members:
 ```

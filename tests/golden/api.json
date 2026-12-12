@@ -138,13 +138,15 @@
  "laminate_constitutive_model.HygrothermalEngine": {
   "kind": "class",
   "members": {
+   "free_strain_in_ply": "(self, laminate: \"'Laminate'\", k: 'int', state: 'ThroughThicknessState', z: 'float') -> 'np.ndarray'",
+   "free_strain_polynomial": "(self, laminate: \"'Laminate'\", k: 'int', state: 'ThroughThicknessState') -> 'np.ndarray'",
    "global_expansion_coefficients": "(self, ply: \"'Ply'\") -> 'Tuple[np.ndarray, np.ndarray]'",
    "global_free_strain": "(self, ply: \"'Ply'\", state: 'HygrothermalState', z: 'float', mid_plane: 'float' = 0.0) -> 'np.ndarray'",
    "global_free_strain_3d": "(self, ply: \"'Ply'\", state: 'HygrothermalState', z: 'float', mid_plane: 'float' = 0.0) -> 'np.ndarray'",
    "material_free_strain": "(props: 'HygrothermalProperties', delta_temperature: 'float', delta_moisture: 'float') -> 'np.ndarray'",
    "properties_of": "(ply: \"'Ply'\") -> 'HygrothermalProperties'",
-   "resultant_vector": "(self, laminate: \"'Laminate'\", state: 'HygrothermalState') -> 'np.ndarray'",
-   "resultants": "(self, laminate: \"'Laminate'\", state: 'HygrothermalState') -> 'Tuple[np.ndarray, np.ndarray]'"
+   "resultant_vector": "(self, laminate: \"'Laminate'\", state: 'ThroughThicknessState') -> 'np.ndarray'",
+   "resultants": "(self, laminate: \"'Laminate'\", state: 'ThroughThicknessState') -> 'Tuple[np.ndarray, np.ndarray]'"
   },
   "signature": "()"
  },
@@ -163,9 +165,10 @@
   "members": {
    "is_null": "",
    "is_uniform": "",
-   "moisture_at": "(self, z: 'float') -> 'float'",
+   "moisture_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'float'",
+   "ply_polynomials": "(self, laminate: \"'Laminate'\", k: 'int') -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'",
    "scaled": "(self, factor: 'float') -> \"'HygrothermalState'\"",
-   "temperature_at": "(self, z: 'float') -> 'float'"
+   "temperature_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'float'"
   },
   "signature": "(delta_temperature: 'float' = 0.0, delta_moisture: 'float' = 0.0, temperature_gradient: 'float' = 0.0, moisture_gradient: 'float' = 0.0) -> None"
  },
@@ -310,6 +313,19 @@
   },
   "signature": "(material: 'MaterialCard', thickness: 'float', angle: 'float' = 0.0, name: 'Optional[str]' = None)"
  },
+ "laminate_constitutive_model.PlyProfile": {
+  "kind": "class",
+  "members": {
+   "degree": "",
+   "eigenstrain_at": "(self, zeta: 'float') -> 'np.ndarray'",
+   "is_null": "",
+   "moisture_at": "(self, zeta: 'float') -> 'float'",
+   "polynomials": "(self) -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'",
+   "scaled": "(self, factor: 'float') -> \"'PlyProfile'\"",
+   "temperature_at": "(self, zeta: 'float') -> 'float'"
+  },
+  "signature": "(temperature: 'Tuple[float, ...]' = (), moisture: 'Tuple[float, ...]' = (), eigenstrain: 'Tuple[Tuple[float, ...], ...]' = ()) -> None"
+ },
  "laminate_constitutive_model.PlyStressStrain": {
   "kind": "class",
   "members": {},
@@ -396,6 +412,22 @@
   },
   "signature": "(z_nodes: 'np.ndarray', values: 'np.ndarray', signature: 'Tuple', labels: 'Tuple[str, ...]' = ()) -> None"
  },
+ "laminate_constitutive_model.ThroughThicknessProfile": {
+  "kind": "class",
+  "members": {
+   "degree": "",
+   "eigenstrain_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'np.ndarray'",
+   "from_state": "(cls, state: 'HygrothermalState', laminate: \"'Laminate'\") -> \"'ThroughThicknessProfile'\"",
+   "is_null": "",
+   "moisture_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'float'",
+   "n_plies": "",
+   "per_ply": "(cls, temperature: 'Optional[Sequence[Coefficients]]' = None, moisture: 'Optional[Sequence[Coefficients]]' = None, eigenstrain: 'Optional[Sequence]' = None, n_plies: 'Optional[int]' = None) -> \"'ThroughThicknessProfile'\"",
+   "ply_polynomials": "(self, laminate: \"'Laminate'\", k: 'int') -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'",
+   "scaled": "(self, factor: 'float') -> \"'ThroughThicknessProfile'\"",
+   "temperature_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'float'"
+  },
+  "signature": "(plies: 'Tuple[PlyProfile, ...]') -> None"
+ },
  "laminate_constitutive_model.ThroughThicknessRecovery": {
   "kind": "class",
   "members": {
@@ -403,6 +435,16 @@
    "transverse_shear_stress": "(self, laminate: 'Laminate', z: 'float', gamma0: 'np.ndarray', side: 'str' = 'above') -> 'np.ndarray'"
   },
   "signature": "()"
+ },
+ "laminate_constitutive_model.ThroughThicknessState": {
+  "kind": "class",
+  "members": {
+   "is_null": "",
+   "ply_polynomials": "(self, laminate: \"'Laminate'\", k: 'int') -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'",
+   "scaled": "(self, factor: 'float') -> 'Any'",
+   "temperature_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'float'"
+  },
+  "signature": "(*args, **kwargs)"
  },
  "laminate_constitutive_model.TsaiHillCriterion": {
   "kind": "class",
@@ -461,7 +503,7 @@
  },
  "laminate_constitutive_model.first_ply_failure": {
   "kind": "function",
-  "signature": "(laminate: 'Laminate', N=None, M=None, *, criterion: 'Union[str, FailureCriterion]' = 'tsai_wu', state: 'Optional[HygrothermalState]' = None, engine: 'Optional[HygrothermalEngine]' = None, positions: 'Sequence[str]' = ('bottom', 'mid', 'top')) -> 'FirstPlyFailure'"
+  "signature": "(laminate: 'Laminate', N=None, M=None, *, criterion: 'Union[str, FailureCriterion]' = 'tsai_wu', state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None, positions: 'Sequence[str]' = ('bottom', 'mid', 'top')) -> 'FirstPlyFailure'"
  },
  "laminate_constitutive_model.free_resultant_derivatives": {
   "kind": "function",
@@ -525,7 +567,7 @@
  },
  "laminate_constitutive_model.ply_stress_strain": {
   "kind": "function",
-  "signature": "(laminate: 'Laminate', eps0, kappa, *, positions: 'Sequence[str]' = ('bottom', 'mid', 'top'), state: 'Optional[HygrothermalState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'PlyStressStrain'"
+  "signature": "(laminate: 'Laminate', eps0, kappa, *, positions: 'Sequence[str]' = ('bottom', 'mid', 'top'), state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'PlyStressStrain'"
  },
  "laminate_constitutive_model.puck_exposure": {
   "kind": "function",
@@ -573,7 +615,7 @@
  },
  "laminate_constitutive_model.solve_strains": {
   "kind": "function",
-  "signature": "(laminate: 'Laminate', N=None, M=None, *, state: 'Optional[HygrothermalState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'Tuple[np.ndarray, np.ndarray]'"
+  "signature": "(laminate: 'Laminate', N=None, M=None, *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'Tuple[np.ndarray, np.ndarray]'"
  },
  "laminate_constitutive_model.stiffness_invariants": {
   "kind": "function",

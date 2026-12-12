@@ -76,7 +76,7 @@ annotates it, and never moves down.
 
 | Level | mypy settings | Modules |
 |-------|---------------|---------|
-| 3, strict | `disallow_untyped_defs`, `disallow_incomplete_defs`, `check_untyped_defs` | the package root, `_tsai_wu`, `laminate_elasticity_3d`, `laminate_hygrothermal`, `laminate_materials`, `laminate_materials_3d`, `laminate_navier`, `stage_log` |
+| 3, strict | `disallow_untyped_defs`, `disallow_incomplete_defs`, `check_untyped_defs` | the package root, `_tsai_wu`, `laminate_elasticity_3d`, `laminate_hygrothermal`, `laminate_hygrothermal_profile`, `laminate_materials`, `laminate_materials_3d`, `laminate_navier`, `stage_log` |
 | 2, checked bodies | `check_untyped_defs`, `warn_unused_ignores` | `laminate_analysis`, `laminate_failure_criteria`, `laminate_kinematics`, `laminate_mechanics`, `laminate_ply_exposure`, `laminate_temperature`, `laminate_theories` |
 | 1, default | annotated functions only | none |
 

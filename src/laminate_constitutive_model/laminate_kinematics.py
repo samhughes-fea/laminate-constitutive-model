@@ -53,13 +53,25 @@ from typing import List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from .laminate_hygrothermal import NULL_STATE, HygrothermalEngine, HygrothermalState
+from .laminate_hygrothermal import NULL_STATE, HygrothermalEngine, HygrothermalState, ThroughThicknessState
 from .laminate_mechanics import Laminate
 from .stage_log import stage
 
 # [u_x, u_y] <-> shear order [gamma_yz, gamma_xz]
 SWAP = np.array([[0.0, 1.0], [1.0, 0.0]])
 _GAUSS3 = (np.array([-np.sqrt(0.6), 0.0, np.sqrt(0.6)]), np.array([5.0, 8.0, 5.0]) / 9.0)
+# Polynomial degree of the strain operator E(z) on one basis interval: the
+# enrichment functions are piecewise linear (ThroughThicknessBasis).
+_BASIS_DEGREE = 1
+
+
+def _gauss_rule(degree: int) -> Tuple[np.ndarray, np.ndarray]:
+    """Gauss-Legendre points and weights on [-1, 1] exact for polynomials of ``degree``; at least three points."""
+    n = max(3, (degree + 2) // 2)
+    if n == 3:
+        return _GAUSS3
+    pts, wts = np.polynomial.legendre.leggauss(n)
+    return pts, wts
 
 
 # ---------------------------------------------------------------------------
@@ -371,11 +383,16 @@ def generalized_section(model: "SectionModel", laminate: Laminate) -> Generalize
 
 
 def generalized_hygrothermal(
-    laminate: Laminate, basis: Optional[ThroughThicknessBasis], state: HygrothermalState, engine: HygrothermalEngine
+    laminate: Laminate, basis: Optional[ThroughThicknessBasis], state: ThroughThicknessState, engine: HygrothermalEngine
 ) -> np.ndarray:
     """Hygrothermal resultants of the generalised section.
 
     int E(z)^T Qbar eps_ht(z) dz; without enrichment, [N_ht; M_ht] [R7].
+
+    E(z) is linear on each basis interval (degree ``_BASIS_DEGREE``), so for a
+    free strain of degree p the integrand has degree 1 + p. Gauss-Legendre with
+    n = max(3, ceil((p + 2) / 2)) points per interval is exact for it; a
+    :class:`HygrothermalState` (p = 1) keeps the three-point rule.
 
     Parameters
     ----------
@@ -383,8 +400,8 @@ def generalized_hygrothermal(
         The laminate.
     basis : ThroughThicknessBasis or None
         The enrichment.
-    state : HygrothermalState
-        The environmental change.
+    state : ThroughThicknessState
+        The non-mechanical state.
     engine : HygrothermalEngine
         Computes the free strains.
 
@@ -402,13 +419,16 @@ def generalized_hygrothermal(
         out[:3], out[3:6] = N, M
         return out
     pts, wts = _GAUSS3
+    if not isinstance(state, HygrothermalState):
+        degree = max(len(engine.free_strain_polynomial(laminate, k, state)) for k in range(laminate.n_plies)) - 1
+        pts, wts = _gauss_rule(_BASIS_DEGREE + degree)
     for z0, z1, k in _segments(laminate, basis):
         ply = laminate.plies[k]
         half, mid = 0.5 * (z1 - z0), 0.5 * (z1 + z0)
         for g, w in zip(pts, wts):
             z = mid + half * g
             E, _ = strain_operators_at(basis, z)
-            out += E.T @ ply.Q_bar @ engine.global_free_strain(ply, state, z, laminate.offset) * (w * half)
+            out += E.T @ ply.Q_bar @ engine.free_strain_in_ply(laminate, k, state, z) * (w * half)
     return out
 
 
@@ -500,7 +520,7 @@ def ply_stress_strain(
     kappa,
     *,
     positions: Sequence[str] = ("bottom", "mid", "top"),
-    state: Optional[HygrothermalState] = None,
+    state: Optional[ThroughThicknessState] = None,
     engine: Optional[HygrothermalEngine] = None,
 ) -> PlyStressStrain:
     """In-plane ply stress and strain from mid-plane strain and curvature.
@@ -516,9 +536,10 @@ def ply_stress_strain(
     positions : sequence of str, optional
         Where in each ply: any of ``"bottom"``, ``"mid"``, ``"top"``. Default all
         three.
-    state : HygrothermalState, optional
-        An environmental change; its free expansion is taken off the strain
-        before the stress is computed.
+    state : ThroughThicknessState, optional
+        A non-mechanical state (:class:`HygrothermalState` or
+        :class:`ThroughThicknessProfile`); its free strain is taken off the
+        strain before the stress is computed.
     engine : HygrothermalEngine, optional
         Computes the free expansion; a new one by default.
 
@@ -557,7 +578,7 @@ def ply_stress_strain(
         for pos in positions:
             z = float(_PLY_FACE[pos](zb, zt))
             eps = e0 + z * k
-            eps_ht = np.zeros(3) if state.is_null else ht.global_free_strain(ply, state, z, laminate.offset)
+            eps_ht = np.zeros(3) if state.is_null else ht.free_strain_in_ply(laminate, i, state, z)
             eps_m = eps - eps_ht
             sigma = ply.Q_bar @ eps_m
             rows["ply"].append(i)

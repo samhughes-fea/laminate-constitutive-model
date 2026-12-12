@@ -5,15 +5,18 @@ The free expansion strain of a ply in material axes is
     eps_ht = alpha * dT(z) + beta * dC(z)
 
 where alpha / beta are the coefficients of thermal / moisture expansion and dT(z),
-dC(z) are the temperature and moisture changes, allowed to vary linearly through
-the laminate thickness. The engine rotates these strains into global axes and
-integrates the laminate force / moment resultants {N_ht}, {M_ht} exactly.
+dC(z) are the temperature and moisture changes. :class:`HygrothermalState` lets them
+vary linearly through the laminate thickness;
+:class:`~.laminate_hygrothermal_profile.ThroughThicknessProfile` takes a polynomial in
+each ply and an eigenstrain as well. Either satisfies :class:`ThroughThicknessState`.
+The engine rotates these strains into global axes and integrates the laminate
+force / moment resultants {N_ht}, {M_ht} exactly.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Optional, Tuple
+from typing import TYPE_CHECKING, Any, Optional, Protocol, Tuple, runtime_checkable
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -173,6 +176,42 @@ def _six_vector(name: str, value: ArrayLike) -> np.ndarray:
 ZERO_EXPANSION = HygrothermalProperties(alpha1=0.0, alpha2=0.0, alpha3=0.0)
 
 
+@runtime_checkable
+class ThroughThicknessState(Protocol):
+    """What the analyses need of a non-mechanical state through the thickness.
+
+    :class:`HygrothermalState` (linear through the laminate) and
+    :class:`~.laminate_hygrothermal_profile.ThroughThicknessProfile` (a polynomial in
+    each ply, with an eigenstrain) both satisfy it, so either goes wherever a state
+    goes: :func:`solve_strains`, :func:`ply_stress_strain`, :func:`first_ply_failure`
+    and the generalised sections [R7].
+
+    Within ply k the state is described by polynomials in the ply-local coordinate
+    zeta in [-1, 1], z = z_mid,k + zeta t_k / 2 (:meth:`ply_polynomials`).
+    """
+
+    @property
+    def is_null(self) -> bool:
+        """True when the state causes no free strain anywhere."""
+
+    def __add__(self, other: Any) -> Any:
+        """The sum of two states of the same kind."""
+
+    def scaled(self, factor: float) -> Any:
+        """The state multiplied by ``factor``."""
+
+    def temperature_at(self, z: float, laminate: Optional["Laminate"] = None) -> float:
+        """Temperature change at height ``z`` above the laminate mid-plane [K]."""
+
+    def ply_polynomials(self, laminate: "Laminate", k: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """Coefficients of dT, dC and the eigenstrain in powers of zeta in ply ``k``.
+
+        Returns arrays of shape (p+1,), (p+1,) and (p+1, 6): entry i multiplies
+        zeta**i. The eigenstrain is in material axes, Voigt order
+        [11, 22, 33, 23, 13, 12], engineering shear.
+        """
+
+
 @dataclass(frozen=True)
 class HygrothermalState:
     """A change of temperature and moisture from the stress-free state.
@@ -214,13 +253,16 @@ class HygrothermalState:
         """True when both gradients are zero."""
         return self.temperature_gradient == 0.0 and self.moisture_gradient == 0.0
 
-    def temperature_at(self, z: float) -> float:
+    def temperature_at(self, z: float, laminate: Optional["Laminate"] = None) -> float:
         """Temperature change at height ``z`` above the mid-plane.
 
         Parameters
         ----------
         z : float
             Height above the laminate mid-plane [m].
+        laminate : Laminate, optional
+            Not needed: the field is the same for every laminate. Accepted so that
+            the call matches :class:`ThroughThicknessState`.
 
         Returns
         -------
@@ -229,13 +271,15 @@ class HygrothermalState:
         """
         return self.delta_temperature + self.temperature_gradient * z
 
-    def moisture_at(self, z: float) -> float:
+    def moisture_at(self, z: float, laminate: Optional["Laminate"] = None) -> float:
         """Moisture content change at height ``z`` above the mid-plane.
 
         Parameters
         ----------
         z : float
             Height above the laminate mid-plane [m].
+        laminate : Laminate, optional
+            Not needed; accepted to match :meth:`temperature_at`.
 
         Returns
         -------
@@ -243,6 +287,36 @@ class HygrothermalState:
             dC(z) [-].
         """
         return self.delta_moisture + self.moisture_gradient * z
+
+    def ply_polynomials(self, laminate: "Laminate", k: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """The state in ply ``k`` as polynomials in the ply-local zeta in [-1, 1].
+
+        With z_m and t the mid-height and thickness of the ply and e the laminate
+        offset, dT = (dT_0 + T' (z_m - e)) + T' (t / 2) zeta, and the same for dC.
+        The state has no eigenstrain [R7].
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+        k : int
+            Ply index, 0 at the bottom.
+
+        Returns
+        -------
+        temperature : numpy.ndarray
+            Shape (2,): coefficients of 1 and zeta [K].
+        moisture : numpy.ndarray
+            Shape (2,) [-].
+        eigenstrain : numpy.ndarray
+            Shape (1, 6), zero.
+        """
+        z_b, z_t = laminate.ply_bounds()[k]
+        zm = 0.5 * (z_b + z_t) - getattr(laminate, "offset", 0.0)
+        half = 0.5 * (z_t - z_b)
+        T = np.array([self.temperature_at(zm), self.temperature_gradient * half])
+        C = np.array([self.moisture_at(zm), self.moisture_gradient * half])
+        return T, C, np.zeros((1, 6))
 
     def __add__(self, other: "HygrothermalState") -> "HygrothermalState":
         return HygrothermalState(
@@ -276,6 +350,12 @@ NULL_STATE = HygrothermalState()
 
 # Index map from 3D Voigt [11,22,33,23,13,12] to plane [11,22,12].
 _PLANE_INDICES = (0, 1, 5)
+
+
+def _zeta_moments(n: int) -> np.ndarray:
+    """int_{-1}^{1} zeta^i dzeta for i = 0 .. n-1."""
+    i = np.arange(n)
+    return np.where(i % 2 == 0, 2.0 / (i + 1.0), 0.0)
 
 
 class HygrothermalEngine:
@@ -405,24 +485,97 @@ class HygrothermalEngine:
         return alpha, beta
 
     # ------------------------------------------------------------ resultants
-    def resultants(
-        self, laminate: "Laminate", state: HygrothermalState
-    ) -> Tuple[np.ndarray, np.ndarray]:
-        """Force and moment resultants equivalent to the free expansion.
+    def free_strain_polynomial(self, laminate: "Laminate", k: int, state: ThroughThicknessState) -> np.ndarray:
+        """In-plane free strain of ply ``k`` in global axes, as a polynomial in zeta.
 
-        The free strain is linear in z inside each ply, eps_ht(z) = e0 + e1 z, so the
-        integrals are exact::
-
-            N = sum_k Qbar_k (e0 h1 + e1 h2),  M = sum_k Qbar_k (e0 h2 + e1 h3)
-
-        with h1 = z_t - z_b, h2 = (z_t^2 - z_b^2) / 2 and h3 = (z_t^3 - z_b^3) / 3 [R7].
+        eps_free(zeta) = sum_i c_i zeta^i with zeta in [-1, 1] across the ply and
+        c_i = [T_eps^-1 (alpha dT_i + beta dC_i + eps*_i)] rows 1, 2, 6, where dT_i,
+        dC_i and eps*_i are the state's coefficients (:meth:`ply_polynomials
+        <ThroughThicknessState.ply_polynomials>`) [R7].
 
         Parameters
         ----------
         laminate : Laminate
             The laminate.
-        state : HygrothermalState
-            The environmental change.
+        k : int
+            Ply index, 0 at the bottom.
+        state : ThroughThicknessState
+            The non-mechanical state.
+
+        Returns
+        -------
+        numpy.ndarray
+            Shape (p + 1, 3): row i multiplies zeta**i; [eps_x, eps_y, gamma_xy] [-].
+        """
+        ply = laminate.plies[k]
+        T, C, E = state.ply_polynomials(laminate, k)
+        T, C, E = np.atleast_1d(T), np.atleast_1d(C), np.atleast_2d(E)
+        n = max(len(T), len(C), len(E))
+        props = self.properties_of(ply)
+        a, b = props.alpha_vector(), props.beta_vector()
+        eps = np.zeros((n, 6))
+        eps[: len(T)] += np.outer(T, a)
+        eps[: len(C)] += np.outer(C, b)
+        eps[: len(E)] += E
+        return np.linalg.solve(strain_rotation_3d(ply.angle), eps.T).T[:, list(_PLANE_INDICES)]
+
+    def free_strain_in_ply(self, laminate: "Laminate", k: int, state: ThroughThicknessState, z: float) -> np.ndarray:
+        """In-plane free strain at height ``z`` in ply ``k``, in global axes.
+
+        For a :class:`HygrothermalState` this is :meth:`global_free_strain` with the
+        laminate offset; for any other state, :meth:`free_strain_polynomial`
+        evaluated at the ply-local zeta of ``z``.
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+        k : int
+            Ply index, 0 at the bottom.
+        state : ThroughThicknessState
+            The non-mechanical state.
+        z : float
+            Height above the reference surface, inside ply ``k`` [m].
+
+        Returns
+        -------
+        numpy.ndarray
+            [eps_x, eps_y, gamma_xy] [-].
+        """
+        if isinstance(state, HygrothermalState):
+            return self.global_free_strain(laminate.plies[k], state, z, getattr(laminate, "offset", 0.0))
+        z_b, z_t = laminate.ply_bounds()[k]
+        zeta = (2.0 * z - z_b - z_t) / (z_t - z_b)
+        coeffs = self.free_strain_polynomial(laminate, k, state)
+        return zeta ** np.arange(len(coeffs)) @ coeffs
+
+    def resultants(
+        self, laminate: "Laminate", state: ThroughThicknessState
+    ) -> Tuple[np.ndarray, np.ndarray]:
+        """Force and moment resultants equivalent to the free expansion.
+
+        For a :class:`HygrothermalState` the free strain is linear in z inside each
+        ply, eps_ht(z) = e0 + e1 z, so the integrals are exact::
+
+            N = sum_k Qbar_k (e0 h1 + e1 h2),  M = sum_k Qbar_k (e0 h2 + e1 h3)
+
+        with h1 = z_t - z_b, h2 = (z_t^2 - z_b^2) / 2 and h3 = (z_t^3 - z_b^3) / 3.
+        For any other state, with the polynomial c_i of
+        :meth:`free_strain_polynomial`, z = z_m + (t/2) zeta and
+        I_i = int_{-1}^{1} zeta^i dzeta (2 / (i + 1) for even i, else 0)::
+
+            N = sum_k Qbar_k (t/2) sum_i c_i I_i,
+            M = sum_k Qbar_k (t/2) sum_i c_i (z_m I_i + (t/2) I_{i+1}),
+
+        also exact [R7].
+
+        Parameters
+        ----------
+        laminate : Laminate
+            The laminate.
+        state : ThroughThicknessState
+            The non-mechanical state: a :class:`HygrothermalState` or a
+            :class:`~.laminate_hygrothermal_profile.ThroughThicknessProfile`.
 
         Returns
         -------
@@ -435,6 +588,8 @@ class HygrothermalEngine:
         M = np.zeros(3)
         if state.is_null:
             return N, M
+        if not isinstance(state, HygrothermalState):
+            return self._polynomial_resultants(laminate, state)
         c = getattr(laminate, "offset", 0.0)
         for ply, (z_b, z_t) in zip(laminate.plies, laminate.ply_bounds()):
             alpha, beta = self.global_expansion_coefficients(ply)
@@ -448,15 +603,28 @@ class HygrothermalEngine:
             M += ply.Q_bar @ (e0 * h2 + e1 * h3)
         return N, M
 
-    def resultant_vector(self, laminate: "Laminate", state: HygrothermalState) -> np.ndarray:
+    def _polynomial_resultants(self, laminate: "Laminate", state: ThroughThicknessState) -> Tuple[np.ndarray, np.ndarray]:
+        N = np.zeros(3)
+        M = np.zeros(3)
+        for k, (ply, (z_b, z_t)) in enumerate(zip(laminate.plies, laminate.ply_bounds())):
+            c = self.free_strain_polynomial(laminate, k, state)
+            half, zm = 0.5 * (z_t - z_b), 0.5 * (z_t + z_b)
+            moments = _zeta_moments(len(c) + 1)
+            n_int = half * (moments[: len(c)] @ c)
+            m_int = half * ((zm * moments[: len(c)] + half * moments[1:]) @ c)
+            N += ply.Q_bar @ n_int
+            M += ply.Q_bar @ m_int
+        return N, M
+
+    def resultant_vector(self, laminate: "Laminate", state: ThroughThicknessState) -> np.ndarray:
         """The resultants stacked as one vector.
 
         Parameters
         ----------
         laminate : Laminate
             The laminate.
-        state : HygrothermalState
-            The environmental change.
+        state : ThroughThicknessState
+            The non-mechanical state.
 
         Returns
         -------
