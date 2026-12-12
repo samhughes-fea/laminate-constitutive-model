@@ -19,7 +19,7 @@ temperatures.
    the shear terms are zero. An orthotropic material has no free shear strain in its
    own axes; a monoclinic or general one may have.
 2. **Plies are monoclinic about $z$.** A ply splits its material into the in-plane
-   and transverse shear parts (R2), which needs symmetry about the 1–2 plane. That
+   and transverse shear parts (R2), which needs symmetry about the 1–2 plane (R1.25). That
    symmetry makes $\alpha_{23} = \alpha_{13} = \beta_{23} = \beta_{13} = 0$, and a ply
    refuses a material with any of them non-zero. Only $\alpha_{12}$ and $\beta_{12}$
    are new on the laminate path. The full vector is still available outside a ply,
@@ -223,7 +223,7 @@ and `tests/test_ply_stress_strain.py`; [V3](../v/V3_hygrothermal.md) lists each 
 | Item 1 | $\alpha_3 = \alpha_2$ and $\beta_3 = \beta_2$ by default | `test_properties_defaults` |
 | Item 1 | the 6-vector form round-trips; zero shear terms give the old vectors bit for bit | `test_from_vectors_round_trip`, `test_three_coefficient_form_unchanged` |
 | (R7.2) | a rotated expansion tensor gives the rotated free strain, against `strain_rotation_3d` | `test_rotated_expansion_tensor_gives_rotated_free_strain` |
-| (R7.3) | an $\alpha_{12}$ term gives the resultants of the matching rotated orthotropic ply | `test_alpha12_matches_rotated_orthotropic_ply` |
+| (R7.3) | an $\alpha_{12}$ term gives the resultants of the matching rotated orthotropic ply | `test_alpha12_matches_rotated_orthotropic_ply`, `test_alpha12_with_rotated_stiffness_matches_rotated_ply` |
 | Item 2 | a ply refuses $\alpha_{23}$, $\alpha_{13}$, $\beta_{23}$, $\beta_{13}$ | `test_ply_refuses_transverse_shear_expansion` |
 | (R7.7) | against numerical integration of (R7.5), with gradients | `test_resultants_match_numerical_integration` |
 | (R7.6) | with an offset, the gradients act about the mid-plane | `test_offset_laminate_gradients_act_about_the_mid_plane` |

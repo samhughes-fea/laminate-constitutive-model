@@ -8,6 +8,7 @@ import pytest
 trapezoid = getattr(np, "trapezoid", None) or np.trapz
 
 from laminate_constitutive_model import (
+    AnisotropicProperties3D,
     ElasticProperties3D,
     HygrothermalEngine,
     HygrothermalProperties,
@@ -16,6 +17,7 @@ from laminate_constitutive_model import (
     MaterialCard,
     Ply,
     TemperatureDependentMaterial,
+    rotate_stiffness_3d,
     strain_rotation_3d,
 )
 
@@ -158,6 +160,25 @@ def test_alpha12_matches_rotated_orthotropic_ply():
         assert np.allclose(N_s, N_o, rtol=1e-12, atol=1e-9 * np.abs(N_o).max())
         assert np.allclose(M_s, M_o, rtol=1e-12, atol=1e-9 * np.abs(M_o).max() + 1e-12)
         assert abs(N_s[2]) > 1.0  # the shear term carries a real in-plane shear resultant
+
+
+def test_alpha12_with_rotated_stiffness_matches_rotated_ply(cfrp):
+    """A rotated orthotropic C and its rotated expansion, given as a material at 0 deg, is the ply at theta."""
+    theta = 30.0
+    T_inv = np.linalg.inv(strain_rotation_3d(theta))
+    hp = cfrp.hygrothermal
+    card = MaterialCard(
+        "rotated",
+        AnisotropicProperties3D(rotate_stiffness_3d(cfrp.elastic.stiffness_matrix(), theta)),
+        None,
+        HygrothermalProperties.from_vectors(T_inv @ hp.alpha_vector(), T_inv @ hp.beta_vector()),
+    )
+    state = HygrothermalState(-150.0, 0.012, temperature_gradient=3e4, moisture_gradient=-2.0)
+    engine = HygrothermalEngine()
+    for angles in ([0.0], [0.0, 45.0, -60.0, 90.0]):
+        ref = engine.resultant_vector(Laminate.from_angles(cfrp, [a + theta for a in angles], 0.4e-3), state)
+        got = engine.resultant_vector(Laminate.from_angles(card, angles, 0.4e-3), state)
+        assert np.allclose(got, ref, rtol=1e-10, atol=1e-10 * np.abs(ref).max())
 
 
 @pytest.mark.parametrize("name", ["alpha23", "alpha13", "beta23", "beta13"])
