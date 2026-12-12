@@ -115,19 +115,15 @@ class ThroughThicknessState(Protocol):
     @property
     def is_null(self) -> bool:
         """True when the state causes no free strain anywhere."""
-        ...  # pragma: no cover - protocol
 
-    def __add__(self, other: Any) -> Any:  # pragma: no cover - protocol
+    def __add__(self, other: Any) -> Any:
         """The sum of two states of the same kind."""
-        ...
 
-    def scaled(self, factor: float) -> Any:  # pragma: no cover - protocol
+    def scaled(self, factor: float) -> Any:
         """The state multiplied by ``factor``."""
-        ...
 
     def temperature_at(self, z: float, laminate: Optional["Laminate"] = None) -> float:
         """Temperature change at height ``z`` above the laminate mid-plane [K]."""
-        ...  # pragma: no cover - protocol
 
     def ply_polynomials(self, laminate: "Laminate", k: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
         """Coefficients of dT, dC and the eigenstrain in powers of zeta in ply ``k``.
@@ -136,7 +132,6 @@ class ThroughThicknessState(Protocol):
         zeta**i. The eigenstrain is in material axes, Voigt order
         [11, 22, 33, 23, 13, 12], engineering shear.
         """
-        ...  # pragma: no cover - protocol
 
 
 @dataclass(frozen=True)
