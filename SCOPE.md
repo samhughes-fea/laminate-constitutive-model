@@ -23,6 +23,7 @@ and laminates, on its own.
 | Topic | Where it belongs |
 | --- | --- |
 | Blade and section geometry | [implicit-geometry-kernel](https://github.com/samhughes-fea/implicit-geometry-kernel) |
+| Which plies exist, their order and angle rule (the ply book) | plybook |
 | Shell and solid finite elements, meshing | [shell-fem](https://github.com/samhughes-fea/shell-fem) |
 | Measured, fitted or published material cards of record | a materials or blade database, converted and passed in by the caller |
 | Cross-section stiffness of a whole section | [anisotropic-section-model](https://github.com/samhughes-fea/anisotropic-section-model) |

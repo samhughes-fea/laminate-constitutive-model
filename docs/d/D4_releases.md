@@ -19,7 +19,8 @@ The package is not on PyPI; RELEASING.md lists what publishing would need.
 
 ## Consumers
 
-shell-fem and anisotropic-section-model pin this package by tag. A change they need
+plybook, shell-fem and anisotropic-section-model pin this package by tag
+([D1](D1_architecture.md) lists what each takes). A change they need
 is released here first, and they move their pin in their own pull request. The
 package is below 1.0.0 while its API is still being worked out; going to 1.0.0 is a
 maintainer decision. Until then a deprecated name may be removed in any minor or

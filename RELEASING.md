@@ -14,8 +14,9 @@ This repository's specifics:
   `## [X.Y.Z] - YYYY-MM-DD`.
 - The tag `v0.3.0` was made while `__version__` still said 0.2.0, and the
   changelog has no 0.3.0 section; the 0.4.0 section notes what 0.3.0 contained.
-- shell-fem and anisotropic-section-model pin this package by tag, so release here
-  before them when they need a change.
+- plybook, shell-fem and anisotropic-section-model pin this package by tag, so
+  release here before them when they need a change. 1d-fem moves its pin only when
+  it next needs new API.
 - PyPI: not published. To publish, add a `publish` job to `release.yml` as the
   [releasing standard](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/releasing.md) describes, a PyPI trusted publisher for
   `laminate-constitutive-model` (workflow `release.yml`, environment `pypi`), and the `pypi`
