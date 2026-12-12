@@ -2,8 +2,10 @@
 
 ## Limitations
 
-- **Linear elastic plies.** Every ply is linear elastic and orthotropic. There is
-  no plasticity, no viscoelasticity and no progressive damage or stiffness
+- **Linear elastic plies.** Every ply is linear elastic: orthotropic, or a general
+  anisotropic stiffness that a `Ply` accepts only when it is monoclinic about the
+  laminate normal (R1 Section 3.9); its strengths are read in the axes of that
+  stiffness. There is no plasticity, no viscoelasticity and no progressive damage or stiffness
   degradation.
 - **Failure is evaluated, not followed.** The criteria report an index, a strength
   ratio and a mode at one stress state; what happens after first-ply failure is the

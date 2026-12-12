@@ -14,6 +14,7 @@ from typing import Iterable, List, Optional, Sequence, Tuple
 import numpy as np
 
 from .laminate_materials import MaterialCard
+from .laminate_materials_3d import ElasticProperties3D, is_monoclinic_z
 
 
 # ---------------------------------------------------------------------------
@@ -217,7 +218,10 @@ class Ply:
     TypeError
         If ``material`` is not a :class:`MaterialCard`.
     ValueError
-        If the thickness is not positive and finite.
+        If the thickness is not positive and finite, or the material's stiffness is
+        not monoclinic about z (:func:`~laminate_constitutive_model.is_monoclinic_z`):
+        the split into ``Q`` and ``Q_s``, which every through-thickness theory uses,
+        holds only when in-plane and transverse shear do not couple [R1.25].
     """
 
     __slots__ = ("_material", "_thickness", "_angle", "_name", "_Q", "_Q_s", "_Q_bar", "_Q_bar_s", "_T", "_T_s")
@@ -225,6 +229,14 @@ class Ply:
     def __init__(self, material: MaterialCard, thickness: float, angle: float = 0.0, name: Optional[str] = None):
         if not isinstance(material, MaterialCard):
             raise TypeError("Ply.material must be a MaterialCard")
+        if not isinstance(material.elastic, ElasticProperties3D) and not is_monoclinic_z(
+            material.elastic.stiffness_matrix()
+        ):
+            raise ValueError(
+                f"material {material.name!r}: a Ply needs a stiffness monoclinic about z "
+                "(C14, C15, C24, C25, C34, C35, C46, C56 zero) so that in-plane and transverse "
+                "shear decouple; use the full 6 x 6 directly for any other C"
+            )
         if not np.isfinite(thickness) or thickness <= 0.0:
             raise ValueError("Ply thickness must be positive")
         self._material = material
@@ -246,7 +258,10 @@ class Ply:
     angle = property(lambda self: self._angle, doc="Ply angle [deg].")
     name = property(lambda self: self._name, doc="Ply label.")
     Q = property(lambda self: self._Q, doc="Reduced stiffness in material axes, 3 x 3, order [11, 22, 12] [Pa].")
-    Q_s = property(lambda self: self._Q_s, doc="Transverse shear stiffness in material axes, diag(G23, G13) [Pa].")
+    Q_s = property(
+        lambda self: self._Q_s,
+        doc="Transverse shear stiffness in material axes, 2 x 2, order [23, 13]; diag(G23, G13) if orthotropic [Pa].",
+    )
     Q_bar = property(lambda self: self._Q_bar, doc="Reduced stiffness in global axes, 3 x 3, order [x, y, xy] [Pa].")
     Q_bar_s = property(
         lambda self: self._Q_bar_s, doc="Transverse shear stiffness in global axes, 2 x 2, order [yz, xz] [Pa]."

@@ -9,7 +9,7 @@ from laminate_constitutive_model import Laminate, create_default_library, integr
 
 | Module | Holds | Theory |
 |---|---|---|
-| `laminate_materials_3d.py` | `ElasticProperties3D`, `StrengthProperties3D`, 3D rotations | R1 |
+| `laminate_materials_3d.py` | `ElasticMaterial3D` protocol, `ElasticProperties3D`, `AnisotropicProperties3D`, `StrengthProperties3D`, 3D rotations | R1 |
 | `laminate_materials.py` | `MaterialCard`, `MaterialLibrary`, `create_default_library` | R1 |
 | `laminate_mechanics.py` | `Ply`, `Laminate`, Q̄ transforms and invariants | R2, R3 |
 | `laminate_theories.py` | theory registry: `create_section_model`, `available_section_models` in hierarchy order | R11 |
