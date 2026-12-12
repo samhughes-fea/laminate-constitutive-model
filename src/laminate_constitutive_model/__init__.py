@@ -6,7 +6,8 @@ Materials       ElasticProperties3D, AnisotropicProperties3D (both ElasticMateri
                 StrengthProperties3D, MaterialCard, MaterialLibrary,
                 create_default_library, TemperatureDependentMaterial
 Laminates       Ply, Laminate; ply stiffness transformations and invariants
-Environment     HygrothermalProperties, HygrothermalState, HygrothermalEngine
+Environment     HygrothermalProperties, HygrothermalState, HygrothermalEngine,
+                ThroughThicknessProfile, PlyProfile, ThroughThicknessState
 Kinematics      section stiffness of the through-thickness theories: integrate_abd (ABD),
                 ply_stress_strain (ply stress and strain from mid-plane strain and curvature),
                 CLPTModel, FSDTModel, RefinedZigZagModel, LayerwiseModel, in one
@@ -88,7 +89,8 @@ from .laminate_kinematics import (
     ply_stress_strain,
 )
 from .laminate_theories import available_section_models, create_section_model, register_section_model
-from .laminate_hygrothermal import HygrothermalEngine, HygrothermalProperties, HygrothermalState
+from .laminate_hygrothermal import HygrothermalEngine, HygrothermalProperties, HygrothermalState, ThroughThicknessState
+from .laminate_hygrothermal_profile import PlyProfile, ThroughThicknessProfile
 from .laminate_materials import (
     DuplicateMaterialError,
     MaterialCard,

@@ -15,7 +15,7 @@ from typing import Optional, Sequence, Tuple, Union
 import numpy as np
 
 from .laminate_failure_criteria import FailureCriterion, FailureMode, FailureResult, create_criterion
-from .laminate_hygrothermal import NULL_STATE, HygrothermalEngine, HygrothermalState
+from .laminate_hygrothermal import NULL_STATE, HygrothermalEngine, ThroughThicknessState
 from .laminate_kinematics import integrate_abd, ply_stress_strain
 from .laminate_mechanics import Laminate
 
@@ -186,7 +186,7 @@ def solve_strains(
     N=None,
     M=None,
     *,
-    state: Optional[HygrothermalState] = None,
+    state: Optional[ThroughThicknessState] = None,
     engine: Optional[HygrothermalEngine] = None,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Reference-surface strain and curvature from applied resultants.
@@ -204,8 +204,9 @@ def solve_strains(
     M : array_like, optional
         Applied moment resultants [Mx, My, Mxy] about the reference surface
         [N m/m]. Default zero.
-    state : HygrothermalState, optional
-        An environmental change. Default none.
+    state : ThroughThicknessState, optional
+        A non-mechanical state: a :class:`HygrothermalState` or a
+        :class:`ThroughThicknessProfile` (with any eigenstrain). Default none.
     engine : HygrothermalEngine, optional
         Computes the hygrothermal resultants; a new one by default.
 
@@ -328,7 +329,7 @@ def first_ply_failure(
     M=None,
     *,
     criterion: Union[str, FailureCriterion] = "tsai_wu",
-    state: Optional[HygrothermalState] = None,
+    state: Optional[ThroughThicknessState] = None,
     engine: Optional[HygrothermalEngine] = None,
     positions: Sequence[str] = ("bottom", "mid", "top"),
 ) -> FirstPlyFailure:
@@ -336,9 +337,9 @@ def first_ply_failure(
 
     The ply stresses are linear in the resultants, sigma(lambda) = lambda
     sigma_mech + sigma_ht, where sigma_mech is the stress under the applied N and
-    M alone and sigma_ht the stress the hygrothermal ``state`` leaves in the
-    unloaded laminate. The mechanical part is scaled and the hygrothermal part
-    is not. At every ply and position the function finds the smallest lambda at
+    M alone and sigma_ht the stress the non-mechanical ``state`` (hygrothermal
+    plus any eigenstrain) leaves in the unloaded laminate. The mechanical part is
+    scaled and the non-mechanical part is not. At every ply and position the function finds the smallest lambda at
     which the criterion reaches 1, and the smallest over the laminate is the
     first-ply failure load factor [R9].
 
@@ -357,8 +358,9 @@ def first_ply_failure(
     criterion : str or FailureCriterion, optional
         A name in the criteria registry (:func:`available_criteria`) or a
         criterion instance. Default ``"tsai_wu"``, the textbook F12* = -1/2.
-    state : HygrothermalState, optional
-        An environmental change, held fixed while the loads are scaled.
+    state : ThroughThicknessState, optional
+        A non-mechanical state (hygrothermal and any eigenstrain), held fixed
+        while the loads are scaled.
     engine : HygrothermalEngine, optional
         Computes the hygrothermal resultants and free strains; a new one by default.
     positions : sequence of str, optional
