@@ -28,7 +28,10 @@ the exposures (R9) they give a layup sensitivity by the chain rule.
 4. **Environmental fields.** A {py:class}`~laminate_constitutive_model.HygrothermalState`
    is defined in laminate coordinates about the mid-plane (R7, item 2). Under a
    thickness change the plies move through a field that stays in place, which is the
-   derivative of the resultants as R7 defines them.
+   derivative of the resultants as R7 defines them. A
+   {py:class}`~laminate_constitutive_model.ThroughThicknessProfile` (R7, Section 3.6)
+   is written in each ply's own coordinate $\zeta$ and carries no thickness, so it
+   stretches with its ply. Its eigenstrain enters like any other free strain.
 5. **Assumption A1.** The stiffness and expansion of each ply's material do not
    depend on $\theta$ or $t$; only the rotation and the geometry do.
 
@@ -256,10 +259,12 @@ over unchanged.
 ## 6. Limits
 
 1. **Per degree.** Every angle derivative is per degree, item 1.
-2. **Fixed fields.** The derivative of the free resultants holds the
-   {py:class}`~laminate_constitutive_model.HygrothermalState` fixed in laminate
-   coordinates (item 4). A profile that should stretch with its plies is written in
-   $\zeta$ (Section 3.5).
+2. **Two kinds of field.** A
+   {py:class}`~laminate_constitutive_model.HygrothermalState` stays fixed in laminate
+   coordinates and a {py:class}`~laminate_constitutive_model.ThroughThicknessProfile`
+   stretches with its plies (item 4). The two agree at a given layup, and so do their
+   angle derivatives, but their thickness derivatives differ; pick the state that
+   describes the physics.
 3. **Section matrices.** Only CLPT's ABD is differentiated here. The FSDT, zig-zag
    and layerwise section matrices (R4 to R6) are not.
 4. **Material constants.** Derivatives with respect to the material's own constants
@@ -286,6 +291,7 @@ are judged against the block.
 | (R12.13), (R12.14) | uniform, gradient and moisture states on the same stacks | `test_free_resultant_angle_derivative`, `test_free_resultant_thickness_derivative` |
 | (R12.4), (R12.6), (R12.8), (R12.10) to (R12.14) | plies of a monoclinic {py:class}`~laminate_constitutive_model.AnisotropicProperties3D` (Q16, Q26 and a coupled Q_s in material axes) | `test_general_c_ply_level_derivatives`, `test_general_c_laminate_derivatives` |
 | (R12.5), (R12.13), (R12.14) | a full expansion tensor with $\alpha_{12}$ and $\beta_{12}$ ({py:meth}`HygrothermalProperties.from_vectors <laminate_constitutive_model.HygrothermalProperties.from_vectors>`) | `test_full_expansion_tensor_free_resultant_derivatives` |
+| (R12.12) to (R12.14), item 4 | a per-ply profile of degree up to 3 with moisture and eigenstrain, every fixed surface; a linear profile against the state it came from | `test_profile_free_resultant_angle_derivative`, `test_profile_free_resultant_thickness_derivative`, `test_linear_profile_differs_from_state_only_in_the_thickness_derivative` |
 
 ## 8. References
 

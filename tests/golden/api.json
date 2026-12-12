@@ -507,7 +507,7 @@
  },
  "laminate_constitutive_model.free_resultant_derivatives": {
   "kind": "function",
-  "signature": "(laminate: \"'Laminate'\", state: 'HygrothermalState', fixed_surface: 'str' = 'mid-plane', engine: 'Optional[HygrothermalEngine]' = None) -> 'Tuple[np.ndarray, np.ndarray]'"
+  "signature": "(laminate: \"'Laminate'\", state: 'ThroughThicknessState', fixed_surface: 'str' = 'mid-plane', engine: 'Optional[HygrothermalEngine]' = None) -> 'Tuple[np.ndarray, np.ndarray]'"
  },
  "laminate_constitutive_model.hashin_exposure": {
   "kind": "function",

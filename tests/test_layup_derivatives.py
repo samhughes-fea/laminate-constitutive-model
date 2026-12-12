@@ -361,3 +361,51 @@ def test_full_expansion_tensor_free_resultant_derivatives(cfrp, fixed_surface):
     # the rotated expansion vector, shear term included
     _assert_close(rotate_strain_3d_derivative(hyg.alpha_vector(), 10.0),
                   _fd(lambda t: np.linalg.solve(strain_rotation_3d(t), hyg.alpha_vector()), 10.0, H_DEG))
+
+
+# ---------------------------------------------------------------------------
+# Per-ply profiles in the ply-local coordinate zeta
+# ---------------------------------------------------------------------------
+def _profile_case(library, cfrp):
+    from laminate_constitutive_model import ThroughThicknessProfile
+
+    lam = _laminates(library, cfrp)["hybrid-offset"]
+    profile = ThroughThicknessProfile.per_ply(
+        temperature=[[-60.0, 15.0, 8.0], -40.0, [-20.0, -30.0, 0.0, 5.0]],
+        moisture=[0.0, [0.01, 0.004, -0.002], 0.005],
+        eigenstrain=[[-2e-4, -3e-4, 0.0, 0.0, 0.0, 1e-5], [[0.0] * 6, [-1e-4, 2e-4, 0.0, 0.0, 0.0, -3e-5]], [0.0] * 6],
+    )
+    return lam, profile
+
+
+def test_profile_free_resultant_angle_derivative(library, cfrp):
+    lam, profile = _profile_case(library, cfrp)
+    engine = HygrothermalEngine()
+    d_angle, _ = free_resultant_derivatives(lam, profile)
+    fd = np.array([_fd_angle(lambda L: engine.resultant_vector(L, profile), lam, k) for k in range(lam.n_plies)])
+    _assert_nm_close(d_angle, fd)
+
+
+@pytest.mark.parametrize("fixed_surface", sorted(FIXED_SURFACES))
+def test_profile_free_resultant_thickness_derivative(library, cfrp, fixed_surface):
+    """A profile in zeta stretches with its ply: the same profile on the changed stack."""
+    lam, profile = _profile_case(library, cfrp)
+    engine = HygrothermalEngine()
+    _, d_thickness = free_resultant_derivatives(lam, profile, fixed_surface)
+    fd = np.array([_fd_thickness(lambda L: engine.resultant_vector(L, profile), lam, k, fixed_surface)
+                   for k in range(lam.n_plies)])
+    _assert_nm_close(d_thickness, fd)
+
+
+def test_linear_profile_differs_from_state_only_in_the_thickness_derivative(library, cfrp):
+    """from_state gives the same field, so the same angle derivative; under a thickness
+    change the state stays in place and the profile stretches, so those differ."""
+    from laminate_constitutive_model import ThroughThicknessProfile
+
+    lam = _laminates(library, cfrp)["hybrid-offset"]
+    state = STATES["gradient"]
+    profile = ThroughThicknessProfile.from_state(state, lam)
+    a_state, t_state = free_resultant_derivatives(lam, state)
+    a_prof, t_prof = free_resultant_derivatives(lam, profile)
+    _assert_nm_close(a_prof, a_state)
+    assert np.abs(t_prof - t_state).max() > 1e-3 * np.abs(t_state).max()

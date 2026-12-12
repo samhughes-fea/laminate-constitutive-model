@@ -19,9 +19,10 @@ Conventions
   offset moves with the mid-plane (a skin laid up on a tool).
 - **Free strain fields.** A :class:`HygrothermalState` is defined in laminate
   coordinates, about the mid-plane, so under a thickness change the plies move
-  through a field that stays in place. That is the derivative of
-  :meth:`HygrothermalEngine.resultants` as it is defined today; it is the right
-  one for a temperature imposed on the faces only when the mid-plane is held.
+  through a field that stays in place. A :class:`ThroughThicknessProfile` is
+  written in each ply's own coordinate zeta in [-1, 1], so it stretches with its
+  ply. Both are the derivatives of :meth:`HygrothermalEngine.resultants` as it is
+  defined for that state.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ from typing import TYPE_CHECKING, Optional, Tuple
 
 import numpy as np
 
-from .laminate_hygrothermal import HygrothermalEngine, HygrothermalState
+from .laminate_hygrothermal import HygrothermalEngine, HygrothermalState, ThroughThicknessState
 from .laminate_materials_3d import reuter_matrix_3d, strain_rotation_3d, stress_rotation_3d
 from .laminate_mechanics import reuter_matrix, shear_transformation, stress_transformation
 
@@ -345,33 +346,46 @@ def _zeta_moments(degree: int) -> np.ndarray:
     return np.where(i % 2 == 0, 2.0 / (i + 1.0), 0.0)
 
 
-def _state_polynomial(engine: HygrothermalEngine, laminate: "Laminate", j: int, state: HygrothermalState):
+def _state_polynomial(engine: HygrothermalEngine, laminate: "Laminate", j: int, state: ThroughThicknessState):
     """Material-axes free strain of ply j as a polynomial in zeta, and its rate with t_k.
 
-    Returns e (2, 6) with e[i] the coefficient of zeta^i, and a function of the
-    interface and mid-plane rates that gives d e / d t_k for every k, shape (n, 2, 6).
-    The state is fixed in laminate coordinates: dT(z) = dT0 + g (z - c).
+    Returns e (p+1, 6) with e[i] the coefficient of zeta^i (expansion plus
+    eigenstrain), and a function of the mid-height, offset and half-thickness rates
+    that gives d e / d t_k for every k, shape (n, p+1, 6). A
+    :class:`HygrothermalState` is fixed in laminate coordinates,
+    dT(z) = dT0 + g (z - c), so its coefficients move with the ply; any other state
+    is written in zeta and stretches with its ply, so its rate is zero.
     """
     props = engine.properties_of(laminate.plies[j])
     alpha, beta = props.alpha_vector(), props.beta_vector()
-    z = laminate.z_interfaces
-    z_m = 0.5 * (z[j] + z[j + 1])
-    half = 0.5 * laminate.plies[j].thickness
-    c = laminate.offset
-    gT, gC = state.temperature_gradient, state.moisture_gradient
-    grad = alpha * gT + beta * gC
-    e0 = alpha * (state.delta_temperature + gT * (z_m - c)) + beta * (state.delta_moisture + gC * (z_m - c))
-    e = np.stack([e0, grad * half])
+    T, C, E = state.ply_polynomials(laminate, j)
+    T, C, E = np.atleast_1d(T), np.atleast_1d(C), np.atleast_2d(E)
+    e = np.zeros((max(len(T), len(C), len(E)), 6))
+    e[: len(T)] += np.outer(T, alpha)
+    e[: len(C)] += np.outer(C, beta)
+    e[: len(E)] += E
+    p1 = e.shape[0]
 
-    def rate(v_mid: np.ndarray, v_c: np.ndarray, v_half: np.ndarray) -> np.ndarray:
-        return np.stack([np.outer(v_mid - v_c, grad), np.outer(v_half, grad)], axis=1)
+    if isinstance(state, HygrothermalState):
+        grad = alpha * state.temperature_gradient + beta * state.moisture_gradient
+
+        def rate(v_mid: np.ndarray, v_c: np.ndarray, v_half: np.ndarray) -> np.ndarray:
+            out = np.zeros((len(v_mid), p1, 6))
+            out[:, 0] = np.outer(v_mid - v_c, grad)
+            out[:, 1] = np.outer(v_half, grad)
+            return out
+
+    else:
+
+        def rate(v_mid: np.ndarray, v_c: np.ndarray, v_half: np.ndarray) -> np.ndarray:
+            return np.zeros((len(v_mid), p1, 6))
 
     return e, rate
 
 
 def free_resultant_derivatives(
     laminate: "Laminate",
-    state: HygrothermalState,
+    state: ThroughThicknessState,
     fixed_surface: str = "mid-plane",
     engine: Optional[HygrothermalEngine] = None,
 ) -> Tuple[np.ndarray, np.ndarray]:
@@ -386,14 +400,17 @@ def free_resultant_derivatives(
     with e_i the in-plane global coefficients and m_i the integral of zeta^i over
     [-1, 1] (R12.12). The angle derivative differentiates Q_bar_j and the rotation of
     e_i (R12.13); the thickness derivative differentiates t_j, z_mid_j and, because
-    a :class:`HygrothermalState` stays fixed in laminate coordinates, e_i (R12.14).
+    a :class:`HygrothermalState` stays fixed in laminate coordinates, its e_i
+    (R12.14). A :class:`ThroughThicknessProfile` is written in zeta, so it stretches
+    with its ply and its e_i do not change with any thickness. Eigenstrains enter
+    like any other free strain.
 
     Parameters
     ----------
     laminate : Laminate
         The laminate.
-    state : HygrothermalState
-        The environmental change, as for :meth:`HygrothermalEngine.resultants`.
+    state : HygrothermalState or ThroughThicknessProfile
+        The non-mechanical state, as for :meth:`HygrothermalEngine.resultants`.
     fixed_surface : {"mid-plane", "bottom", "top"}, optional
         The surface held fixed under a thickness change. Default ``"mid-plane"``.
     engine : HygrothermalEngine, optional
