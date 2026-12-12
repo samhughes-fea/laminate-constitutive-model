@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0025",
+  "module": "src/laminate_constitutive_model/laminate_analysis.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R9_failure.md)",
+      "result": {
+        "doc": "docs/r/R9_failure.md",
+        "broken": [
+          {
+            "ref": "laminate_ply_exposure._quadratic_exposure",
+            "line": 387
+          },
+          {
+            "ref": "FailureResult.index",
+            "line": 401
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R9_failure.md#L387"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_analysis.py, max_tokens=8000)",
+    "bundle_hash": "sha256:dafcdcfa4bfd426c8845a6e5dde968b6bb6df6ebeef8e92a16c168d13f04f2b9",
+    "tokens": 3818,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

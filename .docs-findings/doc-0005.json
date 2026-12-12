@@ -1,0 +1,42 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0005",
+  "module": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "laminate_constitutive_model.laminate_failure_criteria.DelaminationOnsetCriterion.evaluate",
+          "laminate_constitutive_model.laminate_failure_criteria.FailureMode",
+          "laminate_constitutive_model.laminate_failure_criteria.FailureResult.active_modes",
+          "laminate_constitutive_model.laminate_failure_criteria.FailureResult.failed",
+          "laminate_constitutive_model.laminate_failure_criteria.HashinCriterion.evaluate",
+          "laminate_constitutive_model.laminate_failure_criteria.MaximumStressCriterion",
+          "laminate_constitutive_model.laminate_failure_criteria.MaximumStressCriterion.evaluate",
+          "laminate_constitutive_model.laminate_failure_criteria.PuckCriterion.evaluate",
+          "laminate_constitutive_model.laminate_failure_criteria.TsaiHillCriterion",
+          "laminate_constitutive_model.laminate_failure_criteria.TsaiHillCriterion.evaluate",
+          "laminate_constitutive_model.laminate_failure_criteria.TsaiWuCriterion.coefficients",
+          "laminate_constitutive_model.laminate_failure_criteria.TsaiWuCriterion.evaluate"
+        ],
+        "coverage": 0.32,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_failure_criteria.py, max_tokens=8000)",
+    "bundle_hash": "sha256:197a4db0e131a144a720c2fce171b50825aa2b1ebf7a1f65757f6fa55e8964e6",
+    "tokens": 5129,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0020",
+  "module": "src/laminate_constitutive_model/laminate_mechanics.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/r/R2_ply_stiffness.md)",
+      "result": {
+        "doc": "docs/r/R2_ply_stiffness.md",
+        "broken": [
+          {
+            "ref": "Ply.T",
+            "line": 190
+          },
+          {
+            "ref": "Ply.T_s",
+            "line": 192
+          },
+          {
+            "ref": "Ply.Q_bar",
+            "line": 193
+          },
+          {
+            "ref": "laminate_mechanics.transform_shear_stiffness",
+            "line": 194
+          },
+          {
+            "ref": "Ply.Q_bar_s",
+            "line": 194
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/r/R2_ply_stiffness.md#L190"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_mechanics.py, max_tokens=8000)",
+    "bundle_hash": "sha256:df1940616110c03a82c422b09cf7d3594cb19417e9ceb729a3ffd0cf9af8a754",
+    "tokens": 7662,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

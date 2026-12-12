@@ -1,0 +1,32 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0001",
+  "module": "src/laminate_constitutive_model/_tsai_wu.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "laminate_constitutive_model._tsai_wu.check_interaction",
+          "laminate_constitutive_model._tsai_wu.tsai_wu_coefficients"
+        ],
+        "coverage": 0.32,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/_tsai_wu.py, max_tokens=8000)",
+    "bundle_hash": "sha256:d2c6ca867d16e3821d5e5abca0b57cf83316a90dd5a6330debbdf457a7f93d44",
+    "tokens": 1135,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

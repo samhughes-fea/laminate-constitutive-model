@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0027",
+  "module": "src/laminate_constitutive_model/laminate_failure_criteria.py",
+  "domain": "documentation",
+  "subclass": "generic_bucket",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "symbol_count(public top-level symbols, call components)",
+      "result": {
+        "symbols": 12,
+        "limit": 10,
+        "components": 12
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_failure_criteria.py, max_tokens=8000)",
+    "bundle_hash": "sha256:197a4db0e131a144a720c2fce171b50825aa2b1ebf7a1f65757f6fa55e8964e6",
+    "tokens": 5129,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

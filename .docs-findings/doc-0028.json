@@ -1,0 +1,29 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0028",
+  "module": "src/laminate_constitutive_model/laminate_kinematics.py",
+  "domain": "documentation",
+  "subclass": "generic_bucket",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "symbol_count(public top-level symbols, call components)",
+      "result": {
+        "symbols": 22,
+        "limit": 10,
+        "components": 17
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_kinematics.py, max_tokens=8000)",
+    "bundle_hash": "sha256:21c20f23d59b589007859daf229eccef8dbe2dc263bbc9d5fdf32d444fcbce03",
+    "tokens": 6842,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

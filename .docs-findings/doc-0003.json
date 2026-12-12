@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0003",
+  "module": "src/laminate_constitutive_model/laminate_derivatives.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "laminate_constitutive_model.laminate_derivatives.abd_derivatives",
+          "laminate_constitutive_model.laminate_derivatives.free_resultant_derivatives",
+          "laminate_constitutive_model.laminate_derivatives.interface_derivatives",
+          "laminate_constitutive_model.laminate_derivatives.rotate_stiffness_3d_derivative",
+          "laminate_constitutive_model.laminate_derivatives.rotate_strain_3d_derivative",
+          "laminate_constitutive_model.laminate_derivatives.strain_rotation_3d_derivative",
+          "laminate_constitutive_model.laminate_derivatives.stress_rotation_3d_derivative",
+          "laminate_constitutive_model.laminate_derivatives.transform_reduced_stiffness_derivative",
+          "laminate_constitutive_model.laminate_derivatives.transform_shear_stiffness_derivative"
+        ],
+        "coverage": 0.32,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_derivatives.py, max_tokens=8000)",
+    "bundle_hash": "sha256:8c4de7c3b123ec43d2165962e5b8821ad7fbcf52edbc916a44bf730bb8b9ae02",
+    "tokens": 3152,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}
