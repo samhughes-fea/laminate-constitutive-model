@@ -8,7 +8,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
-- Layup derivatives (L4 of the generalised section-model plan): `rotate_stiffness_3d_derivative` (any 6×6 C), `transform_reduced_stiffness_derivative`, `transform_shear_stiffness_derivative`, `rotate_strain_3d_derivative` (all six components), the Bond-matrix derivatives, `interface_derivatives`, `abd_derivatives` and `free_resultant_derivatives`, with respect to every ply angle (per degree) and thickness. A thickness derivative holds the mid-plane and `Laminate.offset` by default, or the bottom or top face (`FIXED_SURFACES`). Every derivative matches a central difference to 1e-6 and dQ̄/dθ matches the invariant closed form (R12) (#116).
+- Layup derivatives (L4 of the generalised section-model plan): `rotate_stiffness_3d_derivative` (any 6×6 C), `transform_reduced_stiffness_derivative`, `transform_shear_stiffness_derivative`, `rotate_strain_3d_derivative` (all six components), the Bond-matrix derivatives, `interface_derivatives`, `abd_derivatives` and `free_resultant_derivatives`, with respect to every ply angle (per degree) and thickness. A thickness derivative holds the mid-plane and `Laminate.offset` by default, or the bottom or top face (`FIXED_SURFACES`). Every derivative matches a central difference to 1e-6 and dQ̄/dθ matches the invariant closed form (R12) (#116, #120).
 
 ## [0.9.0] - 2026-12-10
 
