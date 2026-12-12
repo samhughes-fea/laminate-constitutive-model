@@ -217,7 +217,10 @@ class Ply:
     TypeError
         If ``material`` is not a :class:`MaterialCard`.
     ValueError
-        If the thickness is not positive and finite.
+        If the thickness is not positive and finite, or the material's expansion
+        has a transverse shear term (alpha23, alpha13, beta23 or beta13): the ply
+        splits in-plane and transverse shear, which needs a material that is
+        monoclinic about z [R7].
     """
 
     __slots__ = ("_material", "_thickness", "_angle", "_name", "_Q", "_Q_s", "_Q_bar", "_Q_bar_s", "_T", "_T_s")
@@ -227,6 +230,12 @@ class Ply:
             raise TypeError("Ply.material must be a MaterialCard")
         if not np.isfinite(thickness) or thickness <= 0.0:
             raise ValueError("Ply thickness must be positive")
+        hygrothermal = material.hygrothermal
+        if hygrothermal is not None and not hygrothermal.is_monoclinic_about_z:
+            raise ValueError(
+                f"{material.name}: a Ply needs expansion monoclinic about z; "
+                "alpha23, alpha13, beta23 and beta13 must be zero"
+            )
         self._material = material
         self._thickness = float(thickness)
         self._angle = float(angle)

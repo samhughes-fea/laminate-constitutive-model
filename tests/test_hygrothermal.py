@@ -1,15 +1,22 @@
 """Hygrothermal properties, expansion coefficients and resultants (the FE solves are in shell-fem)."""
 
+from dataclasses import replace
+
 import numpy as np
+import pytest
 
 trapezoid = getattr(np, "trapezoid", None) or np.trapz
 
 from laminate_constitutive_model import (
+    ElasticProperties3D,
     HygrothermalEngine,
     HygrothermalProperties,
     HygrothermalState,
     Laminate,
+    MaterialCard,
     Ply,
+    TemperatureDependentMaterial,
+    strain_rotation_3d,
 )
 
 
@@ -81,3 +88,88 @@ def test_free_single_ply_expands_without_curvature(cfrp):
     alpha, _ = engine.global_expansion_coefficients(lam.plies[0])
     assert np.allclose(response[:3], -100.0 * alpha, rtol=1e-10)
     assert np.allclose(response[3:], 0.0, atol=1e-12)
+
+
+# --------------------------------------------------- full expansion tensor (#114)
+
+
+def test_from_vectors_round_trip():
+    a = [1e-6, 2e-5, 3e-5, 4e-6, -5e-6, 6e-6]
+    b = [0.0, 0.3, 0.4, 0.01, 0.02, -0.03]
+    p = HygrothermalProperties.from_vectors(a, b, reference_temperature=20.0)
+    assert np.array_equal(p.alpha_vector(), a) and np.array_equal(p.beta_vector(), b)
+    assert p.reference_temperature == 20.0 and not p.is_monoclinic_about_z
+    assert np.array_equal(HygrothermalProperties.from_vectors(a).beta_vector(), np.zeros(6))
+    with pytest.raises(ValueError, match="six components"):
+        HygrothermalProperties.from_vectors([1e-6, 2e-5, 3e-5])
+    with pytest.raises(ValueError, match="alpha12"):
+        HygrothermalProperties(1e-6, 2e-5, alpha12=np.inf)
+
+
+def test_three_coefficient_form_unchanged(cfrp):
+    """Zero shear terms: the vectors are the old ones, bit for bit."""
+    p = cfrp.hygrothermal
+    assert p.is_monoclinic_about_z
+    assert np.array_equal(p.alpha_vector(), np.array([p.alpha1, p.alpha2, p.alpha3, 0.0, 0.0, 0.0]))
+    assert np.array_equal(p.beta_vector(), np.array([p.beta1, p.beta2, p.beta3, 0.0, 0.0, 0.0]))
+
+
+def test_rotated_expansion_tensor_gives_rotated_free_strain(cfrp):
+    """A full 6-vector rotates as a strain: T_eps^-1 alpha, for any ply angle."""
+    a = np.array([1e-6, 2e-5, 3e-5, 4e-6, -5e-6, 6e-6])
+    b = np.array([0.0, 0.3, 0.4, 0.01, 0.02, -0.03])
+    p = HygrothermalProperties.from_vectors(a, b)
+    eps = HygrothermalEngine.material_free_strain(p, -80.0, 0.01)
+    assert np.allclose(eps, -80.0 * a + 0.01 * b, rtol=0, atol=1e-18)
+    # an orthotropic ply at theta + psi is the same as the tensor rotated by theta, laid at psi
+    theta, psi = 35.0, -20.0
+    rotated = HygrothermalProperties.from_vectors(
+        np.linalg.solve(strain_rotation_3d(theta), cfrp.hygrothermal.alpha_vector()),
+        np.linalg.solve(strain_rotation_3d(theta), cfrp.hygrothermal.beta_vector()),
+    )
+    assert rotated.is_monoclinic_about_z and rotated.alpha12 != 0.0
+    card = replace(cfrp, hygrothermal=rotated)
+    state = HygrothermalState(-120.0, 0.01, temperature_gradient=2e4)
+    engine = HygrothermalEngine()
+    ref = engine.global_free_strain_3d(Ply(cfrp, 1e-3, theta + psi), state, 2e-4)
+    got = engine.global_free_strain_3d(Ply(card, 1e-3, psi), state, 2e-4)
+    assert np.allclose(got, ref, rtol=1e-12, atol=1e-18)
+    assert got[3] == 0.0 and got[4] == 0.0  # no free transverse shear strain
+
+
+def test_alpha12_matches_rotated_orthotropic_ply():
+    """With an isotropic stiffness, an alpha12 term at 0 deg gives the resultants of the rotated ply."""
+    elastic = ElasticProperties3D.isotropic(70e9, 0.3)
+    ortho = HygrothermalProperties(2e-6, 3e-5, beta1=0.0, beta2=0.25)
+    theta = 30.0
+    T_inv = np.linalg.inv(strain_rotation_3d(theta))
+    sheared = HygrothermalProperties.from_vectors(T_inv @ ortho.alpha_vector(), T_inv @ ortho.beta_vector())
+    c, s = np.cos(np.radians(theta)), np.sin(np.radians(theta))
+    assert np.isclose(sheared.alpha12, 2 * (ortho.alpha1 - ortho.alpha2) * c * s, rtol=1e-12)
+    card_o = MaterialCard("ortho", elastic, None, ortho)
+    card_s = MaterialCard("sheared", elastic, None, sheared)
+    state = HygrothermalState(-150.0, 0.012, temperature_gradient=3e4, moisture_gradient=-2.0)
+    engine = HygrothermalEngine()
+    for angles in ([0.0], [0.0, 45.0, -60.0, 90.0]):
+        lam_o = Laminate.from_angles(card_o, [a + theta for a in angles], 0.4e-3)
+        lam_s = Laminate.from_angles(card_s, angles, 0.4e-3)
+        N_o, M_o = engine.resultants(lam_o, state)
+        N_s, M_s = engine.resultants(lam_s, state)
+        assert np.allclose(N_s, N_o, rtol=1e-12, atol=1e-9 * np.abs(N_o).max())
+        assert np.allclose(M_s, M_o, rtol=1e-12, atol=1e-9 * np.abs(M_o).max() + 1e-12)
+        assert abs(N_s[2]) > 1.0  # the shear term carries a real in-plane shear resultant
+
+
+@pytest.mark.parametrize("name", ["alpha23", "alpha13", "beta23", "beta13"])
+def test_ply_refuses_transverse_shear_expansion(cfrp, name):
+    card = replace(cfrp, hygrothermal=replace(cfrp.hygrothermal, **{name: 1e-6}))
+    with pytest.raises(ValueError, match="monoclinic about z"):
+        Ply(card, 1e-3, 0.0)
+    Ply(replace(cfrp, hygrothermal=replace(cfrp.hygrothermal, alpha12=1e-6, beta12=1e-3)), 1e-3, 0.0)
+
+
+def test_temperature_table_interpolates_shear_terms(cfrp):
+    cold = replace(cfrp, hygrothermal=replace(cfrp.hygrothermal, alpha12=1e-6))
+    hot = replace(cfrp, hygrothermal=replace(cfrp.hygrothermal, alpha12=3e-6))
+    card = TemperatureDependentMaterial({20.0: cold, 120.0: hot}).at_temperature(70.0)
+    assert np.isclose(card.hygrothermal.alpha12, 2e-6, rtol=1e-12)
