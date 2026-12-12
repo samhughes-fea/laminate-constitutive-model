@@ -1,4 +1,16 @@
 {
+ "laminate_constitutive_model.AnisotropicProperties3D": {
+  "kind": "class",
+  "members": {
+   "compliance_matrix": "(self) -> 'np.ndarray'",
+   "from_compliance": "(cls, S: 'ArrayLike') -> \"'AnisotropicProperties3D'\"",
+   "reduced_stiffness": "(self) -> 'np.ndarray'",
+   "rotated_to_axes": "(self, R: 'ArrayLike') -> \"'AnisotropicProperties3D'\"",
+   "stiffness_matrix": "(self) -> 'np.ndarray'",
+   "transverse_shear_stiffness": "(self) -> 'np.ndarray'"
+  },
+  "signature": "(C: 'np.ndarray') -> None"
+ },
  "laminate_constitutive_model.CLPTModel": {
   "kind": "class",
   "members": {
@@ -23,6 +35,16 @@
  "laminate_constitutive_model.EXPOSURE_CRITERIA": {
   "kind": "tuple",
   "signature": ""
+ },
+ "laminate_constitutive_model.ElasticMaterial3D": {
+  "kind": "class",
+  "members": {
+   "compliance_matrix": "(self) -> 'np.ndarray'",
+   "reduced_stiffness": "(self) -> 'np.ndarray'",
+   "stiffness_matrix": "(self) -> 'np.ndarray'",
+   "transverse_shear_stiffness": "(self) -> 'np.ndarray'"
+  },
+  "signature": "(*args, **kwargs)"
  },
  "laminate_constitutive_model.ElasticProperties3D": {
   "kind": "class",
@@ -194,9 +216,9 @@
   "members": {
    "has_strength": "",
    "require_strength": "(self) -> 'StrengthProperties3D'",
-   "with_elastic": "(self, elastic: 'ElasticProperties3D', suffix: 'str' = '') -> \"'MaterialCard'\""
+   "with_elastic": "(self, elastic: 'ElasticMaterial3D', suffix: 'str' = '') -> \"'MaterialCard'\""
   },
-  "signature": "(name: 'str', elastic: 'ElasticProperties3D', strength: 'Optional[StrengthProperties3D]', hygrothermal: 'Optional[HygrothermalProperties]' = None, density: 'float' = 0.0, description: 'str' = '') -> None"
+  "signature": "(name: 'str', elastic: 'ElasticMaterial3D', strength: 'Optional[StrengthProperties3D]', hygrothermal: 'Optional[HygrothermalProperties]' = None, density: 'float' = 0.0, description: 'str' = '') -> None"
  },
  "laminate_constitutive_model.MaterialLibrary": {
   "kind": "class",
@@ -444,6 +466,14 @@
  "laminate_constitutive_model.integrate_abd": {
   "kind": "function",
   "signature": "(laminate: 'Laminate') -> 'np.ndarray'"
+ },
+ "laminate_constitutive_model.is_monoclinic_z": {
+  "kind": "function",
+  "signature": "(C: 'ArrayLike', rtol: 'float' = 1e-10) -> 'bool'"
+ },
+ "laminate_constitutive_model.is_orthotropic": {
+  "kind": "function",
+  "signature": "(C: 'ArrayLike', rtol: 'float' = 1e-10) -> 'bool'"
  },
  "laminate_constitutive_model.laminate_at_temperature": {
   "kind": "function",

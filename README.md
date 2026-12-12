@@ -15,7 +15,7 @@ own: no mesh, no solver and no geometry. It needs NumPy alone.
 **Documentation: <https://samhughes-fea.github.io/laminate-constitutive-model/>**
 (use, theory, validation and development manuals, and the API reference).
 
-- 3D orthotropic materials and a material library, with temperature-dependent properties
+- 3D orthotropic and general anisotropic ply materials and a material library, with temperature-dependent properties
 - plies and laminates: Q, Q̄ and the stiffness invariants, ABD, offsets
 - section stiffness for four through-thickness theories: CLPT, FSDT, refined zig-zag
   (RZT) and layerwise, written as generalised section matrices

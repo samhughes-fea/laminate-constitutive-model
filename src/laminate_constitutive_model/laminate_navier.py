@@ -25,6 +25,7 @@ from typing import Dict, Tuple
 import numpy as np
 
 from .laminate_kinematics import CLPTModel, SectionModel, strain_operators_at
+from .laminate_materials_3d import _transverse_modulus, is_orthotropic
 from .laminate_mechanics import Laminate
 
 # kinds of in-plane dependence: ss = sin px sin qy, cc = cos px cos qy,
@@ -59,7 +60,9 @@ class NavierPlate:
     Raises
     ------
     ValueError
-        If a ply is not at 0 or 90 degrees.
+        If a ply is not at 0 or 90 degrees, or a ply's stiffness is not orthotropic in
+        its material axes (:func:`~laminate_constitutive_model.is_orthotropic`): the
+        single-mode solution needs Q16, Q26 and the Q_s coupling to vanish.
 
     Examples
     --------
@@ -84,6 +87,11 @@ class NavierPlate:
         for ply in laminate.plies:
             if min(abs(ply.angle % 90.0), abs(90.0 - ply.angle % 90.0)) > 1e-9:
                 raise ValueError("the Navier solution needs cross-ply laminates (plies at 0 or 90 degrees)")
+            if not is_orthotropic(ply.material.elastic.stiffness_matrix()):
+                raise ValueError(
+                    f"the Navier solution needs orthotropic plies; material {ply.material.name!r} "
+                    "has a stiffness with off-orthotropic terms (C16, C26, C36, C45 or a shear coupling)"
+                )
         self.model = model
         self.laminate = laminate
         self.a, self.b, self.q0 = float(a), float(b), float(q0)
@@ -233,7 +241,7 @@ class NavierPlate:
         lam = self.laminate
         h = lam.thickness
         S = self.a / h
-        E2 = lam.plies[0].material.elastic.E2
+        E2 = _transverse_modulus(lam.plies[0].material.elastic)
         z_bot, z_top = float(lam.z_interfaces[0]), float(lam.z_interfaces[-1])
         top = self.in_plane_stress(z_top, side="below")
         bottom = self.in_plane_stress(z_bot)

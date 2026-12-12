@@ -27,7 +27,7 @@ import numpy as np
 
 from .laminate_hygrothermal import HygrothermalProperties
 from .laminate_materials import MaterialCard
-from .laminate_materials_3d import ElasticProperties3D, StrengthProperties3D
+from .laminate_materials_3d import AnisotropicProperties3D, ElasticProperties3D, StrengthProperties3D
 from .laminate_mechanics import Laminate
 
 
@@ -42,11 +42,23 @@ def _interpolate(cls, values, weights):
     return cls(**data)
 
 
+def _interpolate_elastic(values, weights):
+    if all(isinstance(v, ElasticProperties3D) for v in values):
+        return _interpolate(ElasticProperties3D, values, weights)
+    # Any other elastic law: interpolate the stiffness. A convex combination of
+    # positive-definite matrices is positive definite.
+    C = sum(w * v.stiffness_matrix() for w, v in zip(weights, values))
+    return AnisotropicProperties3D(C)
+
+
 class TemperatureDependentMaterial:
     """Material cards at several temperatures, interpolated linearly between them.
 
     Every elastic constant, strength, expansion coefficient and the density are
-    interpolated; the reference temperature of the expansion coefficients is taken
+    interpolated. When every card's elastic law is :class:`ElasticProperties3D` the
+    nine constants are interpolated; otherwise (any card with a general law, such
+    as :class:`AnisotropicProperties3D`) the 6 x 6 stiffness is, and the card at a
+    temperature carries an :class:`AnisotropicProperties3D`. The reference temperature of the expansion coefficients is taken
     from the first card [R7]. The analysis stays linear: a laminate takes its
     properties at one operating temperature.
 
@@ -131,7 +143,7 @@ class TemperatureDependentMaterial:
             If the temperature is outside the table and ``extrapolate`` is False.
         """
         w = self._weights(temperature)
-        elastic = _interpolate(ElasticProperties3D, [c.elastic for c in self.cards], w)
+        elastic = _interpolate_elastic([c.elastic for c in self.cards], w)
         strength = None
         if self.cards[0].strength is not None:
             strength = _interpolate(StrengthProperties3D, [c.strength for c in self.cards], w)
