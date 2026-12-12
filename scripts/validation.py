@@ -34,6 +34,7 @@ from laminate_constitutive_model import (  # noqa: E402
     FSDTModel,
     HashinCriterion,
     HygrothermalEngine,
+    HygrothermalProperties,
     HygrothermalState,
     Laminate,
     LayerwiseModel,
@@ -464,6 +465,37 @@ def _():
 
     computed = [nx(laminate_at_temperature(lam, table, t)) for t in (20.0, 120.0)]
     return rel(computed, [nx(lam), nx(Laminate.from_angles(hot, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3))])
+
+
+@check("V3", "α12 term: rotated full expansion tensor at 0° against the orthotropic ply at 35°, 3D free strain",
+       "independent computation", 1e-12, "test_rotated_expansion_tensor_gives_rotated_free_strain")
+def _():
+    from dataclasses import replace
+
+    T_inv = np.linalg.inv(strain_rotation_3d(35.0))
+    hp = CFRP.hygrothermal
+    card = replace(CFRP, hygrothermal=HygrothermalProperties.from_vectors(T_inv @ hp.alpha_vector(),
+                                                                          T_inv @ hp.beta_vector()))
+    state = HygrothermalState(-120.0, 0.01, temperature_gradient=2e4)
+    engine = HygrothermalEngine()
+    return rel(engine.global_free_strain_3d(Ply(card, 1e-3, -20.0), state, 2e-4),
+               engine.global_free_strain_3d(Ply(CFRP, 1e-3, 15.0), state, 2e-4))
+
+
+@check("V3", "α12 term: N^ht and M^ht of an isotropic-stiffness [0/45/-60/90] against the orthotropic plies at +30°",
+       "independent computation", 1e-12, "test_alpha12_matches_rotated_orthotropic_ply")
+def _():
+    elastic = ElasticProperties3D.isotropic(70e9, 0.3)
+    ortho = HygrothermalProperties(2e-6, 3e-5, beta2=0.25)
+    T_inv = np.linalg.inv(strain_rotation_3d(30.0))
+    sheared = HygrothermalProperties.from_vectors(T_inv @ ortho.alpha_vector(), T_inv @ ortho.beta_vector())
+    state = HygrothermalState(-150.0, 0.012, temperature_gradient=3e4, moisture_gradient=-2.0)
+    engine = HygrothermalEngine()
+    angles = [0.0, 45.0, -60.0, 90.0]
+    ref = engine.resultant_vector(
+        Laminate.from_angles(MaterialCard("o", elastic, None, ortho), [a + 30.0 for a in angles], 0.4e-3), state)
+    got = engine.resultant_vector(Laminate.from_angles(MaterialCard("s", elastic, None, sheared), angles, 0.4e-3), state)
+    return rel(got, ref)
 
 
 @check("V3", "temperature table: linear interpolation at 25 % of an interval", "closed form (R7.10)", 1e-12,
