@@ -290,3 +290,48 @@ def test_isotropic_ply_has_no_angle_derivative():
     d_nm, _ = free_resultant_derivatives(lam, HygrothermalState(delta_temperature=50.0, temperature_gradient=1e3))
     assert np.abs(d_abd).max() < 1e-12 * np.abs(integrate_abd(lam)).max()
     assert np.abs(d_nm).max() < 1e-6
+
+
+# ---------------------------------------------------------------------------
+# A general (monoclinic) C from AnisotropicProperties3D
+# ---------------------------------------------------------------------------
+def _monoclinic_laminate(cfrp):
+    """Plies of a C that is monoclinic about z (an orthotropic C turned by 25 degrees and
+    given as a material), so Q has Q16, Q26 and Q_s an off-diagonal in material axes."""
+    from laminate_constitutive_model import AnisotropicProperties3D, is_monoclinic_z, is_orthotropic
+
+    C = rotate_stiffness_3d(cfrp.elastic.stiffness_matrix(), 25.0)
+    assert is_monoclinic_z(C) and not is_orthotropic(C)
+    card = MaterialCard("monoclinic", AnisotropicProperties3D(C), None,
+                        hygrothermal=HygrothermalProperties(alpha1=-0.5e-6, alpha2=28e-6, beta2=0.4))
+    return Laminate([Ply(card, 0.2e-3, 10.0), Ply(cfrp, 0.15e-3, -50.0), Ply(card, 0.3e-3, 75.0)], offset=0.1e-3)
+
+
+@pytest.mark.parametrize("theta", [-40.0, 25.0, 110.0])
+def test_general_c_ply_level_derivatives(cfrp, theta):
+    lam = _monoclinic_laminate(cfrp)
+    ply = lam.plies[0]
+    C = ply.material.elastic.stiffness_matrix()
+    assert abs(ply.Q[0, 2]) > 0.0 and abs(ply.Q_s[0, 1]) > 0.0
+    _assert_close(rotate_stiffness_3d_derivative(C, theta), _fd(lambda t: rotate_stiffness_3d(C, t), theta, H_DEG))
+    _assert_close(transform_reduced_stiffness_derivative(ply.Q, theta),
+                  _fd(lambda t: transform_reduced_stiffness(ply.Q, t), theta, H_DEG))
+    _assert_close(transform_shear_stiffness_derivative(ply.Q_s, theta),
+                  _fd(lambda t: transform_shear_stiffness(ply.Q_s, t), theta, H_DEG))
+
+
+@pytest.mark.parametrize("fixed_surface", sorted(FIXED_SURFACES))
+def test_general_c_laminate_derivatives(cfrp, fixed_surface):
+    lam = _monoclinic_laminate(cfrp)
+    n = lam.n_plies
+    d_angle, d_thickness = abd_derivatives(lam, fixed_surface)
+    _assert_blocks_close(d_angle, np.array([_fd_angle(integrate_abd, lam, k) for k in range(n)]), ABD_BLOCKS)
+    fd = np.array([_fd_thickness(integrate_abd, lam, k, fixed_surface) for k in range(n)])
+    _assert_blocks_close(d_thickness, fd, ABD_BLOCKS)
+    engine = HygrothermalEngine()
+    state = STATES["gradient"]
+    nm_angle, nm_thickness = free_resultant_derivatives(lam, state, fixed_surface)
+    _assert_nm_close(nm_angle, np.array([_fd_angle(lambda L: engine.resultant_vector(L, state), lam, k)
+                                         for k in range(n)]))
+    _assert_nm_close(nm_thickness, np.array([_fd_thickness(lambda L: engine.resultant_vector(L, state), lam, k,
+                                                           fixed_surface) for k in range(n)]))
