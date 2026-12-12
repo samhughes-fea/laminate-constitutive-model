@@ -15,7 +15,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Documentation
 
-- plybook named as a consumer: AGENTS.md rules 17 and 19, SCOPE.md, RELEASING.md, D4 and the import-boundary test list it, and D1 states what each consumer takes from this package and the hand-off contract (anisotropic-section-model builds the `ThroughThicknessProfile`; plybook supplies only the layup and the cards) (#121).
+- plybook named as a consumer: AGENTS.md rules 17 and 19, SCOPE.md, RELEASING.md, D4 and the import-boundary test list it, and D1 states what each consumer takes from this package and the hand-off contract (anisotropic-section-model builds the `ThroughThicknessProfile`; plybook supplies only the layup and the cards) (#121, #123).
 
 ## [0.9.0] - 2026-12-10
 
