@@ -1,12 +1,22 @@
 # Materials
 
-Orthotropic elastic constants, strengths, material cards, the material library and temperature-dependent materials [R1, R7].
+Elastic laws (orthotropic constants or a general anisotropic stiffness, both satisfying `ElasticMaterial3D`), strengths, material cards, the material library and temperature-dependent materials [R1, R7].
 
 ```{eval-rst}
 .. currentmodule:: laminate_constitutive_model
 
+.. autoclass:: ElasticMaterial3D
+   :members:
+
 .. autoclass:: ElasticProperties3D
    :members:
+
+.. autoclass:: AnisotropicProperties3D
+   :members:
+
+.. autofunction:: is_monoclinic_z
+
+.. autofunction:: is_orthotropic
 
 .. autoclass:: StrengthProperties3D
    :members:

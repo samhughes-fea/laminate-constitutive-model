@@ -1,4 +1,9 @@
-"""Three-dimensional orthotropic material property containers and tensor rotations.
+"""Three-dimensional ply material property containers and tensor rotations.
+
+``ElasticProperties3D`` holds the nine orthotropic constants; ``AnisotropicProperties3D``
+holds any symmetric positive-definite 6 x 6 stiffness. Both satisfy the
+:class:`ElasticMaterial3D` protocol, which is what material cards, plies and laminates
+read.
 
 Conventions used throughout the package
 ---------------------------------------
@@ -13,7 +18,8 @@ Conventions used throughout the package
 
 from __future__ import annotations
 
-from dataclasses import dataclass, fields, replace
+from dataclasses import dataclass, field, fields, replace
+from typing import Protocol, runtime_checkable
 
 import numpy as np
 from numpy.typing import ArrayLike
@@ -290,6 +296,293 @@ class ElasticProperties3D:
             Field name to value.
         """
         return {f.name: getattr(self, f.name) for f in fields(self)}
+
+
+@runtime_checkable
+class ElasticMaterial3D(Protocol):
+    """What a ply's elastic law provides: the protocol of ``MaterialCard.elastic``.
+
+    :class:`ElasticProperties3D` (orthotropic, nine constants) and
+    :class:`AnisotropicProperties3D` (any symmetric positive-definite 6 x 6 stiffness)
+    satisfy it, and so does any class with these four methods. Every matrix is in the
+    material axes, Voigt order [11, 22, 33, 23, 13, 12], engineering shear strains
+    [R1].
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import (AnisotropicProperties3D, ElasticMaterial3D,
+    ...     ElasticProperties3D)
+    >>> e = ElasticProperties3D.isotropic(70e9, 0.3)
+    >>> isinstance(e, ElasticMaterial3D), isinstance(AnisotropicProperties3D(e.stiffness_matrix()), ElasticMaterial3D)
+    (True, True)
+    """
+
+    def stiffness_matrix(self) -> np.ndarray:
+        """3D stiffness C, 6 x 6 [Pa]."""
+        ...
+
+    def compliance_matrix(self) -> np.ndarray:
+        """3D compliance S = C^-1, 6 x 6 [1/Pa]."""
+        ...
+
+    def reduced_stiffness(self) -> np.ndarray:
+        """Plane-stress reduced stiffness Q, 3 x 3, order [11, 22, 12] [Pa]."""
+        ...
+
+    def transverse_shear_stiffness(self) -> np.ndarray:
+        """Transverse shear stiffness Q_s, 2 x 2, order [23, 13] [Pa]."""
+        ...
+
+
+# Voigt indices: the in-plane set [11, 22, 12], the transverse shear set [23, 13], and
+# the entries that vanish for a material monoclinic about the 3 axis (z -> -z symmetry)
+# and, in addition, for an orthotropic one in its own axes.
+_IN_PLANE = [0, 1, 5]
+_TRANSVERSE_SHEAR = [3, 4]
+_MONOCLINIC_Z_ZEROS = ((0, 3), (0, 4), (1, 3), (1, 4), (2, 3), (2, 4), (5, 3), (5, 4))
+_ORTHOTROPIC_ZEROS = _MONOCLINIC_Z_ZEROS + ((0, 5), (1, 5), (2, 5), (3, 4))
+
+
+def _small_couplings(C: np.ndarray, pairs: tuple, rtol: float) -> list:
+    d = np.sqrt(np.abs(np.diag(C)))
+    return [(i, j) for i, j in pairs if abs(C[i, j]) > rtol * d[i] * d[j]]
+
+
+def is_monoclinic_z(C: ArrayLike, rtol: float = 1e-10) -> bool:
+    """Whether a 3D stiffness is monoclinic about the 3 axis (z -> -z symmetric).
+
+    True when C14, C15, C24, C25, C34, C35, C64 and C65 (Voigt order [11, 22, 33, 23,
+    13, 12], 1-based) vanish, so the in-plane and normal stresses do not couple to the
+    transverse shear strains. A ply needs this for its split into ``Q`` and ``Q_s``
+    [R1.25]. An orthotropic C turned about z by any angle is monoclinic about z.
+
+    Parameters
+    ----------
+    C : array_like, shape (6, 6)
+        Stiffness [Pa].
+    rtol : float, optional
+        An entry counts as zero when ``|C_ij| <= rtol sqrt(C_ii C_jj)``. Default 1e-10.
+
+    Returns
+    -------
+    bool
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import ElasticProperties3D, is_monoclinic_z, rotate_stiffness_3d
+    >>> C = ElasticProperties3D.transversely_isotropic(140e9, 10e9, 0.3, 5e9, 0.4).stiffness_matrix()
+    >>> is_monoclinic_z(rotate_stiffness_3d(C, 30.0))
+    True
+    """
+    return not _small_couplings(np.asarray(C, dtype=np.float64), _MONOCLINIC_Z_ZEROS, rtol)
+
+
+def is_orthotropic(C: ArrayLike, rtol: float = 1e-10) -> bool:
+    """Whether a 3D stiffness is orthotropic in the axes it is given in.
+
+    True when C is monoclinic about z (:func:`is_monoclinic_z`) and C16, C26, C36 and
+    C45 vanish too, so its planes of symmetry are normal to the axes [R1, A2].
+
+    Parameters
+    ----------
+    C : array_like, shape (6, 6)
+        Stiffness [Pa].
+    rtol : float, optional
+        An entry counts as zero when ``|C_ij| <= rtol sqrt(C_ii C_jj)``. Default 1e-10.
+
+    Returns
+    -------
+    bool
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import ElasticProperties3D, is_orthotropic, rotate_stiffness_3d
+    >>> C = ElasticProperties3D.transversely_isotropic(140e9, 10e9, 0.3, 5e9, 0.4).stiffness_matrix()
+    >>> is_orthotropic(C), is_orthotropic(rotate_stiffness_3d(C, 30.0))
+    (True, False)
+    """
+    return not _small_couplings(np.asarray(C, dtype=np.float64), _ORTHOTROPIC_ZEROS, rtol)
+
+
+@dataclass(frozen=True, eq=False)
+class AnisotropicProperties3D:
+    """General anisotropic elastic law of a ply: any symmetric positive-definite 6 x 6 C.
+
+    ``C`` is in the ply's material axes, Voigt order [11, 22, 33, 23, 13, 12], with
+    engineering shear strains, as :meth:`ElasticProperties3D.stiffness_matrix` gives
+    it. The plane-stress condensations are taken from the compliance S = C^-1 [R1.23]:
+    ``Q`` is the inverse of the [11, 22, 12] block of S and ``Q_s`` the inverse of its
+    [23, 13] block. For an orthotropic C both equal those of
+    :class:`ElasticProperties3D`.
+
+    A :class:`~laminate_constitutive_model.Ply` needs C monoclinic about z
+    (:func:`is_monoclinic_z`); the full 6 x 6 can be used directly for any C.
+
+    Strengths are read in the axes of this C. An orthotropic C that has been rotated
+    and given as a material in its own right has the right stiffness, but a failure
+    criterion then compares stresses in the rotated axes with the strengths of the
+    fibre axes, which is wrong. Give the material in its fibre axes and rotate the ply
+    instead.
+
+    Parameters
+    ----------
+    C : array_like, shape (6, 6)
+        Stiffness in material axes [Pa]. It is symmetrised and stored read-only.
+
+    Raises
+    ------
+    ValueError
+        If C is not 6 x 6, has a non-finite entry, is not symmetric (to a relative
+        1e-10 of its largest entry) or is not positive definite.
+
+    Examples
+    --------
+    >>> import numpy as np
+    >>> from laminate_constitutive_model import AnisotropicProperties3D, ElasticProperties3D
+    >>> e = ElasticProperties3D.transversely_isotropic(181e9, 10.3e9, 0.28, 7.17e9, 0.40)
+    >>> a = AnisotropicProperties3D(e.stiffness_matrix())
+    >>> bool(np.allclose(a.reduced_stiffness(), e.reduced_stiffness(), rtol=1e-12))
+    True
+    """
+
+    C: np.ndarray = field()
+
+    def __post_init__(self) -> None:
+        C = np.array(self.C, dtype=np.float64)
+        if C.shape != (6, 6):
+            raise ValueError(f"AnisotropicProperties3D needs a 6 x 6 stiffness, got shape {C.shape}")
+        if not np.all(np.isfinite(C)):
+            raise ValueError("AnisotropicProperties3D: the stiffness has a non-finite entry")
+        scale = float(np.max(np.abs(C)))
+        if scale == 0.0 or np.max(np.abs(C - C.T)) > 1e-10 * scale:
+            raise ValueError("AnisotropicProperties3D: the stiffness is not symmetric")
+        C = 0.5 * (C + C.T)
+        if np.min(np.linalg.eigvalsh(C)) <= 0.0:
+            raise ValueError(
+                "AnisotropicProperties3D: the stiffness is not positive definite "
+                "(not thermodynamically admissible)"
+            )
+        C.setflags(write=False)
+        object.__setattr__(self, "C", C)
+
+    @classmethod
+    def from_compliance(cls, S: ArrayLike) -> "AnisotropicProperties3D":
+        """The law with compliance ``S``.
+
+        Parameters
+        ----------
+        S : array_like, shape (6, 6)
+            Symmetric positive-definite compliance in material axes [1/Pa].
+
+        Returns
+        -------
+        AnisotropicProperties3D
+        """
+        S = np.asarray(S, dtype=np.float64)
+        if S.shape != (6, 6):
+            raise ValueError(f"from_compliance needs a 6 x 6 compliance, got shape {S.shape}")
+        return cls(np.linalg.inv(0.5 * (S + S.T)))
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, AnisotropicProperties3D):
+            return NotImplemented
+        return bool(np.array_equal(self.C, other.C))
+
+    def __hash__(self) -> int:
+        return hash(self.C.tobytes())
+
+    def __repr__(self) -> str:
+        return f"AnisotropicProperties3D(C=diag {np.array2string(np.diag(self.C), precision=4)})"
+
+    def stiffness_matrix(self) -> np.ndarray:
+        """3D stiffness matrix C, such that stress = C @ strain.
+
+        Returns
+        -------
+        numpy.ndarray
+            6 x 6 symmetric matrix, a writable copy [Pa].
+        """
+        return np.array(self.C)
+
+    def compliance_matrix(self) -> np.ndarray:
+        """3D compliance matrix S = C^-1, such that strain = S @ stress.
+
+        Returns
+        -------
+        numpy.ndarray
+            6 x 6 symmetric matrix [1/Pa].
+        """
+        S = np.linalg.inv(self.C)
+        return 0.5 * (S + S.T)
+
+    def reduced_stiffness(self) -> np.ndarray:
+        """Plane-stress reduced stiffness Q in material axes (R1.23).
+
+        The inverse of the [11, 22, 12] block of S: the in-plane law with
+        sigma_33 = sigma_23 = sigma_13 = 0. For a C that is not monoclinic about z
+        the transverse shear strains this leaves free are not those of ``Q_s``.
+
+        Returns
+        -------
+        numpy.ndarray
+            3 x 3 symmetric matrix in order [11, 22, 12] [Pa].
+        """
+        S = self.compliance_matrix()
+        Q = np.linalg.inv(S[np.ix_(_IN_PLANE, _IN_PLANE)])
+        return 0.5 * (Q + Q.T)
+
+    def transverse_shear_stiffness(self) -> np.ndarray:
+        """Transverse shear stiffness Q_s in material axes (R1.24).
+
+        The inverse of the [23, 13] block of S. For a C monoclinic about z it is the
+        [23, 13] block of C itself.
+
+        Returns
+        -------
+        numpy.ndarray
+            2 x 2 symmetric matrix in order [23, 13] [Pa].
+        """
+        S = self.compliance_matrix()
+        Q_s = np.linalg.inv(S[np.ix_(_TRANSVERSE_SHEAR, _TRANSVERSE_SHEAR)])
+        return 0.5 * (Q_s + Q_s.T)
+
+    def rotated_to_axes(self, R: ArrayLike) -> "AnisotropicProperties3D":
+        """The same law with its stiffness turned into the axes of the rotation ``R``.
+
+        See :func:`rotate_stiffness_to_axes`. The strengths of a card do not turn
+        with it (see the class notes).
+
+        Parameters
+        ----------
+        R : array_like, shape (3, 3)
+            Rotation, columns the material axes in the target axes.
+
+        Returns
+        -------
+        AnisotropicProperties3D
+        """
+        return AnisotropicProperties3D(rotate_stiffness_to_axes(self.C, R))
+
+
+def _transverse_modulus(elastic: ElasticMaterial3D) -> float:
+    """The modulus along material axis 2, ``1 / S22``; ``E2`` for orthotropic constants.
+
+    Normalised plate results (Pagano, Navier) divide by it.
+
+    Parameters
+    ----------
+    elastic : ElasticMaterial3D
+        Any elastic law.
+
+    Returns
+    -------
+    float
+        [Pa].
+    """
+    if isinstance(elastic, ElasticProperties3D):
+        return float(elastic.E2)
+    return float(1.0 / elastic.compliance_matrix()[1, 1])
+
 
 
 @dataclass(frozen=True)

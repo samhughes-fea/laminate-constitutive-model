@@ -8,7 +8,8 @@ and laminates, on its own.
 
 ## In scope
 
-- Orthotropic materials (2D and 3D), the material card and material library
+- Ply materials: orthotropic (2D and 3D) and general anisotropic 3D stiffness,
+  the material card and material library
   types with a small handbook library for examples and verification,
   temperature-dependent and hygrothermal properties.
 - Plies and laminates: Q, Q̄, stiffness invariants, ABD and offsets.
