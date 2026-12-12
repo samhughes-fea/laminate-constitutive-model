@@ -13,6 +13,10 @@ All notable changes to this project are listed here. The format follows
 - Full expansion tensor: `HygrothermalProperties` takes 6-component thermal and moisture expansion in material axes, with the shear terms `alpha23`, `alpha13`, `alpha12`, `beta23`, `beta13` and `beta12` (default 0), and `HygrothermalProperties.from_vectors(alpha, beta)` builds it from two 6-vectors, so monoclinic and general materials can be described. The three-coefficient form is unchanged, and with zero shear terms every result is the same bit for bit. A `Ply` refuses non-zero 23 and 13 terms (`is_monoclinic_about_z`), so on the laminate path only `alpha12` and `beta12` are new and the free transverse shear strain stays zero (R7). The API snapshot records the new optional fields and members (#114, #117).
 - Layup derivatives (L4 of the generalised section-model plan): `rotate_stiffness_3d_derivative` (any 6×6 C), `transform_reduced_stiffness_derivative`, `transform_shear_stiffness_derivative`, `rotate_strain_3d_derivative` (all six components), the Bond-matrix derivatives, `interface_derivatives`, `abd_derivatives` and `free_resultant_derivatives`, with respect to every ply angle (per degree) and thickness. A thickness derivative holds the mid-plane and `Laminate.offset` by default, or the bottom or top face (`FIXED_SURFACES`). Every derivative matches a central difference to 1e-6 and dQ̄/dθ matches the invariant closed form (R12) (#116, #120).
 
+### Documentation
+
+- plybook named as a consumer: AGENTS.md rules 17 and 19, SCOPE.md, RELEASING.md, D4 and the import-boundary test list it, and D1 states what each consumer takes from this package and the hand-off contract (anisotropic-section-model builds the `ThroughThicknessProfile`; plybook supplies only the layup and the cards) (#121).
+
 ## [0.9.0] - 2026-12-10
 
 ### Added

@@ -78,19 +78,49 @@ in `_tsai_wu` so that the two failure modules do not import each other at load t
 
 ## Rules that keep it this way
 
-These are hard rules 15 to 17 in [AGENTS.md](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/AGENTS.md):
+These are hard rules 16 to 18 in [AGENTS.md](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/AGENTS.md):
 
 - **NumPy only.** `src/` needs NumPy and the standard library and nothing else.
   `tests/test_import_boundary.py` walks every import in the source tree, including
   imports inside functions, and fails on any other package. The one exception is
   optional: `PaganoPlate` uses SciPy's matrix exponential when SciPy is installed
   and a NumPy Taylor series with scaling and squaring when it is not.
-- **Imports point down the suite.** implicit-geometry-kernel, shell-fem,
+- **Imports point down the suite.** implicit-geometry-kernel, plybook, shell-fem,
   anisotropic-section-model and 1d-fem build on this package; it imports none of
   them. The same test fails on any import of theirs.
 - **The old name is a shim.** `composite_laminate_model` re-exports this package,
   with a `DeprecationWarning`, for code written before the split (0.2.0). It holds no
   code of its own and goes in the next minor release.
+
+## Consumers and the hand-off
+
+Four packages of the suite build plies, laminates or sections on this one. Each
+takes what it needs through the public API and keeps no law of its own:
+
+| Consumer | Takes from this package | Never has its own |
+|---|---|---|
+| plybook | `MaterialCard` (including an `AnisotropicProperties3D` law and the full expansion tensor) to build `Ply` and `Laminate` | stiffness or ply law |
+| anisotropic-section-model | 3D ply stiffness and its rotation, free strains, failure criteria, shear correction, through a thin adapter | material, laminate theory or strength types |
+| 1d-fem | laminates and ply failure for spanwise checks | ply law |
+| shell-fem | laminates and properties for its shell sections | ply law |
+
+This package never takes where a ply is (the geometry kernel), which plies exist or
+their angle rule (plybook), or anything about a whole section
+(anisotropic-section-model).
+
+- **General material.** plybook passes a general material in as a `MaterialCard`
+  whose `elastic` is an `AnisotropicProperties3D`. To become a `Ply` it must be
+  monoclinic about z: `Ply` refuses any other stiffness, and `PaganoPlate` and
+  `NavierPlate` refuse one that is not orthotropic.
+- **Expansion.** The full expansion tensor travels on `MaterialCard.hygrothermal`,
+  so plybook passes it on with the card and keeps no second map.
+- **Eigenstrain and the through-thickness state.** anisotropic-section-model builds
+  the `ThroughThicknessProfile` (temperature, moisture and eigenstrain per ply).
+  plybook supplies only the layup and the cards.
+- **Derivatives.** Layup derivatives ([R12](docs/r/R12_layup_derivatives.md)) are
+  with respect to a ply's angle (per degree) and thickness, with the mid-plane held
+  fixed by default (`fixed_surface="mid-plane"`). plybook's design map uses the same
+  variables and convention.
 
 ## Extension points
 

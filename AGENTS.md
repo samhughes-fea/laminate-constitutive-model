@@ -58,12 +58,12 @@ These are this repository's own rules, numbered on from the shared ones above.
 16. **NumPy only.** `src/` depends on NumPy (and the standard library) alone: no
     geometry, mesh, solver or plotting import. `tests/test_import_boundary.py`
     checks every import, including ones inside functions.
-17. **Imports point down.** Nothing here imports the geometry kernel, shell-fem,
-    anisotropic-section-model or 1d-fem; they build on this package.
+17. **Imports point down.** Nothing here imports the geometry kernel, plybook,
+    shell-fem, anisotropic-section-model or 1d-fem; they build on this package.
 18. **The old import name** `composite_laminate_model` only re-exports the public
     API with a `DeprecationWarning`; never add code to it.
-19. **Release before the consumers.** shell-fem and anisotropic-section-model pin
-    this package by tag, so a change they need is released here first
+19. **Release before the consumers.** plybook, shell-fem and
+    anisotropic-section-model pin this package by tag, so a change they need is released here first
     ([RELEASING.md](RELEASING.md)).
 
 ## Working conventions
