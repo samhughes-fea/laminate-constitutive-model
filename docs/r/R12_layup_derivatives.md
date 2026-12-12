@@ -285,6 +285,7 @@ are judged against the block.
 | (R12.10), (R12.11) | symmetric, offset hybrid and skin stacks, every fixed surface | `test_abd_angle_derivative`, `test_abd_thickness_derivative` |
 | (R12.13), (R12.14) | uniform, gradient and moisture states on the same stacks | `test_free_resultant_angle_derivative`, `test_free_resultant_thickness_derivative` |
 | (R12.4), (R12.6), (R12.8), (R12.10) to (R12.14) | plies of a monoclinic {py:class}`~laminate_constitutive_model.AnisotropicProperties3D` (Q16, Q26 and a coupled Q_s in material axes) | `test_general_c_ply_level_derivatives`, `test_general_c_laminate_derivatives` |
+| (R12.5), (R12.13), (R12.14) | a full expansion tensor with $\alpha_{12}$ and $\beta_{12}$ ({py:meth}`HygrothermalProperties.from_vectors <laminate_constitutive_model.HygrothermalProperties.from_vectors>`) | `test_full_expansion_tensor_free_resultant_derivatives` |
 
 ## 8. References
 

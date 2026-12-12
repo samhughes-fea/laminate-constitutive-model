@@ -335,3 +335,29 @@ def test_general_c_laminate_derivatives(cfrp, fixed_surface):
                                          for k in range(n)]))
     _assert_nm_close(nm_thickness, np.array([_fd_thickness(lambda L: engine.resultant_vector(L, state), lam, k,
                                                            fixed_surface) for k in range(n)]))
+
+
+# ---------------------------------------------------------------------------
+# The full expansion tensor (shear terms alpha12, beta12)
+# ---------------------------------------------------------------------------
+@pytest.mark.parametrize("fixed_surface", sorted(FIXED_SURFACES))
+def test_full_expansion_tensor_free_resultant_derivatives(cfrp, fixed_surface):
+    """alpha12 and beta12 in material axes, as a monoclinic material has them."""
+    from laminate_constitutive_model import AnisotropicProperties3D
+
+    C = rotate_stiffness_3d(cfrp.elastic.stiffness_matrix(), 25.0)
+    hyg = HygrothermalProperties.from_vectors([1e-6, 25e-6, 27e-6, 0.0, 0.0, -9e-6],
+                                              [0.0, 0.3, 0.32, 0.0, 0.0, 0.07])
+    card = MaterialCard("monoclinic-hyg", AnisotropicProperties3D(C), None, hygrothermal=hyg)
+    lam = Laminate([Ply(card, 0.2e-3, 10.0), Ply(cfrp, 0.15e-3, -50.0), Ply(card, 0.3e-3, 75.0)], offset=-0.2e-3)
+    engine = HygrothermalEngine()
+    state = STATES["moist"]
+    n = lam.n_plies
+    nm_angle, nm_thickness = free_resultant_derivatives(lam, state, fixed_surface)
+    _assert_nm_close(nm_angle, np.array([_fd_angle(lambda L: engine.resultant_vector(L, state), lam, k)
+                                         for k in range(n)]))
+    _assert_nm_close(nm_thickness, np.array([_fd_thickness(lambda L: engine.resultant_vector(L, state), lam, k,
+                                                           fixed_surface) for k in range(n)]))
+    # the rotated expansion vector, shear term included
+    _assert_close(rotate_strain_3d_derivative(hyg.alpha_vector(), 10.0),
+                  _fd(lambda t: np.linalg.solve(strain_rotation_3d(t), hyg.alpha_vector()), 10.0, H_DEG))
