@@ -7,7 +7,7 @@ from dataclasses import dataclass, replace
 from typing import Dict, Iterator, List, Optional
 
 from .laminate_hygrothermal import HygrothermalProperties
-from .laminate_materials_3d import ElasticProperties3D, StrengthProperties3D
+from .laminate_materials_3d import ElasticMaterial3D, ElasticProperties3D, StrengthProperties3D
 
 
 @dataclass(frozen=True)
@@ -18,10 +18,13 @@ class MaterialCard:
     ----------
     name : str
         Unique, non-empty name, the key in a :class:`MaterialLibrary`.
-    elastic : ElasticProperties3D
-        Elastic constants in material axes.
+    elastic : ElasticMaterial3D
+        Elastic law in material axes: :class:`ElasticProperties3D` (orthotropic
+        constants), :class:`AnisotropicProperties3D` (any 6 x 6 stiffness) or any
+        other class with the :class:`ElasticMaterial3D` methods.
     strength : StrengthProperties3D or None
-        Strengths in material axes, or ``None`` when the source publishes none
+        Strengths in the axes of ``elastic`` (for an anisotropic C, the axes C is
+        given in, which should be the fibre axes), or ``None`` when the source publishes none
         (many blade definitions give stiffness and density only). Stiffness,
         mass and stress analysis work without them; a failure analysis raises
         (:meth:`require_strength`). No strength is ever filled in.
@@ -34,12 +37,14 @@ class MaterialCard:
 
     Raises
     ------
+    TypeError
+        If ``elastic`` does not provide the :class:`ElasticMaterial3D` methods.
     ValueError
         If the name is empty or the density is negative.
     """
 
     name: str
-    elastic: ElasticProperties3D
+    elastic: ElasticMaterial3D
     strength: Optional[StrengthProperties3D]
     hygrothermal: Optional[HygrothermalProperties] = None
     density: float = 0.0
@@ -48,6 +53,11 @@ class MaterialCard:
     def __post_init__(self) -> None:
         if not self.name or not self.name.strip():
             raise ValueError("MaterialCard.name must be a non-empty string")
+        if not isinstance(self.elastic, ElasticMaterial3D):
+            raise TypeError(
+                "MaterialCard.elastic must provide stiffness_matrix, compliance_matrix, "
+                f"reduced_stiffness and transverse_shear_stiffness; got {type(self.elastic).__name__}"
+            )
         if self.density < 0.0:
             raise ValueError("density must be non-negative")
 
@@ -69,13 +79,13 @@ class MaterialCard:
                              "so no failure criterion can be evaluated for it")
         return self.strength
 
-    def with_elastic(self, elastic: ElasticProperties3D, suffix: str = "") -> "MaterialCard":
-        """Copy with different elastic constants.
+    def with_elastic(self, elastic: ElasticMaterial3D, suffix: str = "") -> "MaterialCard":
+        """Copy with a different elastic law.
 
         Parameters
         ----------
-        elastic : ElasticProperties3D
-            The new constants.
+        elastic : ElasticMaterial3D
+            The new elastic law.
         suffix : str, optional
             Appended to the name of the copy; by default the name is kept.
 

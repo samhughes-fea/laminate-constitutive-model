@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `AnisotropicProperties3D`: a ply's elastic law from any symmetric positive-definite 6 x 6 stiffness, with `Q` and `Q_s` from the plane-stress blocks of its compliance (R1.23, R1.24), and the `ElasticMaterial3D` protocol that it and `ElasticProperties3D` satisfy; `MaterialCard.elastic` is typed against the protocol and checked against it. `is_monoclinic_z` and `is_orthotropic` test a stiffness. `Ply` refuses a stiffness not monoclinic about z, and `PaganoPlate` and `NavierPlate` one not orthotropic. A temperature table with a general law interpolates C. The API snapshot records the wider `MaterialCard.elastic` type; `ElasticProperties3D` works as before (#113, #PR).
+
 ## [0.9.0] - 2026-12-10
 
 ### Added

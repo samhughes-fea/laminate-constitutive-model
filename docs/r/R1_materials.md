@@ -1,8 +1,9 @@
-# R1 · Orthotropic materials in 3D: stiffness, compliance and rotations
+# R1 · Ply materials in 3D: stiffness, compliance and rotations
 
 ## 1. Problem
 
-A ply material is described by nine engineering constants in its own axes. This
+A ply material is described by nine engineering constants in its own axes, or by a
+general anisotropic stiffness (Section 3.9). This
 document derives the three-dimensional compliance and stiffness matrices built from
 those constants, the condition under which a set of constants is admissible, the two
 special cases the package constructs directly, the rotation of stress, strain and
@@ -318,6 +319,58 @@ Where (R1.4) fails for these, $\nu_{23} = 0$ is taken, and then $\nu_{13} = 0$. 
 of (R1.17) and (R1.18) depends on $E_3$, $\nu_{13}$ or $\nu_{23}$, so the wall's
 $\mathbf{Q}$ and transverse shear stiffness are the given ones whichever is taken.
 
+### 3.9 A general anisotropic stiffness
+
+Assumption A2 is dropped here: a ply may be given by any symmetric positive-definite
+$6 \times 6$ stiffness $\mathbf{C}$ in its material axes, in the Voigt order and with
+the engineering shear strains of item 3, for example an orthotropic $\mathbf{C}$
+already turned into other axes, or a measured or homogenised one. Admissibility is
+(R1.4) for $\mathbf{C}$ itself: symmetric, with every eigenvalue positive. With
+$\mathbf{S} = \mathbf{C}^{-1}$, plane stress $\sigma_{33} = 0$ together with
+$\sigma_{23} = \sigma_{13} = 0$ leaves rows 1, 2 and 6 of (R1.1) as in (R1.15), now
+with a full $3 \times 3$ block, and rows 4 and 5 give the transverse shear law with the
+in-plane stresses zero:
+
+\begin{equation*}
+\mathbf{Q} = \left(\mathbf{S}_{[11,22,12]}\right)^{-1},
+\tag{R1.23}
+\end{equation*}
+
+\begin{equation*}
+\mathbf{Q}_s = \left(\mathbf{S}_{[23,13]}\right)^{-1}.
+\tag{R1.24}
+\end{equation*}
+
+For an orthotropic $\mathbf{C}$ the blocks of (R1.2) give (R1.17) and (R1.18) back.
+
+A ply is used through the split into $\mathbf{Q}$ and $\mathbf{Q}_s$, and the theories
+of R3 to R6 assume the in-plane and transverse shear parts are uncoupled. That holds
+when $\mathbf{C}$ is **monoclinic about the 3 axis** (symmetric under $z \to -z$):
+
+\begin{equation*}
+C_{14} = C_{15} = C_{24} = C_{25} = C_{34} = C_{35} = C_{64} = C_{65} = 0,
+\tag{R1.25}
+\end{equation*}
+
+in the 1-based Voigt numbering. Then $\mathbf{S}$ has the same zeros, (R1.23) is the
+static condensation of $\varepsilon_{33}$,
+$Q_{ij} = C_{ij} - C_{i3}C_{3j}/C_{33}$ for $i, j \in \{1, 2, 6\}$, and (R1.24) is the
+$[23, 13]$ block of $\mathbf{C}$. $Q_{16}$, $Q_{26}$ and the off-diagonal of
+$\mathbf{Q}_s$ need not vanish; (R2.5) and the rotation of $\mathbf{Q}_s$ are
+general in them. An orthotropic $\mathbf{C}$ turned about $z$ by (R1.14) is monoclinic
+about $z$, so it can be given as a material at 0 degrees, and it gives the stiffness of
+the ply turned by the same angle.
+
+A material is **orthotropic in its own axes** when, in addition,
+$C_{16} = C_{26} = C_{36} = C_{45} = 0$. Pagano's solution (R10) and the Navier
+solution keep only the orthotropic terms, so both need this. An entry counts as zero
+when $|C_{ij}| \le 10^{-10}\sqrt{C_{ii}C_{jj}}$.
+
+Strengths are read in the axes of $\mathbf{C}$. A turned $\mathbf{C}$ given as a
+material has the right stiffness, but a failure criterion then compares the stress in
+the turned axes with strengths that belong to the fibre axes. Give the material in its
+fibre axes and turn the ply instead.
+
 ## 4. Algorithm
 
 All results are closed forms. $\mathbf{C}$ is computed by inverting $\mathbf{S}$
@@ -343,6 +396,10 @@ eigenvalues of $\mathbf{S}$. Angles are converted from degrees on entry.
 | (R1.20) | {py:func}`~laminate_constitutive_model.bond_matrix_3d` |
 | (R1.21) | {py:func}`~laminate_constitutive_model.rotate_stiffness_to_axes` |
 | (R1.22) | {py:meth}`ElasticProperties3D.from_ply_constants <laminate_constitutive_model.ElasticProperties3D.from_ply_constants>` |
+| Section 3.9 | {py:class}`~laminate_constitutive_model.AnisotropicProperties3D` (admissibility on construction, raises `ValueError`); both it and `ElasticProperties3D` satisfy the {py:class}`~laminate_constitutive_model.ElasticMaterial3D` protocol, the type of `MaterialCard.elastic` |
+| (R1.23) | {py:meth}`AnisotropicProperties3D.reduced_stiffness <laminate_constitutive_model.AnisotropicProperties3D.reduced_stiffness>` |
+| (R1.24) | {py:meth}`AnisotropicProperties3D.transverse_shear_stiffness <laminate_constitutive_model.AnisotropicProperties3D.transverse_shear_stiffness>` |
+| (R1.25) | {py:func}`~laminate_constitutive_model.is_monoclinic_z`, checked by `Ply` (raises `ValueError`); {py:func}`~laminate_constitutive_model.is_orthotropic`, checked by `PaganoPlate` and `NavierPlate` |
 
 ## 6. Limits
 
@@ -355,6 +412,12 @@ eigenvalues of $\mathbf{S}$. Angles are converted from degrees on entry.
    provided.
 4. **Admissibility is checked, plausibility is not.** (R1.4) rejects constants with
    no positive strain energy, but not constants that are admissible and wrong.
+5. **A ply needs $\mathbf{C}$ monoclinic about $z$** (R1.25). A general
+   $\mathbf{C}$, such as one with its 3 axis tilted out of the laminate normal, is
+   refused by `Ply`; it can still be used as a full $6 \times 6$.
+6. **Strengths stay in the axes of $\mathbf{C}$** (Section 3.9). A temperature table
+   with a general $\mathbf{C}$ interpolates $\mathbf{C}$ entry by entry, not the
+   engineering constants.
 
 ## 7. Verification
 
@@ -370,6 +433,9 @@ These results are checked by `tests/test_materials.py` and
 | (R1.13), (R1.14) | $\mathbf{T}_\varepsilon^{-1} = \mathbf{T}_\sigma^\mathsf{T}$; rotating by $\theta$ then $-\theta$ recovers $\mathbf{C}$ | `test_3d_rotations_are_consistent` |
 | (R1.15)–(R1.17) | $\mathbf{Q}$ equals the closed form and the inverse of the condensed compliance | `test_reduced_stiffness_matches_closed_form`, `test_reduced_stiffness_equals_condensed_3d_compliance` |
 | (R1.14), (R1.17) | the plane-stress condensation of $\bar{\mathbf{C}}$ equals $\bar{\mathbf{Q}}$ of (R2.5) | `test_q_bar_matches_rotated_3d_stiffness` |
+| Section 3.9 | an orthotropic $\mathbf{C}$ given as general gives the same $\mathbf{C}$, $\mathbf{S}$, $\mathbf{Q}$, $\mathbf{Q}_s$, ABD, FSDT section, first-ply failure and Pagano and Navier results, to round-off; a non-symmetric or indefinite $\mathbf{C}$ is refused | `tests/test_anisotropic_material.py` |
+| (R1.23), (R1.24) | for a monoclinic $\mathbf{C}$, $\mathbf{Q}$ equals the condensation $C_{ij} - C_{i3}C_{3j}/C_{33}$ and $\mathbf{Q}_s$ the $[23, 13]$ block of $\mathbf{C}$ | `test_reduced_stiffness_of_monoclinic_c_matches_closed_form` |
+| (R1.14), (R1.25) | a turned orthotropic $\mathbf{C}$ given as a material gives the laminate stiffness of the turned ply; `Ply` refuses a $\mathbf{C}$ not monoclinic about $z$, Pagano and Navier one not orthotropic | `test_rotated_c_as_material_gives_the_rotated_ply_stiffness`, `test_ply_refuses_a_stiffness_not_monoclinic_about_z`, `test_pagano_and_navier_refuse_a_stiffness_that_is_not_orthotropic` |
 
 ## 8. References
 

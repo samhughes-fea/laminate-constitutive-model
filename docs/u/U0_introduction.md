@@ -11,7 +11,7 @@ It has no mesh, no solver and no geometry, and it needs NumPy alone.
 
 | Capability | Main names | Theory |
 |---|---|---|
-| Orthotropic materials in 3D and a library of material cards | `ElasticProperties3D`, `StrengthProperties3D`, `MaterialCard`, `create_default_library` | R1 |
+| Orthotropic and general anisotropic materials in 3D and a library of material cards | `ElasticProperties3D`, `AnisotropicProperties3D`, `StrengthProperties3D`, `MaterialCard`, `create_default_library` | R1 |
 | Ply stiffness Q, Q̄ and the stiffness invariants | `Ply`, `transform_reduced_stiffness`, `stiffness_invariants` | R2 |
 | Laminates and the ABD matrix, with a reference-surface offset | `Laminate`, `integrate_abd` | R3 |
 | Section stiffness of CLPT, FSDT, refined zig-zag and layerwise theories | `CLPTModel`, `FSDTModel`, `RefinedZigZagModel`, `LayerwiseModel` | R4 to R6 |

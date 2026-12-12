@@ -19,6 +19,7 @@ the pull request.
 | FD-010 | `MaterialStrength` (a material's strengths with its Tsai–Wu interaction and Puck parameters), `ElasticProperties3D.from_ply_constants`, and the general 3D rotation `ply_axes_3d`, `bond_matrix_3d`, `rotate_stiffness_to_axes` | [R1](../r/R1_materials.md), [R9](../r/R9_failure.md) | `tests/test_rotation_3d.py`, `tests/test_ply_exposure.py` | #73 | 0.7.0 |
 | FD-011 | Material cards without published strengths: `MaterialCard.strength` may be `None`, `require_strength()` and `has_strength`; failure analysis refuses such a card | [R1](../r/R1_materials.md) | `tests/test_materials.py`, `tests/test_temperature.py` | #100 | 0.8.0 |
 | FD-012 | The energy-consistent transverse shear stiffness of any stack from cylindrical bending: `equilibrium_shear_correction`, `FSDTModel(shear_correction="equilibrium")` | [R4](../r/R4_generalised_fsdt.md) | `tests/test_kinematics.py` | #110 | 0.9.0 |
+| FD-013 | General anisotropic ply stiffness: `AnisotropicProperties3D`, the `ElasticMaterial3D` protocol, `is_monoclinic_z` and `is_orthotropic` | [R1](../r/R1_materials.md) | `tests/test_anisotropic_material.py` | #PR | 0.10.0 |
 | FD-009 | `NavierPlate`: Navier solution of a cross-ply plate under any section model, with equilibrium shear recovery; every theory measured against Pagano's solution | [R10](../r/R10_pagano.md) | [V7](../v/V7_theories_vs_pagano.md) | #52 | 0.6.0 |
 
 Earlier features, from before the split, are in the

@@ -26,7 +26,7 @@ from typing import Dict, List, Tuple
 
 import numpy as np
 
-from .laminate_materials_3d import rotate_stiffness_3d
+from .laminate_materials_3d import _transverse_modulus, is_orthotropic, rotate_stiffness_3d
 from .laminate_mechanics import Laminate
 
 
@@ -109,7 +109,9 @@ class PaganoPlate:
     Raises
     ------
     ValueError
-        If a ply is not at 0 or 90 degrees.
+        If a ply is not at 0 or 90 degrees, or a ply's stiffness is not orthotropic in
+        its material axes (:func:`~laminate_constitutive_model.is_orthotropic`): the
+        solution keeps only the orthotropic terms of C.
 
     Examples
     --------
@@ -134,6 +136,11 @@ class PaganoPlate:
         for ply in laminate.plies:
             if min(abs(ply.angle % 90.0), abs(90.0 - ply.angle % 90.0)) > 1e-9:
                 raise ValueError("Pagano's solution needs cross-ply laminates (plies at 0 or 90 degrees)")
+            if not is_orthotropic(ply.material.elastic.stiffness_matrix()):
+                raise ValueError(
+                    f"Pagano's solution needs orthotropic plies; material {ply.material.name!r} "
+                    "has a stiffness with off-orthotropic terms (C16, C26, C36, C45 or a shear coupling)"
+                )
         self.laminate = laminate
         self.a, self.b, self.q0 = float(a), float(b), float(q0)
         self.p, self.q = m * np.pi / a, n * np.pi / b
@@ -265,7 +272,7 @@ class PaganoPlate:
         lam = self.laminate
         h = lam.thickness
         S = self.a / h
-        E2 = lam.plies[0].material.elastic.E2
+        E2 = _transverse_modulus(lam.plies[0].material.elastic)
         prof = self.profile(41)
         top = -1
         mid = int(np.argmin(np.abs(prof.z - lam.mid_plane)))
