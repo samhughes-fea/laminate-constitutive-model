@@ -2,7 +2,8 @@
 
 Public API overview
 -------------------
-Materials       ElasticProperties3D, StrengthProperties3D, MaterialCard, MaterialLibrary,
+Materials       ElasticProperties3D, AnisotropicProperties3D (both ElasticMaterial3D),
+                StrengthProperties3D, MaterialCard, MaterialLibrary,
                 create_default_library, TemperatureDependentMaterial
 Laminates       Ply, Laminate; ply stiffness transformations and invariants
 Environment     HygrothermalProperties, HygrothermalState, HygrothermalEngine
@@ -113,9 +114,13 @@ from .laminate_materials import (
     create_default_library,
 )
 from .laminate_materials_3d import (
+    AnisotropicProperties3D,
+    ElasticMaterial3D,
     ElasticProperties3D,
     StrengthProperties3D,
     bond_matrix_3d,
+    is_monoclinic_z,
+    is_orthotropic,
     ply_axes_3d,
     rotate_stiffness_3d,
     rotate_stiffness_to_axes,

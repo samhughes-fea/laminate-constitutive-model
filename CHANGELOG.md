@@ -8,6 +8,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Added
 
+- `AnisotropicProperties3D`: a ply's elastic law from any symmetric positive-definite 6 x 6 stiffness, with `Q` and `Q_s` from the plane-stress blocks of its compliance (R1.23, R1.24), and the `ElasticMaterial3D` protocol that it and `ElasticProperties3D` satisfy; `MaterialCard.elastic` is typed against the protocol and checked against it. `is_monoclinic_z` and `is_orthotropic` test a stiffness. `Ply` refuses a stiffness not monoclinic about z, and `PaganoPlate` and `NavierPlate` one not orthotropic. A temperature table with a general law interpolates C. The API snapshot records the wider `MaterialCard.elastic` type; `ElasticProperties3D` works as before (#113, #118).
 - Layup derivatives (L4 of the generalised section-model plan): `rotate_stiffness_3d_derivative` (any 6×6 C), `transform_reduced_stiffness_derivative`, `transform_shear_stiffness_derivative`, `rotate_strain_3d_derivative` (all six components), the Bond-matrix derivatives, `interface_derivatives`, `abd_derivatives` and `free_resultant_derivatives`, with respect to every ply angle (per degree) and thickness. A thickness derivative holds the mid-plane and `Laminate.offset` by default, or the bottom or top face (`FIXED_SURFACES`). Every derivative matches a central difference to 1e-6 and dQ̄/dθ matches the invariant closed form (R12) (#116, #120).
 
 ## [0.9.0] - 2026-12-10
