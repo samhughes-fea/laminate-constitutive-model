@@ -20,7 +20,7 @@ the pull request.
 | FD-011 | Material cards without published strengths: `MaterialCard.strength` may be `None`, `require_strength()` and `has_strength`; failure analysis refuses such a card | [R1](../r/R1_materials.md) | `tests/test_materials.py`, `tests/test_temperature.py` | #100 | 0.8.0 |
 | FD-012 | The energy-consistent transverse shear stiffness of any stack from cylindrical bending: `equilibrium_shear_correction`, `FSDTModel(shear_correction="equilibrium")` | [R4](../r/R4_generalised_fsdt.md) | `tests/test_kinematics.py` | #110 | 0.9.0 |
 | FD-009 | `NavierPlate`: Navier solution of a cross-ply plate under any section model, with equilibrium shear recovery; every theory measured against Pagano's solution | [R10](../r/R10_pagano.md) | [V7](../v/V7_theories_vs_pagano.md) | #52 | 0.6.0 |
-| FD-015 | Per-ply polynomial through-thickness states with an eigenstrain: `ThroughThicknessProfile`, `PlyProfile` and the `ThroughThicknessState` protocol that `HygrothermalState` also meets; exact N and M, generalised-section quadrature tied to the profile degree (#115) | [R7](../r/R7_hygrothermal.md) | `tests/test_hygrothermal_profile.py` | – | 0.10.0 |
+| FD-015 | Per-ply polynomial through-thickness states with an eigenstrain: `ThroughThicknessProfile`, `PlyProfile` and the `ThroughThicknessState` protocol that `HygrothermalState` also meets; exact N and M, generalised-section quadrature tied to the profile degree (#115) | [R7](../r/R7_hygrothermal.md) | `tests/test_hygrothermal_profile.py` | #119 | 0.10.0 |
 
 Earlier features, from before the split, are in the
 [changelog](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/CHANGELOG.md)
