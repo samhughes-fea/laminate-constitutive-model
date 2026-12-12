@@ -15,6 +15,10 @@ Failure         MaximumStressCriterion, TsaiHillCriterion, TsaiWuCriterion, Hash
                 DelaminationOnsetCriterion; register_criterion, create_criterion;
                 array exposures (ply_exposures) and their stress gradients
                 (ply_exposure_gradients)
+Derivatives     layup sensitivities per degree of ply angle and per metre of ply
+                thickness: rotate_stiffness_3d_derivative,
+                transform_reduced_stiffness_derivative, rotate_strain_3d_derivative,
+                abd_derivatives, free_resultant_derivatives
 Analysis        laminate_compliance (abd = ABD^-1), membrane_constants and bending_constants
                 (EngineeringConstants), solve_strains (resultants to strain and curvature),
                 first_ply_failure (FirstPlyFailure: load factor, critical ply and margin)
@@ -64,6 +68,18 @@ from .laminate_ply_exposure import (
     puck_exposure_gradient,
     tsai_wu_exposure,
     tsai_wu_exposure_gradient,
+)
+from .laminate_derivatives import (
+    FIXED_SURFACES,
+    abd_derivatives,
+    free_resultant_derivatives,
+    interface_derivatives,
+    rotate_stiffness_3d_derivative,
+    rotate_strain_3d_derivative,
+    strain_rotation_3d_derivative,
+    stress_rotation_3d_derivative,
+    transform_reduced_stiffness_derivative,
+    transform_shear_stiffness_derivative,
 )
 from .laminate_elasticity_3d import PaganoPlate, PaganoProfile
 from .laminate_navier import NavierPlate

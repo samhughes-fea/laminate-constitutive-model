@@ -49,6 +49,10 @@
   },
   "signature": "(Ex: 'float', Ey: 'float', Gxy: 'float', nu_xy: 'float', nu_yx: 'float', eta_xy_x: 'float', eta_xy_y: 'float', eta_x_xy: 'float', eta_y_xy: 'float') -> None"
  },
+ "laminate_constitutive_model.FIXED_SURFACES": {
+  "kind": "dict",
+  "signature": ""
+ },
  "laminate_constitutive_model.FSDTModel": {
   "kind": "class",
   "members": {
@@ -391,6 +395,10 @@
   },
   "signature": "(interaction: 'Union[str, float]' = 'tsai-wu')"
  },
+ "laminate_constitutive_model.abd_derivatives": {
+  "kind": "function",
+  "signature": "(laminate: \"'Laminate'\", fixed_surface: 'str' = 'mid-plane') -> 'Tuple[np.ndarray, np.ndarray]'"
+ },
  "laminate_constitutive_model.apply_operating_temperature": {
   "kind": "function",
   "signature": "(mesh, load_case, tables: 'Mapping[str, TemperatureDependentMaterial]', reference_temperature: 'float') -> 'None'"
@@ -431,6 +439,10 @@
   "kind": "function",
   "signature": "(laminate: 'Laminate', N=None, M=None, *, criterion: 'Union[str, FailureCriterion]' = 'tsai_wu', state: 'Optional[HygrothermalState]' = None, engine: 'Optional[HygrothermalEngine]' = None, positions: 'Sequence[str]' = ('bottom', 'mid', 'top')) -> 'FirstPlyFailure'"
  },
+ "laminate_constitutive_model.free_resultant_derivatives": {
+  "kind": "function",
+  "signature": "(laminate: \"'Laminate'\", state: 'HygrothermalState', fixed_surface: 'str' = 'mid-plane', engine: 'Optional[HygrothermalEngine]' = None) -> 'Tuple[np.ndarray, np.ndarray]'"
+ },
  "laminate_constitutive_model.hashin_exposure": {
   "kind": "function",
   "signature": "(stress, strength: 'StrengthProperties3D') -> 'Tuple[np.ndarray, np.ndarray]'"
@@ -442,6 +454,10 @@
  "laminate_constitutive_model.integrate_abd": {
   "kind": "function",
   "signature": "(laminate: 'Laminate') -> 'np.ndarray'"
+ },
+ "laminate_constitutive_model.interface_derivatives": {
+  "kind": "function",
+  "signature": "(laminate: \"'Laminate'\", fixed_surface: 'str' = 'mid-plane') -> 'np.ndarray'"
  },
  "laminate_constitutive_model.laminate_at_temperature": {
   "kind": "function",
@@ -507,9 +523,17 @@
   "kind": "function",
   "signature": "(C: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
  },
+ "laminate_constitutive_model.rotate_stiffness_3d_derivative": {
+  "kind": "function",
+  "signature": "(C: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
+ },
  "laminate_constitutive_model.rotate_stiffness_to_axes": {
   "kind": "function",
   "signature": "(C: 'np.ndarray', R: 'ArrayLike') -> 'np.ndarray'"
+ },
+ "laminate_constitutive_model.rotate_strain_3d_derivative": {
+  "kind": "function",
+  "signature": "(strain_material: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
  },
  "laminate_constitutive_model.shear_transformation": {
   "kind": "function",
@@ -527,11 +551,19 @@
   "kind": "function",
   "signature": "(theta_deg: 'float') -> 'np.ndarray'"
  },
+ "laminate_constitutive_model.strain_rotation_3d_derivative": {
+  "kind": "function",
+  "signature": "(theta_deg: 'float') -> 'np.ndarray'"
+ },
  "laminate_constitutive_model.strain_transformation": {
   "kind": "function",
   "signature": "(theta_deg: 'float') -> 'np.ndarray'"
  },
  "laminate_constitutive_model.stress_rotation_3d": {
+  "kind": "function",
+  "signature": "(theta_deg: 'float') -> 'np.ndarray'"
+ },
+ "laminate_constitutive_model.stress_rotation_3d_derivative": {
   "kind": "function",
   "signature": "(theta_deg: 'float') -> 'np.ndarray'"
  },
@@ -542,6 +574,14 @@
  "laminate_constitutive_model.transform_reduced_stiffness": {
   "kind": "function",
   "signature": "(Q: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
+ },
+ "laminate_constitutive_model.transform_reduced_stiffness_derivative": {
+  "kind": "function",
+  "signature": "(Q: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
+ },
+ "laminate_constitutive_model.transform_shear_stiffness_derivative": {
+  "kind": "function",
+  "signature": "(Q_s: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
  },
  "laminate_constitutive_model.tsai_wu_exposure": {
   "kind": "function",
