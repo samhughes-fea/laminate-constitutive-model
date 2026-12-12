@@ -12,6 +12,7 @@ materials
 laminates
 kinematics
 hygrothermal
+derivatives
 failure
 analysis
 verification
