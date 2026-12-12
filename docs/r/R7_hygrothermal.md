@@ -7,7 +7,8 @@ different amounts along and across the fibres, and the plies of a laminate restr
 one another. This document derives the free expansion strain of a ply in laminate
 axes, the stress it causes when the laminate restrains it, the equivalent force and
 moment resultants, for fields that vary linearly through the thickness about the
-mid-plane, and the linear interpolation of ply properties between tabulated
+mid-plane and for fields given ply by ply as polynomials with an eigenstrain, and
+the linear interpolation of ply properties between tabulated
 temperatures.
 
 ## 2. Definitions and assumptions
@@ -21,7 +22,8 @@ temperatures.
    moisture content from the stress-free state, are linear through the thickness
    about the mid-plane:
    $\Delta T(\zeta) = \Delta T_0 + T'\zeta$ and $\Delta C(\zeta) = \Delta C_0 + C'\zeta$,
-   with $\zeta = z - e$ as in R3.
+   with $\zeta = z - e$ as in R3. Section 3.6 generalises this to a polynomial in
+   each ply, with an eigenstrain.
 3. **Assumption A1.** Linear thermo-elasticity: the free strains add to the
    mechanical strains, and the properties do not change with $\Delta T$ during an
    analysis. Temperature-dependent properties (Section 3.5) are taken at one
@@ -139,8 +141,10 @@ For the enriched sections of R4, the same argument with $\boldsymbol\varepsilon(
 \tag{R7.9}
 \end{equation*}
 
-whose first six entries are $[\mathbf{N}^{ht}; \mathbf{M}^{ht}]$. Its integrand is
-quadratic on each tabulation interval, so the three-point rule (R4.8) is exact.
+whose first six entries are $[\mathbf{N}^{ht}; \mathbf{M}^{ht}]$. $\mathbf{E}$ is
+linear on each tabulation interval, so for a linear state the integrand is
+quadratic there and the three-point rule (R4.8) is exact. Section 3.6 gives the
+rule for a polynomial profile.
 
 ### 3.5 Temperature-dependent properties
 
@@ -157,13 +161,73 @@ Poisson's ratios, strengths, expansion coefficients, density) linearly:
 This is an interpolation of tabulated data, not a model of the temperature
 dependence; its accuracy depends on how closely the table is spaced.
 
+### 3.6 Per-ply polynomial profiles and eigenstrain
+
+A thin-walled section with a different state in each wall, a moisture profile
+during diffusion and a cure-shrinkage or residual strain do not fit Item 2. Let
+ply $k$, between $z_{k-1}$ and $z_k$, with mid-height $z_{m,k}$ and thickness
+$t_k$, carry its own fields in the ply-local coordinate (`zeta` in the code)
+
+\begin{equation*}
+\xi = \frac{2z - z_{k-1} - z_k}{t_k} \in [-1, 1],\qquad
+\Delta T(\xi) = \sum_{i=0}^{p} T_{k,i}\,\xi^i,\quad
+\Delta C(\xi) = \sum_{i=0}^{p} C_{k,i}\,\xi^i,\quad
+\boldsymbol\varepsilon^{*\prime}(\xi) = \sum_{i=0}^{p} \boldsymbol\varepsilon^{*\prime}_{k,i}\,\xi^i,
+\tag{R7.11}
+\end{equation*}
+
+where the eigenstrain $\boldsymbol\varepsilon^{*\prime}$ is any free strain in
+material axes (Voigt order, engineering shear) that is not hygrothermal. It adds to
+(R7.1):
+
+\begin{equation*}
+\boldsymbol\varepsilon^{ht\prime}(\xi) = \boldsymbol\alpha\,\Delta T(\xi)
++ \boldsymbol\beta\,\Delta C(\xi) + \boldsymbol\varepsilon^{*\prime}(\xi),
+\tag{R7.12}
+\end{equation*}
+
+and rotates by (R7.2). Its in-plane part in laminate axes is
+$\boldsymbol\varepsilon^{ht}(\xi) = \sum_i \mathbf{c}_{k,i}\xi^i$ with
+$\mathbf{c}_{k,i}$ rows 1, 2 and 6 of
+$\mathbf{T}_\varepsilon^{-1}(\boldsymbol\alpha T_{k,i} + \boldsymbol\beta C_{k,i}
++ \boldsymbol\varepsilon^{*\prime}_{k,i})$. Because $\xi$ runs across the ply, a
+profile does not change when a ply thickness changes; it stretches with the ply.
+
+With $z = z_{m,k} + \tfrac12 t_k\xi$ and the moments
+$I_i = \int_{-1}^{1}\xi^i\,\mathrm{d}\xi$ ($2/(i+1)$ for even $i$, 0 for odd),
+(R7.5) integrates exactly:
+
+\begin{equation*}
+\mathbf{N}^{ht} = \sum_k \bar{\mathbf{Q}}_k\,\tfrac{t_k}{2}\sum_i \mathbf{c}_{k,i} I_i,\qquad
+\mathbf{M}^{ht} = \sum_k \bar{\mathbf{Q}}_k\,\tfrac{t_k}{2}\sum_i \mathbf{c}_{k,i}
+\left(z_{m,k} I_i + \tfrac{t_k}{2} I_{i+1}\right).
+\tag{R7.13}
+\end{equation*}
+
+The linear state of Item 2 is the case $p = 1$, $T_{k,0} = \Delta T_0 + T'(z_{m,k} - e)$,
+$T_{k,1} = \tfrac12 T' t_k$ (and the same for $C$), with no eigenstrain; then
+(R7.13) equals (R7.7). An eigenstrain $\boldsymbol\varepsilon^{*\prime}_k =
+\boldsymbol\alpha\,\Delta T$ gives what the temperature change $\Delta T$ gives.
+
+In an enriched section, the integrand of (R7.9) on a basis interval has degree
+$1 + p$, so Gauss–Legendre with $n = \max(3, \lceil (p + 2)/2\rceil)$ points, exact
+to degree $2n - 1$, keeps (R7.9) exact. A general function of $z$ cannot be
+integrated exactly; a caller fits a polynomial in each ply instead.
+
+The stress (R7.4) and first-ply failure (R9) use the free strain (R7.12)
+unchanged: the whole non-mechanical part, hygrothermal and eigenstrain, is held
+unscaled while the mechanical load is scaled.
+
 ## 4. Algorithm
 
 1. For each ply, rotate $\boldsymbol\alpha$ and $\boldsymbol\beta$ to laminate axes
    by (R7.2) and keep rows 1, 2 and 6.
 2. Form $\mathbf{e}_{0,k}$ and $\mathbf{e}_{1,k}$ by (R7.6) and accumulate (R7.7).
-3. Enriched sections: integrate (R7.9) with (R4.8) on the basis intervals.
-4. Temperature: find the bracketing pair of cards and interpolate (R7.10); the
+3. Enriched sections: integrate (R7.9) with (R4.8) on the basis intervals, or for
+   a profile of degree $p$ with the Gauss rule of Section 3.6.
+4. Per-ply profiles: form $\mathbf{c}_{k,i}$ from (R7.11) and (R7.12) and
+   accumulate (R7.13).
+5. Temperature: find the bracketing pair of cards and interpolate (R7.10); the
    result is an ordinary material card, validated as any other.
 
 ## 5. Implementation
@@ -177,15 +241,20 @@ dependence; its accuracy depends on how closely the table is spaced.
 | (R7.4) | {py:func}`~laminate_constitutive_model.ply_stress_strain` (R8) |
 | (R7.6), (R7.7) | {py:meth}`HygrothermalEngine.resultants <laminate_constitutive_model.HygrothermalEngine.resultants>`, {py:meth}`resultant_vector <laminate_constitutive_model.HygrothermalEngine.resultant_vector>` |
 | (R7.9) | `laminate_kinematics.generalized_hygrothermal` |
+| (R7.11), (R7.12) | {py:class}`~laminate_constitutive_model.ThroughThicknessProfile`, {py:class}`~laminate_constitutive_model.PlyProfile`, the {py:class}`~laminate_constitutive_model.ThroughThicknessState` protocol; {py:meth}`HygrothermalEngine.free_strain_polynomial <laminate_constitutive_model.HygrothermalEngine.free_strain_polynomial>` |
+| (R7.13) | {py:meth}`HygrothermalEngine.resultants <laminate_constitutive_model.HygrothermalEngine.resultants>` for a profile; the Gauss order in `laminate_kinematics.generalized_hygrothermal` |
 | (R7.10) | {py:meth}`TemperatureDependentMaterial.at_temperature <laminate_constitutive_model.TemperatureDependentMaterial.at_temperature>`; {py:func}`~laminate_constitutive_model.laminate_at_temperature` applies it to every matching ply |
 
 ## 6. Limits
 
-1. **Linear fields.** $\Delta T$ and $\Delta C$ are linear through the thickness. A
-   moisture profile during diffusion, which is not linear, has to be approximated or
-   applied layer by layer.
+1. **Polynomial fields.** {py:class}`~laminate_constitutive_model.HygrothermalState`
+   is linear through the thickness; a
+   {py:class}`~laminate_constitutive_model.ThroughThicknessProfile` is a polynomial in
+   each ply (Section 3.6). A general function of $z$, such as a diffusion profile, has
+   to be fitted by a polynomial per ply; there is no callable form.
 2. **No transverse shear or thickness loads.** Only the in-plane free strains enter
-   the plate resultants; $\alpha_3$ and $\beta_3$ appear only in the 3D free strain.
+   the plate resultants; $\alpha_3$, $\beta_3$ and the eigenstrain components 33, 23
+   and 13 do not enter them.
 3. **Out-of-table temperatures.** Outside $[T_1, T_n]$ the table raises an error; with
    `extrapolate=True` it holds the end card's values (it clamps rather than
    extrapolates).
@@ -198,7 +267,7 @@ dependence; its accuracy depends on how closely the table is spaced.
 
 ## 7. Verification
 
-These results are checked by `tests/test_hygrothermal.py`, `tests/test_temperature.py`
+These results are checked by `tests/test_hygrothermal.py`, `tests/test_hygrothermal_profile.py`, `tests/test_temperature.py`
 and `tests/test_ply_stress_strain.py`; [V3](../v/V3_hygrothermal.md) lists each check with its measured error and tolerance.
 
 | Result | Check | Test |
@@ -210,6 +279,7 @@ and `tests/test_ply_stress_strain.py`; [V3](../v/V3_hygrothermal.md) lists each 
 | (R7.8) | a free ply expands by $\boldsymbol\alpha\Delta T$ without curvature | `test_free_single_ply_expands_without_curvature` |
 | Section 3.4 | a symmetric laminate has no thermal moment | `test_symmetric_laminate_uniform_state_has_no_thermal_moment` |
 | (R7.4) | the free strain is taken off the mechanical strain | `test_hygrothermal_state_is_taken_off_the_mechanical_strain` |
+| (R7.13) | a linear profile reproduces the linear state; piecewise-constant equals the sum of uniform plies; quadratic against the closed form in CLPT and RZT; degree 6 against a 12-point rule; eigenstrain $\boldsymbol\alpha\Delta T$ against $\Delta T$; first-ply failure holds the eigenstrain fixed | `tests/test_hygrothermal_profile.py` |
 | (R7.10) | linear interpolation, the table limits, and ply replacement | `test_interpolation_is_linear_between_cards`, `test_outside_the_table`, `test_laminate_at_temperature_replaces_matching_plies` |
 
 ## 8. References

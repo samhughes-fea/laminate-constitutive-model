@@ -23,6 +23,7 @@ module.
 graph TD
     M3[laminate_materials_3d<br/>constants, strengths, 3D rotations]
     HT[laminate_hygrothermal<br/>expansion, free strain, resultants]
+    HTP[laminate_hygrothermal_profile<br/>per-ply profiles, eigenstrain]
     MAT[laminate_materials<br/>material cards, library]
     MECH[laminate_mechanics<br/>Ply, Laminate, Q̄, invariants]
     KIN[laminate_kinematics<br/>ABD, CLPT, FSDT, RZT, layerwise, recovery]
@@ -35,6 +36,7 @@ graph TD
     FC[laminate_failure_criteria<br/>single-state criteria, registry]
     LOG[stage_log<br/>stage timing]
     HT --> M3
+    HTP --> HT
     MAT --> HT
     MAT --> M3
     MECH --> MAT
@@ -54,7 +56,8 @@ graph TD
 | Module | Holds | Theory |
 |---|---|---|
 | `laminate_materials_3d` | `ElasticProperties3D`, `StrengthProperties3D`, 3D stress and strain rotations | [R1](docs/r/R1_materials.md) |
-| `laminate_hygrothermal` | `HygrothermalProperties`, `HygrothermalState`, `HygrothermalEngine` | [R7](docs/r/R7_hygrothermal.md) |
+| `laminate_hygrothermal` | `HygrothermalProperties`, `HygrothermalState`, `HygrothermalEngine`, the `ThroughThicknessState` protocol | [R7](docs/r/R7_hygrothermal.md) |
+| `laminate_hygrothermal_profile` | `ThroughThicknessProfile`, `PlyProfile`: per-ply polynomial temperature, moisture and eigenstrain | [R7](docs/r/R7_hygrothermal.md) Section 3.6 |
 | `laminate_materials` | `MaterialCard`, the repository interface and `MaterialLibrary`, the default library | [R1](docs/r/R1_materials.md) |
 | `laminate_mechanics` | `Ply`, `Laminate`, $\bar{\mathbf{Q}}$ by the Reuter matrix and by the invariants | [R2](docs/r/R2_ply_stiffness.md) |
 | `laminate_theories` | the registry that creates a theory by name and lists the theories in hierarchy order | [R11](docs/r/R11_theory_hierarchy.md) |
@@ -68,7 +71,7 @@ graph TD
 | `stage_log` | wall-clock stage reports on one shared logger | – |
 
 Two imports point upwards only for type checking or at call time:
-`laminate_hygrothermal` names `Ply` and `Laminate` under `TYPE_CHECKING`, and
+`laminate_hygrothermal` and `laminate_hygrothermal_profile` name `Ply` and `Laminate` under `TYPE_CHECKING`, and
 `PuckCriterion` imports `puck_exposure` inside its methods. The Tsai–Wu tensors sit
 in `_tsai_wu` so that the two failure modules do not import each other at load time
 (#25).

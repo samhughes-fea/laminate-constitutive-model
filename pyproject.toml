@@ -80,6 +80,7 @@ module = [
     "laminate_constitutive_model._tsai_wu",
     "laminate_constitutive_model.laminate_elasticity_3d",
     "laminate_constitutive_model.laminate_hygrothermal",
+    "laminate_constitutive_model.laminate_hygrothermal_profile",
     "laminate_constitutive_model.laminate_materials",
     "laminate_constitutive_model.laminate_materials_3d",
     "laminate_constitutive_model.laminate_navier",
