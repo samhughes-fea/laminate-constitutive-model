@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional, Protocol, Tuple, runtime_checkable
 
 import numpy as np
+from numpy.typing import ArrayLike
 
 from .laminate_materials_3d import strain_rotation_3d
 
@@ -32,7 +33,11 @@ class HygrothermalProperties:
 
     The free expansion strain in material axes is
     eps_ht = alpha dT + beta dC, with dT the temperature change and dC the change
-    in moisture content [R7].
+    in moisture content [R7]. Each of alpha and beta is a full 6-component vector
+    in Voigt order [11, 22, 33, 23, 13, 12] with engineering shear terms, so a
+    monoclinic or general material can be described. The shear terms default to
+    zero, the orthotropic case; :meth:`from_vectors` builds the properties from
+    two 6-vectors.
 
     Parameters
     ----------
@@ -49,11 +54,25 @@ class HygrothermalProperties:
         Stress-free temperature [K or degC], recorded for input decks written to
         other solvers. The analyses here work with temperature changes only.
         Default 0.
+    alpha23, alpha13, alpha12 : float, optional
+        Thermal expansion shear terms, engineering shear strain per kelvin
+        [1/K]. Default 0. A :class:`Ply` takes ``alpha12`` but refuses non-zero
+        ``alpha23`` or ``alpha13`` (see :attr:`is_monoclinic_about_z`).
+    beta23, beta13, beta12 : float, optional
+        Moisture expansion shear terms, engineering shear strain per unit
+        moisture content [-]. Default 0; the same restriction applies.
 
     Raises
     ------
     ValueError
         If a coefficient is not finite.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import HygrothermalProperties
+    >>> p = HygrothermalProperties.from_vectors([1e-6, 3e-5, 3e-5, 0, 0, 4e-6])
+    >>> p.alpha12, p.is_monoclinic_about_z
+    (4e-06, True)
     """
 
     alpha1: float
@@ -63,15 +82,62 @@ class HygrothermalProperties:
     beta2: float = 0.0
     beta3: Optional[float] = None
     reference_temperature: float = 0.0
+    alpha23: float = 0.0
+    alpha13: float = 0.0
+    alpha12: float = 0.0
+    beta23: float = 0.0
+    beta13: float = 0.0
+    beta12: float = 0.0
 
     def __post_init__(self) -> None:
         if self.alpha3 is None:
             object.__setattr__(self, "alpha3", float(self.alpha2))
         if self.beta3 is None:
             object.__setattr__(self, "beta3", float(self.beta2))
-        for name in ("alpha1", "alpha2", "alpha3", "beta1", "beta2", "beta3"):
+        for name in _ALPHA_NAMES + _BETA_NAMES:
             if not np.isfinite(getattr(self, name)):
                 raise ValueError(f"{name} must be finite")
+
+    @classmethod
+    def from_vectors(
+        cls, alpha: ArrayLike, beta: Optional[ArrayLike] = None, reference_temperature: float = 0.0
+    ) -> "HygrothermalProperties":
+        """Expansion properties from full 6-component vectors in material axes.
+
+        Parameters
+        ----------
+        alpha : array_like
+            Thermal expansion [a11, a22, a33, a23, a13, a12], engineering shear
+            [1/K].
+        beta : array_like, optional
+            Moisture expansion, same order [-]. Default zero.
+        reference_temperature : float, optional
+            Stress-free temperature. Default 0.
+
+        Returns
+        -------
+        HygrothermalProperties
+
+        Raises
+        ------
+        ValueError
+            If a vector does not have six components, or a component is not finite.
+        """
+        a = _six_vector("alpha", alpha)
+        b = np.zeros(6) if beta is None else _six_vector("beta", beta)
+        data = {name: float(v) for name, v in zip(_ALPHA_NAMES, a)}
+        data.update({name: float(v) for name, v in zip(_BETA_NAMES, b)})
+        return cls(reference_temperature=reference_temperature, **data)
+
+    @property
+    def is_monoclinic_about_z(self) -> bool:
+        """True when the transverse shear terms (23 and 13) of alpha and beta are zero.
+
+        A material symmetric about its 1-2 plane has these terms zero, and a
+        rotation about the ply normal keeps them zero, so the free transverse
+        shear strain of a :class:`Ply` is zero [R7].
+        """
+        return self.alpha23 == 0.0 and self.alpha13 == 0.0 and self.beta23 == 0.0 and self.beta13 == 0.0
 
     def alpha_vector(self) -> np.ndarray:
         """Thermal expansion as a 3D strain vector.
@@ -79,10 +145,10 @@ class HygrothermalProperties:
         Returns
         -------
         numpy.ndarray
-            [alpha1, alpha2, alpha3, 0, 0, 0] in Voigt order [11, 22, 33, 23, 13, 12]
-            [1/K].
+            [alpha1, alpha2, alpha3, alpha23, alpha13, alpha12] in Voigt order
+            [11, 22, 33, 23, 13, 12], engineering shear [1/K].
         """
-        return np.array([self.alpha1, self.alpha2, self.alpha3, 0.0, 0.0, 0.0])
+        return np.array([self.alpha1, self.alpha2, self.alpha3, self.alpha23, self.alpha13, self.alpha12])
 
     def beta_vector(self) -> np.ndarray:
         """Moisture expansion as a 3D strain vector.
@@ -90,9 +156,21 @@ class HygrothermalProperties:
         Returns
         -------
         numpy.ndarray
-            [beta1, beta2, beta3, 0, 0, 0] in Voigt order [11, 22, 33, 23, 13, 12] [-].
+            [beta1, beta2, beta3, beta23, beta13, beta12] in Voigt order
+            [11, 22, 33, 23, 13, 12], engineering shear [-].
         """
-        return np.array([self.beta1, self.beta2, self.beta3, 0.0, 0.0, 0.0])
+        return np.array([self.beta1, self.beta2, self.beta3, self.beta23, self.beta13, self.beta12])
+
+
+_ALPHA_NAMES = ("alpha1", "alpha2", "alpha3", "alpha23", "alpha13", "alpha12")
+_BETA_NAMES = ("beta1", "beta2", "beta3", "beta23", "beta13", "beta12")
+
+
+def _six_vector(name: str, value: ArrayLike) -> np.ndarray:
+    v = np.asarray(value, dtype=float)
+    if v.shape != (6,):
+        raise ValueError(f"{name} must have six components [11, 22, 33, 23, 13, 12], got shape {v.shape}")
+    return v
 
 
 ZERO_EXPANSION = HygrothermalProperties(alpha1=0.0, alpha2=0.0, alpha3=0.0)

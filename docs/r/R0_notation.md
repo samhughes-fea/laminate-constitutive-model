@@ -82,7 +82,7 @@ table in the same change.
 | $\mathbf{A}_{LW}$, $\mathbf{P}_{LW}$ | Layerwise membrane thickness matrix; planar-field projection | N/m, m | (R6.4), (R6.5) |
 | $\mathbf{K}$, $\mathbf{J}$ | Layerwise shear energy matrix; mean-shear constraint | –, 1/m | (R6.7), (R6.8) |
 | $\boldsymbol\Gamma_\ell$ | Shear strain of layer $\ell$ per unit mean shear strain | – | (R6.9) |
-| $\boldsymbol\alpha, \boldsymbol\beta$ | Thermal and moisture expansion coefficients, material axes (in R7 and R8; in R4 $\boldsymbol\beta$ is the rotation of the normal) | 1/K, – | [R7](R7_hygrothermal.md), (R7.1) |
+| $\boldsymbol\alpha, \boldsymbol\beta$ | Thermal and moisture expansion coefficients, material axes, 6-vectors with engineering shear terms (in R7 and R8; in R4 $\boldsymbol\beta$ is the rotation of the normal) | 1/K, – | [R7](R7_hygrothermal.md), (R7.1) |
 | $\Delta T, \Delta C$; $T', C'$ | Changes of temperature and moisture content; their through-thickness gradients | K, –; K/m, 1/m | R7 |
 | $\boldsymbol\varepsilon^{ht}$ | Free (hygrothermal) strain, laminate axes | – | (R7.2) |
 | $\mathbf{N}^{ht}, \mathbf{M}^{ht}$ | Hygrothermal force and moment resultants | N/m, N·m/m | (R7.5) |

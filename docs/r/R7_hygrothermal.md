@@ -13,22 +13,29 @@ temperatures.
 
 ## 2. Definitions and assumptions
 
-1. **Expansion coefficients.** $\boldsymbol\alpha = [\alpha_1, \alpha_2, \alpha_3, 0, 0, 0]^\mathsf{T}$
-   (1/K) and $\boldsymbol\beta = [\beta_1, \beta_2, \beta_3, 0, 0, 0]^\mathsf{T}$
-   (strain per unit moisture content) in material axes and Voigt order; by default
-   $\alpha_3 = \alpha_2$ and $\beta_3 = \beta_2$. An orthotropic material has no free
-   shear strain in its own axes.
-2. **Environmental change.** $\Delta T$ and $\Delta C$, the changes of temperature and
+1. **Expansion coefficients.** $\boldsymbol\alpha = [\alpha_1, \alpha_2, \alpha_3, \alpha_{23}, \alpha_{13}, \alpha_{12}]^\mathsf{T}$
+   (1/K) and $\boldsymbol\beta = [\beta_1, \beta_2, \beta_3, \beta_{23}, \beta_{13}, \beta_{12}]^\mathsf{T}$
+   (strain per unit moisture content) in material axes and Voigt order, with
+   engineering shear terms; by default $\alpha_3 = \alpha_2$, $\beta_3 = \beta_2$ and
+   the shear terms are zero. An orthotropic material has no free shear strain in its
+   own axes; a monoclinic or general one may have.
+2. **Plies are monoclinic about $z$.** A ply splits its material into the in-plane
+   and transverse shear parts (R2), which needs symmetry about the 1–2 plane (R1.25). That
+   symmetry makes $\alpha_{23} = \alpha_{13} = \beta_{23} = \beta_{13} = 0$, and a ply
+   refuses a material with any of them non-zero. Only $\alpha_{12}$ and $\beta_{12}$
+   are new on the laminate path. The full vector is still available outside a ply,
+   through (R7.1) and the rotation (R1.12).
+3. **Environmental change.** $\Delta T$ and $\Delta C$, the changes of temperature and
    moisture content from the stress-free state, are linear through the thickness
    about the mid-plane:
    $\Delta T(\zeta) = \Delta T_0 + T'\zeta$ and $\Delta C(\zeta) = \Delta C_0 + C'\zeta$,
    with $\zeta = z - e$ as in R3. Section 3.6 generalises this to a polynomial in
    each ply, with an eigenstrain.
-3. **Assumption A1.** Linear thermo-elasticity: the free strains add to the
+4. **Assumption A1.** Linear thermo-elasticity: the free strains add to the
    mechanical strains, and the properties do not change with $\Delta T$ during an
    analysis. Temperature-dependent properties (Section 3.5) are taken at one
    operating temperature and then held fixed.
-4. **Assumption A2.** The kinematics and plane stress of R3.
+5. **Assumption A2.** The kinematics and plane stress of R3.
 
 ## 3. Derivation
 
@@ -50,19 +57,24 @@ It is a strain, so it rotates to laminate axes with the inverse of (R1.12), whic
 \tag{R7.2}
 \end{equation*}
 
-A rotation about $z$ does not mix the thickness component into the in-plane ones,
-so the in-plane part of (R7.2) uses $\alpha_1$ and $\alpha_2$ only. Taking rows 1, 2
-and 6 gives the in-plane coefficients in laminate axes {cite:p}`jones1999`:
+A rotation about $z$ does not mix the thickness and transverse shear components into
+the in-plane ones, so the in-plane part of (R7.2) uses $\alpha_1$, $\alpha_2$ and
+$\alpha_{12}$ only. Taking rows 1, 2 and 6 gives the in-plane coefficients in laminate
+axes {cite:p}`jones1999`:
 
 \begin{equation*}
-\alpha_x = \alpha_1c^2 + \alpha_2s^2,\qquad
-\alpha_y = \alpha_1s^2 + \alpha_2c^2,\qquad
-\alpha_{xy} = 2(\alpha_1 - \alpha_2)\,cs,
+\alpha_x = \alpha_1c^2 + \alpha_2s^2 - \alpha_{12}cs,\qquad
+\alpha_y = \alpha_1s^2 + \alpha_2c^2 + \alpha_{12}cs,\qquad
+\alpha_{xy} = 2(\alpha_1 - \alpha_2)\,cs + \alpha_{12}(c^2 - s^2),
 \tag{R7.3}
 \end{equation*}
 
 and the same for $\boldsymbol\beta$. An off-axis ply therefore has a free shear strain
-$\alpha_{xy}\Delta T$ in laminate axes.
+$\alpha_{xy}\Delta T$ in laminate axes. With $\alpha_{12} = 0$ (R7.3) is the
+orthotropic result. Rows 4 and 5 of (R7.2) mix only $\alpha_{23}$ and $\alpha_{13}$,
+which are zero for a ply (item 2), so a ply has no free transverse shear strain in
+any axes: the FSDT, refined zigzag and layerwise sections of R4 to R6, which take the
+free strain in-plane only, lose nothing by leaving it out.
 
 ### 3.2 Stress and resultants
 
@@ -164,7 +176,7 @@ dependence; its accuracy depends on how closely the table is spaced.
 ### 3.6 Per-ply polynomial profiles and eigenstrain
 
 A thin-walled section with a different state in each wall, a moisture profile
-during diffusion and a cure-shrinkage or residual strain do not fit Item 2. Let
+during diffusion and a cure-shrinkage or residual strain do not fit Item 3. Let
 ply $k$, between $z_{k-1}$ and $z_k$, with mid-height $z_{m,k}$ and thickness
 $t_k$, carry its own fields in the ply-local coordinate (`zeta` in the code)
 
@@ -204,7 +216,7 @@ $I_i = \int_{-1}^{1}\xi^i\,\mathrm{d}\xi$ ($2/(i+1)$ for even $i$, 0 for odd),
 \tag{R7.13}
 \end{equation*}
 
-The linear state of Item 2 is the case $p = 1$, $T_{k,0} = \Delta T_0 + T'(z_{m,k} - e)$,
+The linear state of Item 3 is the case $p = 1$, $T_{k,0} = \Delta T_0 + T'(z_{m,k} - e)$,
 $T_{k,1} = \tfrac12 T' t_k$ (and the same for $C$), with no eigenstrain; then
 (R7.13) equals (R7.7). An eigenstrain $\boldsymbol\varepsilon^{*\prime}_k =
 \boldsymbol\alpha\,\Delta T$ gives what the temperature change $\Delta T$ gives.
@@ -234,8 +246,9 @@ unscaled while the mechanical load is scaled.
 
 | Result | Implemented in |
 |---|---|
-| Item 1, (R7.1) | {py:class}`~laminate_constitutive_model.HygrothermalProperties`, {py:meth}`HygrothermalEngine.material_free_strain <laminate_constitutive_model.HygrothermalEngine.material_free_strain>` |
-| Item 2 | {py:class}`~laminate_constitutive_model.HygrothermalState` (`temperature_at`, `moisture_at`) |
+| Item 1, (R7.1) | {py:class}`~laminate_constitutive_model.HygrothermalProperties` (and {py:meth}`from_vectors <laminate_constitutive_model.HygrothermalProperties.from_vectors>`), {py:meth}`HygrothermalEngine.material_free_strain <laminate_constitutive_model.HygrothermalEngine.material_free_strain>` |
+| Item 2 | {py:attr}`HygrothermalProperties.is_monoclinic_about_z <laminate_constitutive_model.HygrothermalProperties.is_monoclinic_about_z>`, checked by {py:class}`~laminate_constitutive_model.Ply` |
+| Item 3 | {py:class}`~laminate_constitutive_model.HygrothermalState` (`temperature_at`, `moisture_at`) |
 | (R7.2) | {py:meth}`HygrothermalEngine.global_free_strain_3d <laminate_constitutive_model.HygrothermalEngine.global_free_strain_3d>`, {py:meth}`global_free_strain <laminate_constitutive_model.HygrothermalEngine.global_free_strain>` |
 | (R7.3) | {py:meth}`HygrothermalEngine.global_expansion_coefficients <laminate_constitutive_model.HygrothermalEngine.global_expansion_coefficients>` |
 | (R7.4) | {py:func}`~laminate_constitutive_model.ply_stress_strain` (R8) |
@@ -253,8 +266,12 @@ unscaled while the mechanical load is scaled.
    each ply (Section 3.6). A general function of $z$, such as a diffusion profile, has
    to be fitted by a polynomial per ply; there is no callable form.
 2. **No transverse shear or thickness loads.** Only the in-plane free strains enter
-   the plate resultants; $\alpha_3$, $\beta_3$ and the eigenstrain components 33, 23
-   and 13 do not enter them.
+   the plate resultants; $\alpha_3$ and $\beta_3$ appear only in the 3D free strain.
+   The free transverse shear strain is zero for a ply by item 2, so nothing is
+   dropped; a material with $\alpha_{23}$, $\alpha_{13}$, $\beta_{23}$ or $\beta_{13}$
+   can be described but not laid up as a ply. The eigenstrain of Section 3.6 is not
+   restricted this way: its components 33, 23 and 13 are carried by the state but
+   do not enter the plate resultants or the in-plane ply stresses.
 3. **Out-of-table temperatures.** Outside $[T_1, T_n]$ the table raises an error; with
    `extrapolate=True` it holds the end card's values (it clamps rather than
    extrapolates).
@@ -274,6 +291,10 @@ and `tests/test_ply_stress_strain.py`; [V3](../v/V3_hygrothermal.md) lists each 
 |---|---|---|
 | (R7.3) | the rotated coefficients at 30° | `test_global_expansion_coefficients` |
 | Item 1 | $\alpha_3 = \alpha_2$ and $\beta_3 = \beta_2$ by default | `test_properties_defaults` |
+| Item 1 | the 6-vector form round-trips; zero shear terms give the old vectors bit for bit | `test_from_vectors_round_trip`, `test_three_coefficient_form_unchanged` |
+| (R7.2) | a rotated expansion tensor gives the rotated free strain, against `strain_rotation_3d` | `test_rotated_expansion_tensor_gives_rotated_free_strain` |
+| (R7.3) | an $\alpha_{12}$ term gives the resultants of the matching rotated orthotropic ply | `test_alpha12_matches_rotated_orthotropic_ply`, `test_alpha12_with_rotated_stiffness_matches_rotated_ply` |
+| Item 2 | a ply refuses $\alpha_{23}$, $\alpha_{13}$, $\beta_{23}$, $\beta_{13}$ | `test_ply_refuses_transverse_shear_expansion` |
 | (R7.7) | against numerical integration of (R7.5), with gradients | `test_resultants_match_numerical_integration` |
 | (R7.6) | with an offset, the gradients act about the mid-plane | `test_offset_laminate_gradients_act_about_the_mid_plane` |
 | (R7.8) | a free ply expands by $\boldsymbol\alpha\Delta T$ without curvature | `test_free_single_ply_expands_without_curvature` |
@@ -281,6 +302,7 @@ and `tests/test_ply_stress_strain.py`; [V3](../v/V3_hygrothermal.md) lists each 
 | (R7.4) | the free strain is taken off the mechanical strain | `test_hygrothermal_state_is_taken_off_the_mechanical_strain` |
 | (R7.13) | a linear profile reproduces the linear state; piecewise-constant equals the sum of uniform plies; quadratic against the closed form in CLPT and RZT; degree 6 against a 12-point rule; eigenstrain $\boldsymbol\alpha\Delta T$ against $\Delta T$; first-ply failure holds the eigenstrain fixed | `tests/test_hygrothermal_profile.py` |
 | (R7.10) | linear interpolation, the table limits, and ply replacement | `test_interpolation_is_linear_between_cards`, `test_outside_the_table`, `test_laminate_at_temperature_replaces_matching_plies` |
+| (R7.10) | the shear terms interpolate too | `test_temperature_table_interpolates_shear_terms` |
 
 ## 8. References
 
