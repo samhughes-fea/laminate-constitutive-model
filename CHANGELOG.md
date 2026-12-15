@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-15
+
 ### Added
 
 - Material damping (R1 Section 3.10): `DampingProperties` holds a ply's loss factors, one per Voigt component in material axes, and gives the complex compliance (each modulus takes its own loss factor, coupling terms the geometric mean, so reciprocity holds), the complex stiffness and the loss stiffness `C'' = Im C*`, with its plane-stress blocks `Q''` and `Q_s''`. A uniform loss factor gives `C'' = eta C` exactly. `MaterialCard.damping` (optional, default `None` = undamped) carries it, `MaterialCard.loss_stiffness()` returns `C''`, and `TemperatureDependentMaterial` interpolates the loss factors. For section and element damping matrices downstream (anisotropic-section-model A4). The API snapshot records the new class and the optional `damping` field (#126, #127).
