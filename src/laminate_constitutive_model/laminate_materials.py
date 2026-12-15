@@ -6,13 +6,16 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass, replace
 from typing import Dict, Iterator, List, Optional
 
+import numpy as np
+
+from .laminate_damping import DampingProperties
 from .laminate_hygrothermal import HygrothermalProperties
 from .laminate_materials_3d import ElasticMaterial3D, ElasticProperties3D, StrengthProperties3D
 
 
 @dataclass(frozen=True)
 class MaterialCard:
-    """A complete ply material: elastic constants, strengths and expansion coefficients.
+    """A complete ply material: elastic constants, strengths, expansion coefficients and damping.
 
     Parameters
     ----------
@@ -34,6 +37,10 @@ class MaterialCard:
         Mass density [kg/m^3]. Default 0.
     description : str, optional
         Free text, for example the data source.
+    damping : DampingProperties, optional
+        Loss factors in the axes of ``elastic`` (R1 Section 3.10), from which a
+        downstream code builds element or section damping matrices. ``None`` means
+        undamped; no loss factor is ever filled in.
 
     Raises
     ------
@@ -49,6 +56,7 @@ class MaterialCard:
     hygrothermal: Optional[HygrothermalProperties] = None
     density: float = 0.0
     description: str = ""
+    damping: Optional[DampingProperties] = None
 
     def __post_init__(self) -> None:
         if not self.name or not self.name.strip():
@@ -60,6 +68,20 @@ class MaterialCard:
             )
         if self.density < 0.0:
             raise ValueError("density must be non-negative")
+        if self.damping is not None and not isinstance(self.damping, DampingProperties):
+            raise TypeError(f"MaterialCard.damping must be DampingProperties or None, got {type(self.damping).__name__}")
+
+    def loss_stiffness(self) -> np.ndarray:
+        """The loss stiffness ``C''`` (6, 6) in the axes of ``elastic`` [Pa] (R1.27).
+
+        Returns
+        -------
+        numpy.ndarray
+            ``damping.loss_stiffness(elastic)``, or zeros when the card has no damping.
+        """
+        if self.damping is None:
+            return np.zeros((6, 6))
+        return self.damping.loss_stiffness(self.elastic)
 
     @property
     def has_strength(self) -> bool:
@@ -92,7 +114,7 @@ class MaterialCard:
         Returns
         -------
         MaterialCard
-            The copy; strengths and expansion coefficients are unchanged.
+            The copy; strengths, expansion coefficients and loss factors are unchanged.
         """
         name = f"{self.name}{suffix}" if suffix else self.name
         return replace(self, name=name, elastic=elastic)

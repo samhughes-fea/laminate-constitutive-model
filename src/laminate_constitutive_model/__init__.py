@@ -4,7 +4,8 @@ Public API overview
 -------------------
 Materials       ElasticProperties3D, AnisotropicProperties3D (both ElasticMaterial3D),
                 StrengthProperties3D, MaterialCard, MaterialLibrary,
-                create_default_library, TemperatureDependentMaterial
+                create_default_library, TemperatureDependentMaterial,
+                DampingProperties (loss factors and the loss stiffness)
 Laminates       Ply, Laminate; ply stiffness transformations and invariants
 Environment     HygrothermalProperties, HygrothermalState, HygrothermalEngine,
                 ThroughThicknessProfile, PlyProfile, ThroughThicknessState
@@ -71,6 +72,7 @@ from .laminate_ply_exposure import (
     tsai_wu_exposure,
     tsai_wu_exposure_gradient,
 )
+from .laminate_damping import DampingProperties
 from .laminate_derivatives import (
     FIXED_SURFACES,
     abd_derivatives,

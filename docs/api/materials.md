@@ -1,6 +1,6 @@
 # Materials
 
-Elastic laws (orthotropic constants or a general anisotropic stiffness, both satisfying `ElasticMaterial3D`), strengths, material cards, the material library and temperature-dependent materials [R1, R7].
+Elastic laws (orthotropic constants or a general anisotropic stiffness, both satisfying `ElasticMaterial3D`), strengths, loss factors, material cards, the material library and temperature-dependent materials [R1, R7].
 
 ```{eval-rst}
 .. currentmodule:: laminate_constitutive_model
@@ -19,6 +19,9 @@ Elastic laws (orthotropic constants or a general anisotropic stiffness, both sat
 .. autofunction:: is_orthotropic
 
 .. autoclass:: StrengthProperties3D
+   :members:
+
+.. autoclass:: DampingProperties
    :members:
 
 .. autofunction:: stress_rotation_3d
