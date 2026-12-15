@@ -24,6 +24,7 @@ the pull request.
 | FD-009 | `NavierPlate`: Navier solution of a cross-ply plate under any section model, with equilibrium shear recovery; every theory measured against Pagano's solution | [R10](../r/R10_pagano.md) | [V7](../v/V7_theories_vs_pagano.md) | #52 | 0.6.0 |
 | FD-015 | Per-ply polynomial through-thickness states with an eigenstrain: `ThroughThicknessProfile`, `PlyProfile` and the `ThroughThicknessState` protocol that `HygrothermalState` also meets; exact N and M, generalised-section quadrature tied to the profile degree (#115) | [R7](../r/R7_hygrothermal.md) | `tests/test_hygrothermal_profile.py` | #119 | 0.10.0 |
 | FD-016 | Layup derivatives: rotated 6×6 C, Q̄, Q̄_s and free strain per degree of ply angle; ABD and free resultants per ply angle and thickness, with a stated fixed surface | [R12](../r/R12_layup_derivatives.md) | `tests/test_layup_derivatives.py` | #120 | 0.10.0 |
+| FD-017 | Material damping: `DampingProperties` (loss factors per Voigt component, complex compliance and stiffness, loss stiffness `C''`, `Q''`, `Q_s''`), `MaterialCard.damping` and `loss_stiffness()`, interpolated with temperature | [R1](../r/R1_materials.md) | `tests/test_damping.py` | #127 | next |
 
 Earlier features, from before the split, are in the
 [changelog](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/CHANGELOG.md)

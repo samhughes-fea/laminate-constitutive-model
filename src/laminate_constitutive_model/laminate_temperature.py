@@ -25,6 +25,7 @@ from typing import Mapping, Optional
 
 import numpy as np
 
+from .laminate_damping import DampingProperties
 from .laminate_hygrothermal import HygrothermalProperties
 from .laminate_materials import MaterialCard
 from .laminate_materials_3d import AnisotropicProperties3D, ElasticProperties3D, StrengthProperties3D
@@ -54,8 +55,8 @@ def _interpolate_elastic(values, weights):
 class TemperatureDependentMaterial:
     """Material cards at several temperatures, interpolated linearly between them.
 
-    Every elastic constant, strength, expansion coefficient and the density are
-    interpolated. When every card's elastic law is :class:`ElasticProperties3D` the
+    Every elastic constant, strength, expansion coefficient, loss factor and the
+    density are interpolated. When every card's elastic law is :class:`ElasticProperties3D` the
     nine constants are interpolated; otherwise (any card with a general law, such
     as :class:`AnisotropicProperties3D`) the 6 x 6 stiffness is, and the card at a
     temperature carries an :class:`AnisotropicProperties3D`. The reference temperature of the expansion coefficients is taken
@@ -98,6 +99,9 @@ class TemperatureDependentMaterial:
         hyg = [c.hygrothermal is None for c in self.cards]
         if any(hyg) and not all(hyg):
             raise ValueError("Either every card or no card must have hygrothermal properties")
+        damping = [c.damping is None for c in self.cards]
+        if any(damping) and not all(damping):
+            raise ValueError("Either every card or no card must have loss factors")
         strengths = [c.strength is None for c in self.cards]
         if any(strengths) and not all(strengths):
             raise ValueError("Either every card or no card must have strengths")
@@ -150,6 +154,9 @@ class TemperatureDependentMaterial:
         hyg = None
         if self.cards[0].hygrothermal is not None:
             hyg = _interpolate(HygrothermalProperties, [c.hygrothermal for c in self.cards], w)
+        damping = None
+        if self.cards[0].damping is not None:
+            damping = _interpolate(DampingProperties, [c.damping for c in self.cards], w)
         density = float(np.dot(w, [c.density for c in self.cards]))
         return replace(
             self.cards[0],
@@ -158,6 +165,7 @@ class TemperatureDependentMaterial:
             strength=strength,
             hygrothermal=hyg,
             density=density,
+            damping=damping,
         )
 
     def __repr__(self) -> str:

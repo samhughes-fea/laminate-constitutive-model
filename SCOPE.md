@@ -11,7 +11,8 @@ and laminates, on its own.
 - Ply materials: orthotropic (2D and 3D) and general anisotropic 3D stiffness,
   the material card and material library
   types with a small handbook library for examples and verification,
-  temperature-dependent and hygrothermal properties.
+  temperature-dependent and hygrothermal properties, and loss factors (material
+  damping) with the loss stiffness they give.
 - Plies and laminates: Q, Q̄, stiffness invariants, ABD and offsets.
 - Section stiffness of the through-thickness theories (CLPT, FSDT, refined
   zig-zag, layerwise) as generalised section matrices.

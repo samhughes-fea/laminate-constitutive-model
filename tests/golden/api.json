@@ -20,6 +20,22 @@
   },
   "signature": "(penalty: 'float' = 1000.0)"
  },
+ "laminate_constitutive_model.DampingProperties": {
+  "kind": "class",
+  "members": {
+   "complex_compliance": "(self, elastic: 'ElasticMaterial3D') -> 'np.ndarray'",
+   "complex_stiffness": "(self, elastic: 'ElasticMaterial3D') -> 'np.ndarray'",
+   "from_vector": "(cls, eta: 'ArrayLike') -> \"'DampingProperties'\"",
+   "is_uniform": "",
+   "loss_reduced_stiffness": "(self, elastic: 'ElasticMaterial3D') -> 'np.ndarray'",
+   "loss_stiffness": "(self, elastic: 'ElasticMaterial3D') -> 'np.ndarray'",
+   "loss_transverse_shear_stiffness": "(self, elastic: 'ElasticMaterial3D') -> 'np.ndarray'",
+   "loss_vector": "(self) -> 'np.ndarray'",
+   "transversely_isotropic": "(cls, eta_fibre: 'float', eta_transverse: 'float', eta_shear: 'float', eta_transverse_shear: 'Optional[float]' = None) -> \"'DampingProperties'\"",
+   "uniform": "(cls, eta: 'float') -> \"'DampingProperties'\""
+  },
+  "signature": "(eta11: 'float' = 0.0, eta22: 'float' = 0.0, eta33: 'float' = 0.0, eta23: 'float' = 0.0, eta13: 'float' = 0.0, eta12: 'float' = 0.0) -> None"
+ },
  "laminate_constitutive_model.DelaminationOnsetCriterion": {
   "kind": "class",
   "members": {
@@ -222,10 +238,11 @@
   "kind": "class",
   "members": {
    "has_strength": "",
+   "loss_stiffness": "(self) -> 'np.ndarray'",
    "require_strength": "(self) -> 'StrengthProperties3D'",
    "with_elastic": "(self, elastic: 'ElasticMaterial3D', suffix: 'str' = '') -> \"'MaterialCard'\""
   },
-  "signature": "(name: 'str', elastic: 'ElasticMaterial3D', strength: 'Optional[StrengthProperties3D]', hygrothermal: 'Optional[HygrothermalProperties]' = None, density: 'float' = 0.0, description: 'str' = '') -> None"
+  "signature": "(name: 'str', elastic: 'ElasticMaterial3D', strength: 'Optional[StrengthProperties3D]', hygrothermal: 'Optional[HygrothermalProperties]' = None, density: 'float' = 0.0, description: 'str' = '', damping: 'Optional[DampingProperties]' = None) -> None"
  },
  "laminate_constitutive_model.MaterialLibrary": {
   "kind": "class",

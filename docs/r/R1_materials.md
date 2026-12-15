@@ -371,6 +371,61 @@ material has the right stiffness, but a failure criterion then compares the stre
 the turned axes with strengths that belong to the fibre axes. Give the material in its
 fibre axes and turn the ply instead.
 
+### 3.10 Material damping: loss factors and the loss stiffness
+
+Assumption A1 is widened here to linear viscoelasticity under steady harmonic strain.
+By the correspondence principle the stress amplitude is
+$\boldsymbol\sigma = \mathbf{C}^*\boldsymbol\varepsilon$ with a complex stiffness
+$\mathbf{C}^* = \mathbf{C}' + i\,\mathbf{C}''$: the storage stiffness $\mathbf{C}'$
+and the **loss stiffness** $\mathbf{C}''$. The energy dissipated per cycle at a real
+strain amplitude $\boldsymbol\varepsilon$ is
+$\pi\,\boldsymbol\varepsilon^\mathsf{T}\mathbf{C}''\boldsymbol\varepsilon$, so
+$\mathbf{C}''$ must be symmetric and positive semi-definite. The damping is hysteretic:
+$\mathbf{C}^*$ does not depend on the frequency. A stiffness-proportional viscous
+coefficient $\beta$ at circular frequency $\omega$ dissipates the same energy per
+cycle when $\beta = \eta/\omega$.
+
+A **loss factor** $\eta_k$ is given for each Voigt component $k$ in material axes:
+$\eta_{11}, \eta_{22}, \eta_{33}$ for $E_1, E_2, E_3$ and $\eta_{23}, \eta_{13},
+\eta_{12}$ for $G_{23}, G_{13}, G_{12}$. The complex compliance scales the storage
+compliance $\mathbf{S}$ of (R1.2), or of Section 3.9 for a general law, symmetrically:
+
+\begin{equation*}
+S^*_{kl} = \frac{S_{kl}}{\sqrt{(1 + i\eta_k)(1 + i\eta_l)}},
+\tag{R1.26}
+\end{equation*}
+
+so a diagonal term, the inverse of a modulus, becomes $1/(E_k(1 + i\eta_k))$, each
+modulus taking its own loss factor, and a coupling term (a Poisson term) takes the
+geometric mean of the two. $\mathbf{S}^*$ is symmetric, so reciprocity holds. Then
+
+\begin{equation*}
+\mathbf{C}^* = (\mathbf{S}^*)^{-1}, \qquad \mathbf{C}'' = \operatorname{Im}\mathbf{C}^*.
+\tag{R1.27}
+\end{equation*}
+
+With one loss factor $\eta$ on every component, $\mathbf{S}^* = \mathbf{S}/(1 + i\eta)$
+and $\mathbf{C}^* = (1 + i\eta)\mathbf{C}$ exactly: $\mathbf{C}' = \mathbf{C}$ and
+$\mathbf{C}'' = \eta\,\mathbf{C}$. Otherwise $\mathbf{C}'$ differs from $\mathbf{C}$
+at second order in the loss factors, and $\mathbf{C}''$ is first order in them. For an
+orthotropic law the shear terms are uncoupled, so $C''_{44} = \eta_{23}G_{23}$, and so
+on, exactly.
+
+The plane-stress loss stiffnesses follow from the blocks of $\mathbf{S}^*$ as (R1.23)
+and (R1.24) follow from those of $\mathbf{S}$:
+
+\begin{equation*}
+\mathbf{Q}'' = \operatorname{Im}\left(\mathbf{S}^*_{[11,22,12]}\right)^{-1}, \qquad
+\mathbf{Q}_s'' = \operatorname{Im}\left(\mathbf{S}^*_{[23,13]}\right)^{-1}.
+\tag{R1.28}
+\end{equation*}
+
+$\mathbf{C}''$ is a fourth-order tensor in Voigt form, like $\mathbf{C}$, so it turns
+into laminate or section axes by (R1.14) and (R1.21) unchanged. A structural code
+weights its strain energy with it: an element or section damping matrix is the
+stiffness integral with $\mathbf{C}''$ in place of $\mathbf{C}$, taken over the
+undamped (elastic) deformation, which is exact to first order in the loss factors.
+
 ## 4. Algorithm
 
 All results are closed forms. $\mathbf{C}$ is computed by inverting $\mathbf{S}$
@@ -399,12 +454,18 @@ eigenvalues of $\mathbf{S}$. Angles are converted from degrees on entry.
 | Section 3.9 | {py:class}`~laminate_constitutive_model.AnisotropicProperties3D` (admissibility on construction, raises `ValueError`); both it and `ElasticProperties3D` satisfy the {py:class}`~laminate_constitutive_model.ElasticMaterial3D` protocol, the type of `MaterialCard.elastic` |
 | (R1.23) | {py:meth}`AnisotropicProperties3D.reduced_stiffness <laminate_constitutive_model.AnisotropicProperties3D.reduced_stiffness>` |
 | (R1.24) | {py:meth}`AnisotropicProperties3D.transverse_shear_stiffness <laminate_constitutive_model.AnisotropicProperties3D.transverse_shear_stiffness>` |
+| Section 3.10 | {py:class}`~laminate_constitutive_model.DampingProperties` (loss factors, non-negative, checked on construction), carried by `MaterialCard.damping` and interpolated by `TemperatureDependentMaterial` |
+| (R1.26) | {py:meth}`DampingProperties.complex_compliance <laminate_constitutive_model.DampingProperties.complex_compliance>` |
+| (R1.27) | {py:meth}`DampingProperties.complex_stiffness <laminate_constitutive_model.DampingProperties.complex_stiffness>`, {py:meth}`DampingProperties.loss_stiffness <laminate_constitutive_model.DampingProperties.loss_stiffness>` (refuses an indefinite $\mathbf{C}''$), `MaterialCard.loss_stiffness` |
+| (R1.28) | {py:meth}`DampingProperties.loss_reduced_stiffness <laminate_constitutive_model.DampingProperties.loss_reduced_stiffness>`, {py:meth}`DampingProperties.loss_transverse_shear_stiffness <laminate_constitutive_model.DampingProperties.loss_transverse_shear_stiffness>` |
 | (R1.25) | {py:func}`~laminate_constitutive_model.is_monoclinic_z`, checked by `Ply` (raises `ValueError`); {py:func}`~laminate_constitutive_model.is_orthotropic`, checked by `PaganoPlate` and `NavierPlate` |
 
 ## 6. Limits
 
-1. **Linear elastic only.** No plasticity, viscoelasticity or damage; progressive
-   damage is outside the package's scope.
+1. **Linear elastic only, with hysteretic damping.** No plasticity, damage or
+   time-domain viscoelasticity (creep, relaxation); progressive damage is outside the
+   package's scope. Damping is frequency-independent loss factors (Section 3.10); a
+   frequency-dependent loss factor is a card per frequency.
 2. **Plane stress discards $\sigma_{33}$.** $\mathbf{Q}$ uses $E_1$, $E_2$,
    $\nu_{12}$ and $G_{12}$ only; $E_3$, $\nu_{13}$ and $\nu_{23}$ enter only through
    the 3D matrices, which [R10](index.md) (Pagano's solution) uses.
@@ -436,6 +497,8 @@ These results are checked by `tests/test_materials.py` and
 | Section 3.9 | an orthotropic $\mathbf{C}$ given as general gives the same $\mathbf{C}$, $\mathbf{S}$, $\mathbf{Q}$, $\mathbf{Q}_s$, ABD, FSDT section, first-ply failure and Pagano and Navier results, to round-off; a non-symmetric or indefinite $\mathbf{C}$ is refused | `tests/test_anisotropic_material.py` |
 | (R1.23), (R1.24) | for a monoclinic $\mathbf{C}$, $\mathbf{Q}$ equals the condensation $C_{ij} - C_{i3}C_{3j}/C_{33}$ and $\mathbf{Q}_s$ the $[23, 13]$ block of $\mathbf{C}$ | `test_reduced_stiffness_of_monoclinic_c_matches_closed_form` |
 | (R1.14), (R1.25) | a turned orthotropic $\mathbf{C}$ given as a material gives the laminate stiffness of the turned ply; `Ply` refuses a $\mathbf{C}$ not monoclinic about $z$, Pagano and Navier one not orthotropic | `test_rotated_c_as_material_gives_the_rotated_ply_stiffness`, `test_ply_refuses_a_stiffness_not_monoclinic_about_z`, `test_pagano_and_navier_refuse_a_stiffness_that_is_not_orthotropic` |
+
+| (R1.26), (R1.27) | a uniform loss factor gives $\eta\mathbf{C}$, $\eta\mathbf{Q}$ and $\eta\mathbf{Q}_s$ with $\operatorname{Re}\mathbf{C}^* = \mathbf{C}$; each modulus carries its own loss factor; the shear terms give $\eta_{23}G_{23}$ exactly; $\mathbf{C}''$ is symmetric, positive definite and first order in the loss factors; it turns as $\mathbf{C}$ does | `tests/test_damping.py` |
 
 ## 8. References
 
