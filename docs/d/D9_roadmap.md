@@ -5,7 +5,9 @@ holds the live state; this page says why.
 
 ## Next
 
-- **Move the pins.** 0.11.0 adds ply loss factors and the loss stiffness
+- **Move the pins.** 0.12.0 adds the layup derivatives of the transverse shear
+  stiffness (R12 Section 3.6), which anisotropic-section-model's thin-walled Mindlin
+  GBT derivatives (its package B3.5) pin. 0.11.0 adds ply loss factors and the loss stiffness
   (R1 Section 3.10), which anisotropic-section-model's section damping matrix (its
   parity package A4) pins. 0.10.0 adds the general anisotropic ply stiffness, the full
   expansion tensor, per-ply through-thickness profiles with an eigenstrain and the

@@ -35,6 +35,7 @@ The public names and their stability are listed in [U6](../u/U6_stability.md).
 
 | Version | Date | Notes |
 |---|---|---|
+| 0.12.0 | 2026-12-17 | Layup derivatives of the transverse shear stiffness (`transverse_shear_derivatives`, R12 Section 3.6) for FSDT (fixed and equilibrium factor) and the CLPT penalty, for anisotropic-section-model's thin-walled Mindlin derivatives |
 | 0.11.0 | 2026-12-15 | Material damping: ply loss factors on the material card (`DampingProperties`, `MaterialCard.damping`) and the loss stiffness C'' they give (R1 Section 3.10), for section damping matrices downstream |
 | 0.10.0 | 2026-12-12 | The generalised section-model packages: a general anisotropic 3D ply stiffness (`AnisotropicProperties3D`), the full expansion tensor, per-ply through-thickness profiles with an eigenstrain (`ThroughThicknessProfile`) and layup derivatives with respect to ply angle and thickness (R12); plybook named as a consumer, with the hand-off contract in D1 |
 | 0.9.0 | 2026-12-10 | The energy-consistent transverse shear stiffness of any stack (`equilibrium_shear_correction`, `FSDTModel("equilibrium")`, R4.13), which gives a sandwich its core's shear; `apply_operating_temperature` deprecated; examples 01 and 04 to 10 |
