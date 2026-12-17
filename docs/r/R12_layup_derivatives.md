@@ -233,6 +233,39 @@ A profile written in $\zeta$ and independent of $t_j$ stretches with its ply, an
 then $\partial\mathbf{e}_{i,j}/\partial t_k = \mathbf{0}$; (R12.12) to (R12.14) carry
 over unchanged.
 
+### 3.6 Transverse shear stiffness
+
+The transverse shear matrix of FSDT (R4) is $\mathbf{A}_s = \mathbf{K}\circ\mathbf{I}_s$
+with $\mathbf{I}_s = \sum_j\bar{\mathbf{Q}}_{s,j}t_j$ and $K_{ab} = \sqrt{k_ak_b}$ for the
+correction factors $k_a$ (a fixed $k$, or the energy-consistent factors of R4.13). The
+sum does not see where the plies sit, so
+
+\begin{equation*}
+\frac{\partial\mathbf{I}_s}{\partial\theta_k} = \bar{\mathbf{Q}}_{s,k}'\,t_k,\qquad
+\frac{\partial\mathbf{I}_s}{\partial t_k} = \bar{\mathbf{Q}}_{s,k},
+\tag{R12.15}
+\end{equation*}
+
+with $\bar{\mathbf{Q}}_{s,k}'$ from (R12.8). A fixed factor (and CLPT's penalty) scales
+these. The equilibrium factor of direction $a$ is $k_a = 1/(f_a\sum_j G_jt_j)$, with
+$f_a = \int\tau^2/G\,\mathrm{d}z$ the flexibility of the shear stress that equilibrates a
+unit shear force in cylindrical bending, $\tau(z) = \frac{1}{D}\int_{z_b}^{z}E(\zeta - z_n)\,\mathrm{d}\zeta$
+($E$ the ply's $\bar Q_{11}$ or $\bar Q_{22}$, $G$ its $\bar Q_{s}$ diagonal, $z_n$ the
+neutral axis, $D = \int E(z - z_n)^2\,\mathrm{d}z$). Every quantity in it is an explicit
+function of the plies' $E$, $G$ and interfaces, so its rate under $\theta_k$ ($E_k'$,
+$G_k'$ from (R12.6) and (R12.8)) or $t_k$ (the interfaces by (R12.9)) follows by the
+chain rule in the order of evaluation: $z_n'$, $D'$, then $\tau'$ at the same three
+Gauss points per ply that integrate $\tau^2$ exactly, and
+
+\begin{equation*}
+k_a' = -k_a\left(\frac{f_a'}{f_a} + \frac{\sum_j(G_jt_j)'}{\sum_jG_jt_j}\right),\qquad
+K_{ab}' = \tfrac12K_{ab}\left(\frac{k_a'}{k_a} + \frac{k_b'}{k_b}\right).
+\tag{R12.16}
+\end{equation*}
+
+$f_a$ and $z_n$ do not change when the whole stack moves, so the fixed surface of a
+thickness change does not enter: every choice gives the same derivative.
+
 ## 4. Algorithm
 
 1. Ply level: form $\mathbf{T}_\sigma'$ by (R12.2) and $\mathbf{T}_\varepsilon'$ by
@@ -242,6 +275,8 @@ over unchanged.
    $k$ at once.
 4. Free resultants: per ply, the material coefficients of the free strain in
    $\zeta$, rotated and differentiated by (R12.5); then (R12.13) and (R12.14).
+5. Transverse shear: (R12.15) per ply, and for the equilibrium factor (R12.16) after
+   the factor's own evaluation carried forward with its rate.
 
 ## 5. Implementation
 
@@ -255,6 +290,7 @@ over unchanged.
 | (R12.9), item 3 | {py:func}`~laminate_constitutive_model.interface_derivatives`, {py:data}`~laminate_constitutive_model.FIXED_SURFACES` |
 | (R12.10), (R12.11) | {py:func}`~laminate_constitutive_model.abd_derivatives` |
 | (R12.12) to (R12.14) | {py:func}`~laminate_constitutive_model.free_resultant_derivatives` |
+| (R12.15), (R12.16) | {py:func}`~laminate_constitutive_model.transverse_shear_derivatives` |
 
 ## 6. Limits
 
@@ -265,8 +301,9 @@ over unchanged.
    stretches with its plies (item 4). The two agree at a given layup, and so do their
    angle derivatives, but their thickness derivatives differ; pick the state that
    describes the physics.
-3. **Section matrices.** Only CLPT's ABD is differentiated here. The FSDT, zig-zag
-   and layerwise section matrices (R4 to R6) are not.
+3. **Section matrices.** CLPT's ABD and the transverse shear matrix of FSDT (fixed or
+   equilibrium factor) and CLPT (penalty) are differentiated here. The zig-zag and
+   layerwise section matrices (R5, R6), whose shear lives in extra fields, are not.
 4. **Material constants.** Derivatives with respect to the material's own constants
    or the expansion coefficients are not given (assumption A1).
 
@@ -292,6 +329,7 @@ are judged against the block.
 | (R12.4), (R12.6), (R12.8), (R12.10) to (R12.14) | plies of a monoclinic {py:class}`~laminate_constitutive_model.AnisotropicProperties3D` (Q16, Q26 and a coupled Q_s in material axes) | `test_general_c_ply_level_derivatives`, `test_general_c_laminate_derivatives` |
 | (R12.5), (R12.13), (R12.14) | a full expansion tensor with $\alpha_{12}$ and $\beta_{12}$ ({py:meth}`HygrothermalProperties.from_vectors <laminate_constitutive_model.HygrothermalProperties.from_vectors>`) | `test_full_expansion_tensor_free_resultant_derivatives` |
 | (R12.12) to (R12.14), item 4 | a per-ply profile of degree up to 3 with moisture and eigenstrain, every fixed surface; a linear profile against the state it came from | `test_profile_free_resultant_angle_derivative`, `test_profile_free_resultant_thickness_derivative`, `test_linear_profile_differs_from_state_only_in_the_thickness_derivative` |
+| (R12.15), (R12.16) | FSDT 5/6, FSDT equilibrium and the CLPT penalty on the three stacks and a foam-core sandwich, every fixed surface; the field theories refused | `test_transverse_shear_angle_derivative`, `test_transverse_shear_thickness_derivative`, `test_transverse_shear_derivatives_refuse_field_theories` |
 
 ## 8. References
 

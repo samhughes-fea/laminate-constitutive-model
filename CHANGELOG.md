@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `transverse_shear_derivatives(laminate, model, fixed_surface)`: the derivatives of a section model's transverse shear matrix with respect to every ply angle (per degree) and thickness (R12 Section 3.6), for `FSDTModel` with a fixed factor or the energy-consistent `"equilibrium"` factor (carried through the factor's neutral axis, bending stiffness and equilibrium shear stress) and for `CLPTModel`'s penalty. They match central differences to 1e-6 on symmetric, offset hybrid and foam-core sandwich stacks. For the layup derivatives of anisotropic-section-model's GBT modes with Mindlin walls. The API snapshot records the new function (#130, #131).
+
 ## [0.11.0] - 2026-12-15
 
 ### Added
