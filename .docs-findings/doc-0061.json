@@ -1,0 +1,50 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0061",
+  "module": "src/laminate_constitutive_model/laminate_materials_3d.py",
+  "domain": "documentation",
+  "subclass": "context_fragmentation",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "graphify(scope=src/laminate_constitutive_model/laminate_materials_3d.py) files",
+      "result": {
+        "files": [
+          "src/laminate_constitutive_model/__init__.py",
+          "src/laminate_constitutive_model/_tsai_wu.py",
+          "src/laminate_constitutive_model/laminate_damping.py",
+          "src/laminate_constitutive_model/laminate_derivatives.py",
+          "src/laminate_constitutive_model/laminate_elasticity_3d.py",
+          "src/laminate_constitutive_model/laminate_failure_criteria.py",
+          "src/laminate_constitutive_model/laminate_hygrothermal.py",
+          "src/laminate_constitutive_model/laminate_materials.py",
+          "src/laminate_constitutive_model/laminate_materials_3d.py",
+          "src/laminate_constitutive_model/laminate_mechanics.py",
+          "src/laminate_constitutive_model/laminate_navier.py",
+          "src/laminate_constitutive_model/laminate_ply_exposure.py",
+          "src/laminate_constitutive_model/laminate_temperature.py"
+        ],
+        "limit": 12,
+        "fan_in": 12,
+        "fan_out": 0
+      },
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    },
+    "measurement": {
+      "metric": "files",
+      "value": 13,
+      "unit": "files",
+      "threshold": 12
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_materials_3d.py, max_tokens=8000)",
+    "bundle_hash": "sha256:1ec90875f9febd8462e7a6ac80227e85ab970be684e0375750526a0d3fddd0cb",
+    "tokens": 5438,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}
