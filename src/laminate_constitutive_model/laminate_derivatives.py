@@ -2,8 +2,8 @@
 
 These are the layup sensitivities a design or section solver needs alongside the
 stress gradients of the exposures (``*_exposure_gradient``): the rotated ply
-stiffness, the rotated free strain, the ABD matrix and the free (hygrothermal)
-resultants, each differentiated with respect to the angle and the thickness of
+stiffness, the rotated free strain, the ABD matrix, the free (hygrothermal)
+resultants and the transverse shear stiffness, each differentiated with respect to the angle and the thickness of
 every ply [R12].
 
 Conventions
@@ -49,6 +49,7 @@ __all__ = [
     "stress_rotation_3d_derivative",
     "transform_reduced_stiffness_derivative",
     "transform_shear_stiffness_derivative",
+    "transverse_shear_derivatives",
 ]
 
 _PER_DEGREE = np.pi / 180.0
@@ -470,3 +471,138 @@ def free_resultant_derivatives(
         d_thickness[:, :3] += dI_N @ Qb.T
         d_thickness[:, 3:] += dI_M @ Qb.T
     return d_angle, d_thickness
+
+
+# ---------------------------------------------------------------------------
+# Transverse shear stiffness
+# ---------------------------------------------------------------------------
+def _equilibrium_rate(E, G, zb, zt, dE, dG, dzb, dzt):
+    """``equilibrium_shear_correction``'s factor of one direction and its rate (R12.15).
+
+    The same arithmetic as the factor, with every quantity carried with its rate
+    (forward mode): the neutral axis, the bending stiffness, the shear stress at the
+    Gauss points and the stored flexibility. Exact to round-off.
+    """
+    xg, wg = np.polynomial.legendre.leggauss(3)
+    h, dh = zt - zb, dzt - dzb
+    EA, dEA = float(np.sum(E * h)), float(np.sum(dE * h + E * dh))
+    S1 = float(np.sum(E * (zt**2 - zb**2) / 2.0))
+    dS1 = float(np.sum(dE * (zt**2 - zb**2) / 2.0 + E * (zt * dzt - zb * dzb)))
+    zn = S1 / EA
+    dzn = dS1 / EA - zn * dEA / EA
+    D = float(np.sum(E * ((zt - zn) ** 3 - (zb - zn) ** 3) / 3.0))
+    dD = float(np.sum(dE * ((zt - zn) ** 3 - (zb - zn) ** 3) / 3.0
+                      + E * ((zt - zn) ** 2 * (dzt - dzn) - (zb - zn) ** 2 * (dzb - dzn))))
+    tau0 = dtau0 = flex = dflex = 0.0
+    for k in range(len(E)):
+        z = 0.5 * (zb[k] + zt[k]) + 0.5 * h[k] * xg
+        dz = 0.5 * (dzb[k] + dzt[k]) + 0.5 * dh[k] * xg
+        q = (z - zn) ** 2 - (zb[k] - zn) ** 2
+        dq = 2.0 * ((z - zn) * (dz - dzn) - (zb[k] - zn) * (dzb[k] - dzn))
+        tau = tau0 + E[k] * q / (2.0 * D)
+        dtau = dtau0 + (dE[k] * q + E[k] * dq) / (2.0 * D) - E[k] * q * dD / (2.0 * D * D)
+        flex += 0.5 * h[k] * float(np.sum(wg * tau**2)) / G[k]
+        dflex += (0.5 * dh[k] * float(np.sum(wg * tau**2)) / G[k]
+                  + 0.5 * h[k] * float(np.sum(wg * (2.0 * tau * dtau / G[k] - tau**2 * dG[k] / G[k] ** 2))))
+        qt = (zt[k] - zn) ** 2 - (zb[k] - zn) ** 2
+        dqt = 2.0 * ((zt[k] - zn) * (dzt[k] - dzn) - (zb[k] - zn) * (dzb[k] - dzn))
+        tau0 += E[k] * qt / (2.0 * D)
+        dtau0 += (dE[k] * qt + E[k] * dqt) / (2.0 * D) - E[k] * qt * dD / (2.0 * D * D)
+    Gs, dGs = float(np.sum(G * h)), float(np.sum(dG * h + G * dh))
+    kf = (1.0 / flex) / Gs
+    return kf, -kf * (dflex / flex + dGs / Gs)
+
+
+def transverse_shear_derivatives(
+    laminate: "Laminate", model=None, fixed_surface: str = "mid-plane"
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Derivatives of a model's transverse shear matrix with respect to every ply angle and thickness.
+
+    ``A_s = sum Qbar_s,k h_k`` (``integrate_shear``) has ``d A_s / d theta_k = d Qbar_s,k /
+    d theta h_k`` and ``d A_s / d t_k = Qbar_s,k`` (R12.15). A shear correction ``k`` scales
+    it; ``FSDTModel("equilibrium")`` takes each direction's energy-consistent factor
+    (``equilibrium_shear_correction``), ``A_s,ij = sqrt(k_i k_j) sum Qbar_s,ij h``, and its
+    derivative carries the factors' rates, which follow the neutral axis, the bending
+    stiffness and the equilibrium shear stress through the plies (``_equilibrium_rate``).
+
+    Parameters
+    ----------
+    laminate : Laminate
+        The laminate.
+    model : FSDTModel or CLPTModel, optional
+        The section model whose ``transverse_shear_matrix`` is differentiated. Default
+        ``FSDTModel()`` (``k = 5/6``).
+    fixed_surface : {"mid-plane", "bottom", "top"}, optional
+        The surface held fixed under a thickness change. The shear stiffness does not
+        depend on where the laminate sits, so all three give the same result. Default
+        ``"mid-plane"``.
+
+    Returns
+    -------
+    d_angle : numpy.ndarray
+        Shape (n_plies, 2, 2): d A_s / d theta_k, per degree (N/m/deg).
+    d_thickness : numpy.ndarray
+        Shape (n_plies, 2, 2): d A_s / d t_k (N/m^2).
+
+    Raises
+    ------
+    NotImplementedError
+        For a model other than ``FSDTModel`` and ``CLPTModel`` (the zig-zag and layerwise
+        theories carry their shear in extra fields).
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import (
+    ...     FSDTModel, Laminate, create_default_library, transverse_shear_derivatives)
+    >>> card = create_default_library().get("T300/5208")
+    >>> lam = Laminate.from_angles(card, [0, 45, -45, 90], ply_thickness=0.125e-3)
+    >>> d_angle, d_thickness = transverse_shear_derivatives(lam, FSDTModel("equilibrium"))
+    >>> d_angle.shape, d_thickness.shape
+    ((4, 2, 2), (4, 2, 2))
+    """
+    from .laminate_kinematics import CLPTModel, FSDTModel, integrate_shear
+
+    if model is None:
+        model = FSDTModel()
+    if not isinstance(model, (FSDTModel, CLPTModel)):
+        raise NotImplementedError(
+            f"transverse_shear_derivatives covers FSDTModel and CLPTModel, not {type(model).__name__}"
+        )
+    n = laminate.n_plies
+    v = interface_derivatives(laminate, fixed_surface)
+    dI_angle = np.zeros((n, 2, 2))
+    dI_thick = np.zeros((n, 2, 2))
+    for j, ply in enumerate(laminate.plies):
+        dI_angle[j] = transform_shear_stiffness_derivative(ply.Q_s, ply.angle) * ply.thickness
+        dI_thick[j] = ply.Q_bar_s
+    if isinstance(model, CLPTModel):
+        return model.penalty * dI_angle, model.penalty * dI_thick
+    if not isinstance(model.shear_correction, str):
+        return model.shear_correction * dI_angle, model.shear_correction * dI_thick
+    I = integrate_shear(laminate)
+    z = laminate.z_interfaces
+    zb, zt = np.asarray(z[:-1], float), np.asarray(z[1:], float)
+    zero = np.zeros(n)
+    out = []
+    for derivs in ("angle", "thickness"):
+        dA = np.zeros((n, 2, 2))
+        for k in range(n):
+            kf, dk = np.zeros(2), np.zeros(2)
+            for r, (i_bend, i_shear) in enumerate(((1, 0), (0, 1))):
+                E = np.array([float(p.Q_bar[i_bend, i_bend]) for p in laminate.plies])
+                G = np.array([float(p.Q_bar_s[i_shear, i_shear]) for p in laminate.plies])
+                dE, dG = zero.copy(), zero.copy()
+                dzb, dzt = zero.copy(), zero.copy()
+                if derivs == "angle":
+                    p = laminate.plies[k]
+                    dE[k] = transform_reduced_stiffness_derivative(p.Q, p.angle)[i_bend, i_bend]
+                    dG[k] = transform_shear_stiffness_derivative(p.Q_s, p.angle)[i_shear, i_shear]
+                else:
+                    dzb, dzt = v[k, :-1], v[k, 1:]
+                kf[r], dk[r] = _equilibrium_rate(E, G, zb, zt, dE, dG, dzb, dzt)
+            sq = np.sqrt(np.outer(kf, kf))
+            dsq = 0.5 * sq * (np.add.outer(dk / kf, dk / kf))
+            dI = dI_angle[k] if derivs == "angle" else dI_thick[k]
+            dA[k] = dsq * I + sq * dI
+        out.append(dA)
+    return out[0], out[1]

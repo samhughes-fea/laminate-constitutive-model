@@ -674,6 +674,10 @@
   "kind": "function",
   "signature": "(Q_s: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
  },
+ "laminate_constitutive_model.transverse_shear_derivatives": {
+  "kind": "function",
+  "signature": "(laminate: \"'Laminate'\", model=None, fixed_surface: 'str' = 'mid-plane') -> 'Tuple[np.ndarray, np.ndarray]'"
+ },
  "laminate_constitutive_model.tsai_wu_exposure": {
   "kind": "function",
   "signature": "(stress, strength: 'StrengthProperties3D', interaction: 'Union[str, float]' = 'tsai-wu') -> 'np.ndarray'"

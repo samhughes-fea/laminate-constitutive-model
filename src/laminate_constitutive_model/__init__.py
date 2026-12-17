@@ -21,7 +21,7 @@ Failure         MaximumStressCriterion, TsaiHillCriterion, TsaiWuCriterion, Hash
 Derivatives     layup sensitivities per degree of ply angle and per metre of ply
                 thickness: rotate_stiffness_3d_derivative,
                 transform_reduced_stiffness_derivative, rotate_strain_3d_derivative,
-                abd_derivatives, free_resultant_derivatives
+                abd_derivatives, free_resultant_derivatives, transverse_shear_derivatives
 Analysis        laminate_compliance (abd = ABD^-1), membrane_constants and bending_constants
                 (EngineeringConstants), solve_strains (resultants to strain and curvature),
                 first_ply_failure (FirstPlyFailure: load factor, critical ply and margin)
@@ -84,6 +84,7 @@ from .laminate_derivatives import (
     stress_rotation_3d_derivative,
     transform_reduced_stiffness_derivative,
     transform_shear_stiffness_derivative,
+    transverse_shear_derivatives,
 )
 from .laminate_elasticity_3d import PaganoPlate, PaganoProfile
 from .laminate_navier import NavierPlate

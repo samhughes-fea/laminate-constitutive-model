@@ -1,7 +1,7 @@
 # Layup derivatives
 
 Derivatives of the rotated ply stiffness, the rotated free strain, the ABD matrix and
-the free resultants with respect to ply angle (per degree) and ply thickness [R12].
+the free resultants and the transverse shear stiffness with respect to ply angle (per degree) and ply thickness [R12].
 
 ```{eval-rst}
 .. currentmodule:: laminate_constitutive_model
@@ -30,4 +30,6 @@ the free resultants with respect to ply angle (per degree) and ply thickness [R1
 .. autofunction:: abd_derivatives
 
 .. autofunction:: free_resultant_derivatives
+
+.. autofunction:: transverse_shear_derivatives
 ```

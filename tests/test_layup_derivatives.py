@@ -34,6 +34,7 @@ from laminate_constitutive_model import (
     transform_reduced_stiffness,
     transform_reduced_stiffness_derivative,
     transform_shear_stiffness_derivative,
+    transverse_shear_derivatives,
 )
 from laminate_constitutive_model.laminate_mechanics import transform_shear_stiffness
 
@@ -409,3 +410,42 @@ def test_linear_profile_differs_from_state_only_in_the_thickness_derivative(libr
     a_prof, t_prof = free_resultant_derivatives(lam, profile)
     _assert_nm_close(a_prof, a_state)
     assert np.abs(t_prof - t_state).max() > 1e-3 * np.abs(t_state).max()
+
+
+def _shear_models():
+    from laminate_constitutive_model import CLPTModel, FSDTModel
+
+    return {"fsdt-5/6": FSDTModel(), "fsdt-equilibrium": FSDTModel("equilibrium"), "clpt-penalty": CLPTModel()}
+
+
+def _sandwich(cfrp, tc=10e-3, tf=1e-3):
+    foam = MaterialCard("foam", ElasticProperties3D.isotropic(105e6, 0.31), None)
+    return Laminate([Ply(cfrp, tf, 30.0), Ply(foam, tc), Ply(cfrp, 0.5 * tf, -45.0), Ply(cfrp, tf, 0.0)])
+
+
+@pytest.mark.parametrize("model", sorted(_shear_models()))
+def test_transverse_shear_angle_derivative(library, cfrp, model):
+    m = _shear_models()[model]
+    for lam in list(_laminates(library, cfrp).values()) + [_sandwich(cfrp)]:
+        d_angle, _ = transverse_shear_derivatives(lam, m)
+        fd = np.array([_fd_angle(m.transverse_shear_matrix, lam, k) for k in range(lam.n_plies)])
+        _assert_close(d_angle, fd)
+
+
+@pytest.mark.parametrize("fixed_surface", sorted(FIXED_SURFACES))
+@pytest.mark.parametrize("model", sorted(_shear_models()))
+def test_transverse_shear_thickness_derivative(library, cfrp, model, fixed_surface):
+    """The shear stiffness does not depend on where the stack sits: every fixed surface agrees."""
+    m = _shear_models()[model]
+    for lam in list(_laminates(library, cfrp).values()) + [_sandwich(cfrp)]:
+        _, d_thickness = transverse_shear_derivatives(lam, m, fixed_surface)
+        fd = np.array([_fd_thickness(m.transverse_shear_matrix, lam, k, fixed_surface) for k in range(lam.n_plies)])
+        _assert_close(d_thickness, fd)
+
+
+def test_transverse_shear_derivatives_refuse_field_theories(cfrp):
+    from laminate_constitutive_model import RefinedZigZagModel
+
+    lam = Laminate.from_angles(cfrp, [0, 90], ply_thickness=0.25e-3)
+    with pytest.raises(NotImplementedError, match="FSDTModel and CLPTModel"):
+        transverse_shear_derivatives(lam, RefinedZigZagModel())
