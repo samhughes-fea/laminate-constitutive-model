@@ -92,7 +92,7 @@ annotates it, and never moves down.
 
 | Workflow | Runs on | Jobs |
 |---|---|---|
-| `tests.yml` | pull requests, pushes to `main` | `lint` (ruff, mypy); `pytest` on Python 3.11, 3.12 and 3.13, with the examples; `core-install` (build, `twine check`, the wheel in a clean environment) |
+| `tests.yml` | pull requests, pushes to `main` | `lint` (ruff, mypy); `pytest` on Python 3.11 (3.12 and 3.13 nightly), with the examples; `core-install` (build, `twine check`, the wheel in a clean environment) |
 | `docs.yml` | pull requests, pushes to `main`, weekly | `build` (interrogate, doctests, tracker, validation tables, `sphinx-build -W`); `linkcheck`; `deploy` to Pages from `main` only, unless the `DOCS_PUBLISH` variable is `"false"` |
 | `pr-title.yml` | pull requests | the title is a Conventional Commit with a listed scope |
 | `codeql.yml` | pushes to `main`, pull requests, weekly | CodeQL for Python and for the workflows |
