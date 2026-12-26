@@ -40,6 +40,7 @@ from laminate_constitutive_model import (  # noqa: E402
     HygrothermalEngine,
     HygrothermalProperties,
     HygrothermalState,
+    InterlaminarToughness,
     Laminate,
     LayerwiseModel,
     MaterialCard,
@@ -59,6 +60,7 @@ from laminate_constitutive_model import (  # noqa: E402
     TsaiWuCriterion,
     abd_derivatives,
     bending_constants,
+    coupled_delamination_onset,
     create_default_library,
     equilibrium_shear_correction,
     first_ply_failure,
@@ -1950,24 +1952,70 @@ def _():
     return max(rel(field.energy_release_rate(d * RAJU_PLY).total.sum(), field.classical_total) for d in (0.1, 1.0))
 
 
+def _released(lam, k, length, strain):
+    """Energy a delamination releases: half its opening against the stress it removes [J/m]."""
+    field = FreeEdge(lam, elements_per_ply=8).solve(strain)
+    crack = DelaminatedEdge(lam, k, length=length, elements_per_ply=8).solve(strain)
+    x, w = np.polynomial.legendre.leggauss(24)
+    c = 0.5 * (1.0 + x)
+    n, weight = length * c**3, 1.5 * length * c**2 * w
+    stress = np.array([field.interface_stress(d).traction[k][::-1] for d in n])
+    corner = length * field.interface_stress(length, average=True).traction[k][::-1] - weight @ stress
+    return 0.5 * (np.einsum("i,ij,ij", weight, stress, crack.opening(length - n)[0]) + corner @ crack.opening(length)[0, 0])
+
+
 @check("V10", "[30/-60/90/0], delaminated over 1 ply: G against the derivative of the energy released with the length",
        "energy balance", 2e-3, "test_finite_length_is_the_derivative_of_the_energy")
 def _():
     lam, strain = Laminate.from_angles(RAJU_CARD, [30, -60, 90, 0], RAJU_PLY), [3e-3, 0.0, 0.0]
-    intact = FreeEdge(lam, elements_per_ply=8).solve(strain)
 
     def energy(length):
-        crack = DelaminatedEdge(lam, 2, length=length, elements_per_ply=8).solve(strain)
-        x, w = np.polynomial.legendre.leggauss(24)
-        c = 0.5 * (1.0 + x)
-        n, weight = length * c**3, 1.5 * length * c**2 * w
-        stress = np.array([intact.interface_stress(d).traction[2][::-1] for d in n])
-        corner = length * intact.interface_stress(length, average=True).traction[2][::-1] - weight @ stress
-        return 0.5 * (np.einsum("i,ij,ij", weight, stress, crack.opening(length - n)[0])
-                      + corner @ crack.opening(length)[0, 0])
+        return _released(lam, 2, length, strain)
 
     G = DelaminatedEdge(lam, 2, length=RAJU_PLY, elements_per_ply=8).solve(strain).energy_release_rate(0.05 * RAJU_PLY)
     return rel(G.total, [(energy(1.01 * RAJU_PLY) - energy(0.99 * RAJU_PLY)) / (0.02 * RAJU_PLY)])
+
+
+# --- V11 Onset of an edge delamination by strength and energy --------------------------
+
+ONSET_CARD = MaterialCard("graphite/epoxy", EDGE_CARD.elastic,
+                          StrengthProperties3D(Xt=1500e6, Xc=1500e6, Yt=40e6, Yc=246e6, S12=68e6))
+
+
+def _coupled(angles, k, ply, toughness, m=4):
+    lam = Laminate.from_angles(ONSET_CARD, angles, ply)
+    return coupled_delamination_onset(lam, k, toughness, [1e-3, 0.0, 0.0], closure_length=0.25 * ply, elements_per_ply=m)
+
+
+@check("V11", "[30/-60/90/0]: mean energy release rate over 0.1 to 10 plies against the work of the opening",
+       "energy balance", 1e-2, "test_energy_condition_is_an_energy_balance")
+def _():
+    ply, strain = 0.125e-3, [1e-3, 0.0, 0.0]
+    lam = Laminate.from_angles(ONSET_CARD, [30, -60, 90, 0], ply)
+    onset = _coupled([30, -60, 90, 0], 1, ply, InterlaminarToughness(200.0, 200.0, 1.0), 8)
+    errors = []
+    for length, ratio in list(zip(onset.lengths, onset.energy_ratio))[::3]:
+        if 0.1 * ply < length < 10.0 * ply:
+            errors.append(abs(ratio**2 * _released(lam, 1, length, strain) / length / 200.0 - 1.0))
+    return max(errors)
+
+
+@check("V11", "[45/-45]s: load against thickness^-1/2, plies of 1 and 10 µm", "scaling law", 1e-6,
+       "test_thin_plies_are_governed_by_energy")
+def _():
+    tough = InterlaminarToughness(150.0, 500.0, 1.5)
+    a, b = (_coupled([45, -45, -45, 45], 0, h, tough).strength_ratio for h in (1e-6, 1e-5))
+    return rel(a / b, np.sqrt(10.0))
+
+
+@check("V11", "[45/-45]s: exponent of G against length, 0.0015 to 0.01 plies, against 1 - 2 x 0.170",
+       "Raju and Crews (1980)", 0.05, "test_short_delaminations_release_energy_as_the_singularity_says")
+def _():
+    lam = Laminate.from_angles(ONSET_CARD, [45, -45, -45, 45], EDGE_PLY)
+    length = np.geomspace(0.0015, 0.01, 4) * EDGE_PLY
+    G = [DelaminatedEdge(lam, 0, length=a, elements_per_ply=16).solve([1e-3, 0.0, 0.0]).energy_release_rate(a).total[0]
+         for a in length]
+    return abs(np.polyfit(np.log(length), np.log(G), 1)[0] - (1.0 - 2.0 * 0.170))
 
 
 def write_theory_grid() -> None:

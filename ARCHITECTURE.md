@@ -37,6 +37,7 @@ graph TD
     NAV[laminate_navier<br/>the theories on Pagano's plate]
     EDGE[laminate_free_edge<br/>stresses at a free edge]
     DEL[laminate_edge_delamination<br/>energy release rate at a free edge]
+    ONS[laminate_edge_onset<br/>coupled strength and energy onset]
     FRAC[laminate_fracture<br/>mixed-mode toughness]
     TW[_tsai_wu<br/>Tsai–Wu tensors]
     MS[_max_strain<br/>maximum strain equivalent stress]
@@ -66,6 +67,7 @@ graph TD
     EDGE --> FC
     DEL --> EDGE
     DEL --> FRAC
+    ONS --> DEL
     TW --> M3
     EXP --> TW
     FC --> TW
@@ -91,6 +93,7 @@ graph TD
 | `laminate_navier` | `NavierPlate`, the Navier solution of any section model | [R10](docs/r/R10_pagano.md) Section 3.6 |
 | `laminate_free_edge` | `FreeEdge`, `FreeEdgeField`: stresses next to a straight free edge | [R13](docs/r/R13_free_edge.md) |
 | `laminate_edge_delamination` | `DelaminatedEdge`, `DelaminatedEdgeField`, `EnergyReleaseRate`: a delamination at that edge | [R14](docs/r/R14_edge_delamination.md) |
+| `laminate_edge_onset` | `coupled_delamination_onset`, `CoupledOnset` | [R15](docs/r/R15_coupled_onset.md) |
 | `laminate_fracture` | `InterlaminarToughness`, `benzeggagh_kenane` | [R14](docs/r/R14_edge_delamination.md) |
 | `_tsai_wu` | the Tsai–Wu strength tensors, shared by the two failure modules (private) | [R9](docs/r/R9_failure.md) |
 | `_max_strain` | the equivalent stress of the maximum strain criterion, shared likewise (private) | [R9](docs/r/R9_failure.md) |
