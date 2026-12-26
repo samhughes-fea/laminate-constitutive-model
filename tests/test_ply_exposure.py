@@ -165,6 +165,20 @@ def test_puck_plane_stress_mode_b_and_c():
     assert abs(angle) == pytest.approx(np.degrees(np.arccos(np.sqrt(R_TT / Yc))), abs=0.5)
 
 
+@pytest.mark.parametrize(
+    "stress, exposure, plane",
+    [([0, 0, 30, -40, 10, 5], 0.929, -56.0), ([0, 4, -38, 46, -33, 20], 0.6746, 72.0),
+     ([0, -66, -55, 70, -13, -4], 0.745, 85.0)],
+    ids=["one-maximum", "two-maxima", "near-90-degrees"],
+)
+def test_puck_matches_published_3d_states(stress, exposure, plane):
+    """Wirawan et al. (2024), table 3: IM7/8552 exposures and fracture planes from a 1 degree search."""
+    im7_8552 = StrengthProperties3D(Xt=2323.5e6, Xc=1200.1e6, Yt=62.3e6, Yc=199.8e6, S12=92.3e6)
+    f, _, angle = puck_exposure(1e6 * np.array(stress, float), im7_8552, PuckParameters(0.35, 0.30, 0.30))
+    assert f == pytest.approx(exposure, abs=6e-4)
+    assert angle == pytest.approx(plane, abs=0.6)
+
+
 def test_puck_criterion_is_registered():
     criterion = create_criterion("puck")
     assert isinstance(criterion, PuckCriterion)

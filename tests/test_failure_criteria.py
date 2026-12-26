@@ -10,6 +10,8 @@ from laminate_constitutive_model import (
     TsaiHillCriterion,
     TsaiWuCriterion,
     create_criterion,
+    hashin_mode_exposures,
+    stress_rotation_3d,
 )
 
 S = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=40e6, Yc=200e6, S12=70e6, Zt=45e6, Zc=210e6, S13=75e6, S23=50e6)
@@ -116,3 +118,47 @@ def test_hashin_strength_ratio_under_transverse_compression_below_yc(variant):
     for s2 in (-1e6, -100e6):
         result = HashinCriterion(variant).evaluate(voigt(s2=s2), S)
         assert result.strength_ratio == pytest.approx(S.Yc / abs(s2), rel=1e-9)
+
+
+# Kaw, Mechanics of Composite Materials (2006), section 2.8: a 60 degree T300/5208 lamina.
+KAW = StrengthProperties3D(Xt=1500e6, Xc=1500e6, Yt=40e6, Yc=246e6, S12=68e6)
+
+
+def kaw_lamina_stress(sx, sy, txy):
+    """Material-axis stress of the 60 degree lamina under a global plane stress [MPa]."""
+    return stress_rotation_3d(60.0) @ (1e6 * voigt(s1=sx, s2=sy, t12=txy))
+
+
+@pytest.mark.parametrize(
+    "applied, published",
+    [((2.0, -3.0, 4.0), 16.33), ((0.0, 0.0, 1.0), 136.0), ((0.0, 0.0, -1.0), 46.19)],
+    ids=["biaxial", "positive-shear", "negative-shear"],
+)
+def test_max_stress_matches_kaw_lamina(applied, published):
+    """Kaw's largest load on the lamina, printed to four figures."""
+    result = MaximumStressCriterion().evaluate(kaw_lamina_stress(*applied), KAW)
+    assert result.strength_ratio == pytest.approx(published, rel=5e-4)
+
+
+def test_tsai_hill_matches_kaw_lamina():
+    """Kaw prints S = 16.06 MPa with the strengths chosen by stress sign, 10.94 MPa with Yt throughout."""
+    stress = kaw_lamina_stress(2.0, -3.0, 4.0)
+    assert TsaiHillCriterion().evaluate(stress, KAW).strength_ratio == pytest.approx(16.06, rel=5e-4)
+    tension_only = StrengthProperties3D(Xt=KAW.Xt, Xc=KAW.Xt, Yt=KAW.Yt, Yc=KAW.Yt, S12=KAW.S12)
+    assert TsaiHillCriterion().evaluate(stress, tension_only).strength_ratio == pytest.approx(10.94, rel=5e-4)
+
+
+# Davila and Camanho, NASA/TM-2003-212663, figure 11: points (s2, t12) in MPa on the "Hashin '80"
+# envelope of E-glass/LY556, read from the vector drawing against its axis ticks.
+HASHIN_1980_ENVELOPE = [
+    (-121.28, 33.71), (-99.84, 48.49), (-79.16, 56.79), (-50.25, 62.43), (-20.06, 63.73),
+    (15.82, 56.34), (26.37, 46.12), (33.67, 33.79),
+]
+
+
+@pytest.mark.parametrize("s2, t12", HASHIN_1980_ENVELOPE)
+def test_hashin_matrix_modes_match_nasa_envelope(s2, t12):
+    """The curve uses S23 = 0.378 Yc (its equation 10) and is drawn to Yt = 40 MPa, though its table 2 says 36."""
+    strength = StrengthProperties3D(Xt=1140e6, Xc=570e6, Yt=40e6, Yc=138e6, S12=61e6, S23=0.378 * 138e6)
+    modes = hashin_mode_exposures(1e6 * voigt(s2=s2, t12=t12), strength)
+    assert modes["MT" if s2 > 0 else "MC"] == pytest.approx(1.0, abs=0.015)

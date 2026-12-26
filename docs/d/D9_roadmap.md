@@ -29,9 +29,9 @@ holds the live state; this page says why.
   Under way for anisotropic-section-model: `MaterialStrength`, `from_ply_constants`
   and the general 3D rotation (#72) replace its `PlyStrength`, `card_from_constants`
   and wall rotation; it moves onto them after the next release.
-- **More published checks in V.** Each criterion and theory should have a published
-  reference case beside its closed-form checks, as AGENTS.md asks of new failure
-  criteria.
+- **More published checks in V.** Every strength criterion and the curvature after cure
+  now have a published reference case ([V3](../v/V3_hygrothermal.md),
+  [V4](../v/V4_failure_criteria.md)). Delamination onset still has closed forms only.
 
 ## Not planned
 

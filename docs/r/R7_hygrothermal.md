@@ -298,6 +298,7 @@ and `tests/test_ply_stress_strain.py`; [V3](../v/V3_hygrothermal.md) lists each 
 | (R7.7) | against numerical integration of (R7.5), with gradients | `test_resultants_match_numerical_integration` |
 | (R7.6) | with an offset, the gradients act about the mid-plane | `test_offset_laminate_gradients_act_about_the_mid_plane` |
 | (R7.8) | a free ply expands by $\boldsymbol\alpha\Delta T$ without curvature | `test_free_single_ply_expands_without_curvature` |
+| (R7.7), (R7.8) | Hyer's published curvature of $[0_n/90_n]$ laminates after cure | `test_cured_curvature_matches_hyer` |
 | Section 3.4 | a symmetric laminate has no thermal moment | `test_symmetric_laminate_uniform_state_has_no_thermal_moment` |
 | (R7.4) | the free strain is taken off the mechanical strain | `test_hygrothermal_state_is_taken_off_the_mechanical_strain` |
 | (R7.13) | a linear profile reproduces the linear state; piecewise-constant equals the sum of uniform plies; quadratic against the closed form in CLPT and RZT; degree 6 against a 12-point rule; eigenstrain $\boldsymbol\alpha\Delta T$ against $\Delta T$; first-ply failure holds the eigenstrain fixed | `tests/test_hygrothermal_profile.py` |
