@@ -108,6 +108,21 @@ To add a theory, subclass `KinematicModel`, set `name` and `kinematics`, impleme
 `abd_matrix`, `transverse_shear_matrix` and, for extra fields, `enrichment`, then
 `register_section_model("my-theory", MyTheory)`.
 
+## Recover ply stresses from a zig-zag or layerwise solution
+
+The full RZT and layerwise theories carry extra in-plane strain, so ε⁰ and κ alone do
+not give their ply stresses [R8]. Pass the section and the gradients of its extra
+fields at the same point, one row `[a_x,x, a_x,y, a_y,x, a_y,y]` per function:
+
+```python
+general = create_section_model("rzt").generalized_section(laminate)
+plies = ply_stress_strain(laminate, eps0, kappa, section=general, grad_a=grad_a)
+```
+
+`grad_a` has shape `(general.n_functions, 4)`, in the order of `general.C_ee` after ε⁰
+and κ. Leaving it out raises `ValueError`. CLPT, FSDT and the condensed theories have
+no extra fields and need neither argument.
+
 ## Find the first-ply failure load of a laminate
 
 ```python

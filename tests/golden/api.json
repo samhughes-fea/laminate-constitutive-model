@@ -626,7 +626,7 @@
  },
  "laminate_constitutive_model.ply_stress_strain": {
   "kind": "function",
-  "signature": "(laminate: 'Laminate', eps0, kappa, *, positions: 'Sequence[str]' = ('bottom', 'mid', 'top'), state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'PlyStressStrain'"
+  "signature": "(laminate: 'Laminate', eps0, kappa, *, positions: 'Sequence[str]' = ('bottom', 'mid', 'top'), state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None, section: 'Optional[SectionModel | GeneralizedSection]' = None, grad_a=None) -> 'PlyStressStrain'"
  },
  "laminate_constitutive_model.puck_exposure": {
   "kind": "function",
