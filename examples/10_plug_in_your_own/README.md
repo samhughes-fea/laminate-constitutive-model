@@ -2,12 +2,12 @@
 
 The package looks up failure criteria and laminate theories by name, in two
 registries. Anything you register there is used exactly as a built-in is:
-`first_ply_failure` and the exposures take the new criterion's name, and
-`create_section_model` and the theory hierarchy take the new theory's. This
-example adds one of each: a maximum strain criterion, and classical laminated
-plate theory written from scratch.
+`first_ply_failure` takes the new criterion's name, and `create_section_model` and
+the theory hierarchy take the new theory's. This example adds one of each: a
+design limit on the fibre strain, and classical laminated plate theory written
+from scratch.
 
-![First-ply failure envelopes in Nx–Ny for the built-in maximum stress criterion and a registered maximum strain criterion](figures/plug_in_your_own.png)
+![First-ply failure envelopes in Nx–Ny for the built-in maximum stress and maximum strain criteria and a registered fibre strain limit](figures/plug_in_your_own.png)
 
 ## The model
 
@@ -15,7 +15,7 @@ plate theory written from scratch.
 |---|---|
 | Material | T300/5208 from `create_default_library()` |
 | Laminate | [0/45/−45/90]s, 8 plies of 0.125 mm (h = 1 mm), as in example 06 |
-| Criterion | Maximum strain, allowables = strength / modulus: $X_t/E_1$, $Y_t/E_2$, $S_{12}/G_{12}$ and so on |
+| Criterion | Fibre strain limit: $\lvert\varepsilon_1\rvert \le 3000$ µε in every ply |
 | Theory | CLPT: ABD summed over the plies, shear-rigid by a penalty of 1000 × Σ $\bar Q_s h$ |
 
 ```bash
@@ -24,31 +24,39 @@ python examples/10_plug_in_your_own/plug_in_your_own.py
 
 ## Walkthrough
 
+Laminates sized for damage tolerance are often held to a design strain well below
+the ply's failure strain. That rule is not built in, and it takes a few lines to add.
+
 A criterion subclasses `FailureCriterion`, sets `name` and implements `evaluate`,
 which gets the stress in material axes and the ply strengths and returns a
-`FailureResult`. A criterion is not given the ply's elastic constants, so a
-strain-based one carries them; the registry takes any zero-argument callable, and
-a lambda binds them:
+`FailureResult`. The strengths do not include the ply's elastic constants, which a
+strain needs. For that, override `for_material`: `first_ply_failure` calls it for
+every ply and uses the criterion it returns. The registry takes any zero-argument
+callable, and a lambda binds the limit:
 
 ```python
-class MaximumStrainCriterion(FailureCriterion):
-    name = "MaxStrain"
+class FibreStrainLimit(FailureCriterion):
+    name = "FibreStrainLimit"
 
-    def __init__(self, elastic):
-        self.elastic = elastic
+    def __init__(self, limit, elastic=None):
+        self.limit, self.elastic = limit, elastic
+
+    def for_material(self, material):                    # called for each ply
+        return FibreStrainLimit(self.limit, material.elastic)
 
     def evaluate(self, stress, strength):
-        e = self.elastic.compliance_matrix() @ stress    # [e1, e2, e3, g23, g13, g12]
-        ...                                              # each strain over its allowable
+        e1 = self.elastic.compliance_matrix()[0] @ stress
+        index = abs(e1) / self.limit
+        ...
         return FailureResult(self.name, index, 1.0 / index, mode, mode_indices)
 
-register_criterion("max_strain", lambda: MaximumStrainCriterion(card.elastic))
-first_ply_failure(laminate, N=[300e3, 0, 0], criterion="max_strain")
+register_criterion("fibre_strain_limit", lambda: FibreStrainLimit(3000e-6))
+first_ply_failure(laminate, N=[300e3, 0, 0], criterion="fibre_strain_limit")
 ```
 
-Because the lambda binds one card, this criterion is right for laminates of that
-one material. A built-in maximum strain criterion, which takes the constants from
-each ply, is planned in #37.
+Each ply gets its own constants, so the criterion also holds for a hybrid laminate.
+The built-in `MaximumStrainCriterion` (`"max_strain"`) works the same way. A
+criterion that needs only the stress and the strengths can leave `for_material` out.
 
 A theory subclasses `SectionModel`. A 6-DOF theory needs only `abd_matrix` and
 `transverse_shear_matrix`; `section_stiffness`, `generalized_section` and
@@ -75,13 +83,16 @@ Both registries refuse a name that is taken unless you pass `overwrite=True`.
 
 ## Reading the figure
 
-- **Where they agree.** Under compression and along the shear-governed edges both
-  criteria give the same load: there the governing ply strain is $\tau_{12}/G_{12}$
-  or a single stress over a single modulus, and the two allowables coincide.
-- **Biaxial tension (upper right).** Maximum strain allows about 380 N/mm against
-  300. Under $N_x = N_y$ each ply's transverse stress is partly cancelled, in
-  strain, by the Poisson contraction from its fibre stress, so the transverse
-  strain is lower than $\sigma_2/E_2$.
+- **The strain limit (green)** is a parallelogram inside both built-in envelopes for
+  most loads. Its sides are the 0° and 90° plies reaching ±3000 µε; the ±45° plies,
+  whose fibre strain is the mean of the two, govern only at the biaxial corners.
+  It is symmetric in tension and compression because the limit is.
+- **Maximum stress and maximum strain agree** where in-plane shear governs, as under
+  $N_x$ compression: the shear strain is $\tau_{12}/G_{12}$, so the two ratios are the
+  same.
+- **Biaxial tension (upper right).** Maximum strain allows 384 N/mm against 299 for
+  maximum stress. Under $N_x = N_y$ each ply's transverse strain is reduced by the
+  Poisson contraction from its fibre stress, so it is lower than $\sigma_2/E_2$.
 - **Tension–compression (lower right).** The Poisson strain now adds, and the
   90° plies fail in transverse tension at 209 N/mm under $N_x = -N_y$, where
   maximum stress gives 255 N/mm in shear.
@@ -89,9 +100,9 @@ Both registries refuse a name that is taken unless you pass `overwrite=True`.
 The script also prints the governing ply and mode for five load cases, the two
 registries' contents, and that the copied theory has 6 DOFs per node like CLPT.
 
-**Reference checks.** The max-strain first-ply $N_x$ equals the hand calculation
-from the stiffness invariants: every ply has the same strain, so the first ply
-strain to reach its allowable gives the load. The copied theory's A, B, D and A_s
+**Reference checks.** The strain limit's first-ply $N_x$ equals the hand calculation
+from the stiffness invariants: every ply has the same strain, and under $N_x$ the 0°
+plies' fibre strain is the largest. The copied theory's A, B, D and A_s
 equal the built-in CLPT's to round-off.
 
 The criteria are derived in [R9](../../docs/r/R9_failure.md) and the

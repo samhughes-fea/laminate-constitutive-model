@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Dict, List
 
@@ -25,7 +25,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from laminate_constitutive_model import (  # noqa: E402
+    AnisotropicProperties3D,
     CLPTModel,
+    DampingProperties,
     DelaminationOnsetCriterion,
     ElasticProperties3D,
     FailureCriterion,
@@ -39,6 +41,7 @@ from laminate_constitutive_model import (  # noqa: E402
     Laminate,
     LayerwiseModel,
     MaterialCard,
+    MaximumStrainCriterion,
     MaximumStressCriterion,
     NavierPlate,
     PaganoPlate,
@@ -49,15 +52,24 @@ from laminate_constitutive_model import (  # noqa: E402
     SectionModel,
     StrengthProperties3D,
     TemperatureDependentMaterial,
+    ThroughThicknessProfile,
     TsaiHillCriterion,
     TsaiWuCriterion,
+    abd_derivatives,
     bending_constants,
     create_default_library,
+    equilibrium_shear_correction,
     first_ply_failure,
+    free_resultant_derivatives,
     hashin_exposure,
+    hashin_mode_exposures,
     integrate_abd,
+    interlaminar_stress,
+    interlaminar_stress_from_resultants,
     laminate_at_temperature,
     laminate_compliance,
+    max_strain_exposure,
+    max_strain_exposure_gradient,
     max_stress_exposure,
     membrane_constants,
     ply_axes_3d,
@@ -73,8 +85,12 @@ from laminate_constitutive_model import (  # noqa: E402
     strain_rotation_3d,
     stress_rotation_3d,
     transform_reduced_stiffness,
+    transform_reduced_stiffness_derivative,
+    transverse_shear_derivatives,
     tsai_wu_exposure,
 )
+from laminate_constitutive_model.laminate_elasticity_3d import _expm  # noqa: E402
+from laminate_constitutive_model.laminate_kinematics import strain_operators_at  # noqa: E402
 
 OUT = ROOT / "docs" / "v" / "measured"
 trapezoid = getattr(np, "trapezoid", None) or np.trapz  # type: ignore[attr-defined]
@@ -289,6 +305,94 @@ def _():
     return rel(values, np.full_like(values, values[0]))
 
 
+def _turned_card(theta: float) -> MaterialCard:
+    """T300/5208 with its stiffness turned by theta and given as a material (monoclinic about z)."""
+    C = rotate_stiffness_3d(CFRP.elastic.stiffness_matrix(), theta)
+    return MaterialCard(f"turned {theta}", AnisotropicProperties3D(C), None)
+
+
+@check("V1", "orthotropic C given as a general stiffness: C, S, Q and Q_s against the engineering constants",
+       "independent computation", 1e-12, "test_orthotropic_c_gives_the_same_matrices")
+def _():
+    e, a = CFRP.elastic, AnisotropicProperties3D(CFRP.elastic.stiffness_matrix())
+    return max(rel(getattr(a, m)(), getattr(e, m)()) for m in
+               ("stiffness_matrix", "compliance_matrix", "reduced_stiffness", "transverse_shear_stiffness"))
+
+
+@check("V1", "monoclinic C: Q against C_ij - C_i3 C_3j / C_33, and Q_s against the [23, 13] block of C",
+       "closed form (Section 3.9)", 1e-12, "test_reduced_stiffness_of_monoclinic_c_matches_closed_form")
+def _():
+    law = _turned_card(25.0).elastic
+    C, ip = law.stiffness_matrix(), [0, 1, 5]
+    return max(rel(law.reduced_stiffness(), C[np.ix_(ip, ip)] - np.outer(C[ip, 2], C[2, ip]) / C[2, 2]),
+               rel(law.transverse_shear_stiffness(), C[3:5, 3:5]))
+
+
+@check("V1", "C turned by θ given as a material against the ply turned by θ: ABD and Q̄_s at 30°, -45°, 72.5°",
+       "independent computation", 1e-11, "test_rotated_c_as_material_gives_the_rotated_ply_stiffness")
+def _():
+    errs = []
+    for t in (30.0, -45.0, 72.5):
+        material, ply = Laminate([Ply(_turned_card(t), 0.5e-3)]), Laminate([Ply(CFRP, 0.5e-3, t)])
+        errs += [rel(integrate_abd(material), integrate_abd(ply)), rel(material.plies[0].Q_bar_s, ply.plies[0].Q_bar_s)]
+    return max(errs)
+
+
+@check("V1", "example 15: smeared [0/30] block as a general stiffness, membrane stiffness A against the plies",
+       "independent computation", 1e-12, "examples/15_general_stiffness")
+def _():
+    # layers that share the in-plane strains and the out-of-plane stresses
+    i, o = [0, 1, 5], [2, 3, 4]
+    layers = [rotate_stiffness_3d(CFRP.elastic.stiffness_matrix(), a) for a in (0.0, 30.0)]
+    inv = [np.linalg.inv(C[np.ix_(o, o)]) for C in layers]
+    C_oo = np.linalg.inv(sum(inv) / 2)
+    P = sum(C[np.ix_(i, o)] @ v for C, v in zip(layers, inv)) / 2
+    C = np.zeros((6, 6))
+    C[np.ix_(o, o)], C[np.ix_(i, o)], C[np.ix_(o, i)] = C_oo, P @ C_oo, (P @ C_oo).T
+    C[np.ix_(i, i)] = P @ C_oo @ P.T + sum(
+        c[np.ix_(i, i)] - c[np.ix_(i, o)] @ v @ c[np.ix_(o, i)] for c, v in zip(layers, inv)) / 2
+    block = MaterialCard("block", AnisotropicProperties3D(C), None)
+    return rel(integrate_abd(Laminate([Ply(block, 0.75e-3)]))[:3, :3],
+               integrate_abd(Laminate.from_angles(CFRP, [0, 30] * 3, 0.125e-3))[:3, :3])
+
+
+UD_DAMPING = DampingProperties.transversely_isotropic(0.002, 0.010, 0.015)
+
+
+@check("V1", "one loss factor η on every modulus: C'' = ηC, Q'' = ηQ, Q_s'' = ηQ_s", "closed form (Section 3.10)", 1e-12,
+       "test_uniform_loss_factor_gives_eta_times_c")
+def _():
+    e, d = CFRP.elastic, DampingProperties.uniform(0.02)
+    return max(rel(d.loss_stiffness(e), 0.02 * e.stiffness_matrix()),
+               rel(d.loss_reduced_stiffness(e), 0.02 * e.reduced_stiffness()),
+               rel(d.loss_transverse_shear_stiffness(e), 0.02 * e.transverse_shear_stiffness()))
+
+
+@check("V1", "each modulus carries its own loss factor: 1/S*_kk = E_k (1 + iη_k)", "closed form (R1.26)", 1e-13,
+       "test_each_modulus_carries_its_own_loss_factor")
+def _():
+    e = CFRP.elastic
+    moduli = np.array([e.E1, e.E2, e.E3, e.G23, e.G13, e.G12])
+    got, ref = 1.0 / np.diag(UD_DAMPING.complex_compliance(e)), moduli * (1.0 + 1j * UD_DAMPING.loss_vector())
+    return float((np.abs(got - ref) / np.abs(ref)).max())
+
+
+@check("V1", "example 13: loss part of the complex off-axis modulus, 0° to 90°, against the off-axis formula",
+       "closed form (Jones 1999, complex moduli)", 1e-10, "examples/13_ply_damping")
+def _():
+    e, d = CFRP.elastic, UD_DAMPING
+    f1, f2, f12 = 1 + 1j * d.eta11, 1 + 1j * d.eta22, 1 + 1j * d.eta12
+    Q = np.linalg.inv(d.complex_compliance(e)[np.ix_([0, 1, 5], [0, 1, 5])])
+    got, ref = [], []
+    for t in np.arange(0.0, 91.0, 5.0):
+        c, s = np.cos(np.radians(t)), np.sin(np.radians(t))
+        turned = transform_reduced_stiffness(Q.real, t) + 1j * transform_reduced_stiffness(Q.imag, t)
+        got.append((1.0 / np.linalg.inv(turned)[0, 0]).imag)
+        ref.append((1.0 / (c**4 / (e.E1 * f1) + s**4 / (e.E2 * f2)
+                           + (1 / (e.G12 * f12) - 2 * e.v12 / (e.E1 * np.sqrt(f1 * f2))) * s**2 * c**2)).imag)
+    return rel(got, ref)
+
+
 # --- V2 Through-thickness theories ------------------------------------------------------
 
 @check("V2", "parabolic CLPT shear integrates to A_s γ0 (trapezoid, 2001 points)", "numerical integration", 1e-5,
@@ -370,6 +474,58 @@ def _():
     return rel(LayerwiseModel().transverse_shear_matrix(UNSYM), RefinedZigZagModel().transverse_shear_matrix(UNSYM))
 
 
+FOAM = MaterialCard("foam", ElasticProperties3D.isotropic(105e6, 0.31), None)
+
+
+def _sandwich(face_t: float, core_t: float) -> Laminate:
+    return Laminate([Ply(CFRP, face_t), Ply(FOAM, core_t), Ply(CFRP, face_t)])
+
+
+@check("V2", "equilibrium shear correction of one 30° ply: k = 5/6 in both directions", "closed form (R4.12)", 1e-12,
+       "test_equilibrium_shear_correction_of_a_homogeneous_section_is_five_sixths")
+def _():
+    return rel(equilibrium_shear_correction(Laminate.from_angles(CFRP, [30.0], 2e-3)), [5 / 6, 5 / 6])
+
+
+@check("V2", "equilibrium shear stiffness of a mixed unsymmetric stack (midpoint rule, 4000 points per ply)",
+       "numerical integration of (R4.13)", 1e-5, "test_equilibrium_shear_correction_matches_quadrature")
+def _():
+    alu = create_default_library().get("Al-6061-T6")
+    lam = Laminate([Ply(CFRP, 0.3e-3, 0), Ply(CFRP, 0.5e-3, 45), Ply(alu, 1e-3), Ply(CFRP, 0.2e-3, -30)])
+    As, n, errs = FSDTModel("equilibrium").transverse_shear_matrix(lam), 4000, []
+    dz = np.repeat([p.thickness / n for p in lam.plies], n)
+    z = lam.z_interfaces[0] + np.cumsum(dz) - dz / 2
+    for bend, shear in ((1, 0), (0, 1)):
+        E = np.repeat([p.Q_bar[bend, bend] for p in lam.plies], n)
+        G = np.repeat([p.Q_bar_s[shear, shear] for p in lam.plies], n)
+        arm = z - np.sum(E * z * dz) / np.sum(E * dz)
+        tau = (np.cumsum(E * arm * dz) - 0.5 * E * arm * dz) / np.sum(E * arm**2 * dz)
+        errs.append(rel(As[shear, shear], 1.0 / np.sum(tau**2 / G * dz)))
+    return max(errs)
+
+
+@check("V2", "thin-faced foam sandwich (0.5 mm on 20 mm): shear stiffness against G_c d²/t_c",
+       "classical sandwich theory (approximate)", 2e-2,
+       "test_equilibrium_shear_of_a_sandwich_is_the_core_over_the_face_distance")
+def _():
+    As, ref = FSDTModel("equilibrium").transverse_shear_matrix(_sandwich(0.5e-3, 20e-3)), 20.5e-3**2 / 20e-3
+    return max(rel(As[i, i], FOAM.elastic.G13 * ref) for i in (0, 1))
+
+
+@check("V2", "example 14: sandwich shear stiffness against the three-layer shear energy integrated by hand",
+       "closed form", 1e-10, "examples/14_sandwich_shear")
+def _():
+    a, b = 10e-3, 11e-3
+    Ef, Gf = CFRP.elastic.reduced_stiffness()[0, 0], CFRP.elastic.G13
+    Ec, Gc = FOAM.elastic.reduced_stiffness()[0, 0], FOAM.elastic.G13
+    D = 2 / 3 * (Ec * a**3 + Ef * (b**3 - a**3))
+    p, q = Ef * (b**2 - a**2) / 2 + Ec * a**2 / 2, Ec / 2
+    core = p**2 * a - 2 * p * q * a**3 / 3 + q**2 * a**5 / 5
+    face = Ef**2 / 4 * (b**4 * (b - a) - 2 * b**2 * (b**3 - a**3) / 3 + (b**5 - a**5) / 5)
+    return rel(FSDTModel("equilibrium").transverse_shear_matrix(_sandwich(1e-3, 20e-3))[1, 1],
+               D**2 / (2 * core / Gc + 2 * face / Gf))
+
+
 # --- V3 Hygrothermal --------------------------------------------------------------------
 
 def _numerical_resultants(lam, state, engine):
@@ -439,6 +595,15 @@ def _():
     return float(np.abs(np.linalg.solve(integrate_abd(lam), np.concatenate([N, M]))[3:]).max() / 100.0)
 
 
+@check("V3", "Hyer's [0_2/90_2] and [0_4/90_4] after cure: κx = -κy, 6.05 and 3.05 1/m",
+       "published (Hyer 1981, Figs. 2 and 3, read from the plots)", 2e-2, "test_cured_curvature_matches_hyer")
+def _():
+    card = replace(CFRP, hygrothermal=HygrothermalProperties(alpha1=-0.106e-6, alpha2=25.6e-6))
+    state = HygrothermalState(delta_temperature=21.0 - 177.0)
+    return max(rel(solve_strains(Laminate.from_angles(card, [0] * n + [90] * n, 0.125e-3), state=state)[1],
+                   [-ref, ref, 0.0]) for n, ref in ((2, 6.05), (4, 3.05)))
+
+
 @check("V3", "symmetric [0/90]s under uniform ΔT: M^ht = 0, in N·m/m", "zero", 1e-9,
        "test_symmetric_laminate_uniform_state_has_no_thermal_moment", unit="abs.")
 def _():
@@ -449,7 +614,6 @@ def _():
 @check("V3", "example 07: first-ply Nx from a temperature table at 20 and 120 °C against the base and hand-knocked-down cards",
        "independent computation", 1e-12, "examples/07_hot_wet_knockdown")
 def _():
-    from dataclasses import replace
 
     base = create_default_library().get("IM7/8552")
     f = dict(E2=0.80, G12=0.70)
@@ -470,7 +634,6 @@ def _():
 @check("V3", "α12 term: rotated full expansion tensor at 0° against the orthotropic ply at 35°, 3D free strain",
        "independent computation", 1e-12, "test_rotated_expansion_tensor_gives_rotated_free_strain")
 def _():
-    from dataclasses import replace
 
     T_inv = np.linalg.inv(strain_rotation_3d(35.0))
     hp = CFRP.hygrothermal
@@ -508,6 +671,71 @@ def _():
     return rel([card.elastic.E2, card.elastic.G12], [0.8 * e.E2, 0.75 * e.G12])
 
 
+PROFILE_LAMINATE = Laminate.from_angles(CFRP, [0, 45, 90, -30], 0.3e-3, offset=0.8e-3)
+
+
+@check("V3", "a linear state written as a per-ply profile: N^ht and M^ht against the state itself",
+       "independent computation", 1e-12, "test_linear_profile_reproduces_the_linear_state")
+def _():
+    state = HygrothermalState(-120.0, 0.01, temperature_gradient=2e4, moisture_gradient=-3.0)
+    engine, lam = HygrothermalEngine(), PROFILE_LAMINATE
+    profile = ThroughThicknessProfile.from_state(state, lam)
+    return max(rel(a, b) for a, b in zip(engine.resultants(lam, profile), engine.resultants(lam, state)))
+
+
+@check("V3", "quadratic ΔT in each ply: N^ht and M^ht against the integrals by hand", "closed form (R7.13)", 1e-12,
+       "test_quadratic_profile_matches_the_closed_form_clpt")
+def _():
+    coeffs = [[-80.0, 10.0, 30.0], [5.0, -4.0, -12.0], [-20.0, 0.0, 50.0], [0.0, 7.0, -9.0]]
+    engine, lam = HygrothermalEngine(), PROFILE_LAMINATE
+    N, M = np.zeros(3), np.zeros(3)
+    for (a, b, c), ply, (zb, zt) in zip(coeffs, lam.plies, lam.ply_bounds()):
+        s = ply.Q_bar @ engine.global_expansion_coefficients(ply)[0]
+        half, mid, mean = 0.5 * (zt - zb), 0.5 * (zt + zb), 2 * a + 2 * c / 3
+        N += s * half * mean
+        M += s * half * (mid * mean + half * 2 * b / 3)
+    got = engine.resultants(lam, ThroughThicknessProfile.per_ply(temperature=coeffs))
+    return max(rel(got[0], N), rel(got[1], M))
+
+
+@check("V3", "eigenstrain αΔT against the temperature change ΔT: N^ht and M^ht", "independent computation", 1e-11,
+       "test_eigenstrain_equal_to_alpha_dT_matches_the_temperature_change")
+def _():
+    engine, lam = HygrothermalEngine(), PROFILE_LAMINATE
+    profile = ThroughThicknessProfile.per_ply(eigenstrain=[CFRP.hygrothermal.alpha_vector() * -150.0] * lam.n_plies)
+    return max(rel(a, b) for a, b in
+               zip(engine.resultants(lam, profile), engine.resultants(lam, HygrothermalState(-150.0))))
+
+
+@check("V3", "example 11: moisture entering one face, a quadratic per ply, N^ht and M^ht against Fick's series",
+       "closed form (series integrated term by term)", 1e-9, "examples/11_through_thickness_profiles")
+def _():
+    from numpy.polynomial import legendre
+
+    lam, ht = Laminate.from_angles(CFRP, [0, 90, 0, 90, 90, 0, 90, 0], 0.25e-3), CFRP.hygrothermal
+    h, m = lam.thickness, 2 * np.arange(200) + 1
+    k = m * np.pi / (2 * h)
+    zeta, w = legendre.leggauss(24)
+    errs = []
+    for days in (10, 40, 150):
+        a = 0.01 * 4 * (-1.0) ** ((m - 1) // 2) / (m * np.pi) * np.exp(-1e-13 * k**2 * days * 86400.0)
+        fits, N, M = [], np.zeros(3), np.zeros(3)
+        for ply, (zb, zt) in zip(lam.plies, lam.ply_bounds()):
+            x0, x1 = zb + h / 2, zt + h / 2  # from the sealed face
+            c = 0.01 - np.cos(np.multiply.outer(0.5 * (x0 + x1) + 0.5 * (x1 - x0) * zeta, k)) @ a
+            fits.append(legendre.leg2poly([(2 * i + 1) / 2 * np.sum(w * c * legendre.legval(zeta, np.eye(3)[i]))
+                                           for i in range(3)]))
+            s0, s1, c0, c1 = np.sin(k * x0), np.sin(k * x1), np.cos(k * x0), np.cos(k * x1)
+            i0 = 0.01 * (x1 - x0) - np.sum(a * (s1 - s0) / k)
+            i1 = 0.01 * (x1**2 - x0**2) / 2 - np.sum(a * ((x1 * s1 - x0 * s0) / k + (c1 - c0) / k**2))
+            beta = np.array([ht.beta1, ht.beta2, 0.0] if ply.angle == 0 else [ht.beta2, ht.beta1, 0.0])
+            N += ply.Q_bar @ beta * i0
+            M += ply.Q_bar @ beta * (i1 - h / 2 * i0)
+        got = HygrothermalEngine().resultants(lam, ThroughThicknessProfile.per_ply(moisture=fits))
+        errs += [rel(got[0], N), rel(got[1], M)]
+    return max(errs)
+
+
 # --- V4 Failure criteria ----------------------------------------------------------------
 
 S9 = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=40e6, Yc=200e6, S12=70e6, Zt=45e6, Zc=210e6, S13=75e6, S23=50e6)
@@ -533,6 +761,28 @@ def _():
 def _():
     s = _voigt(s1=300e6, s2=12e6, t12=-25e6, t13=5e6)
     return max(abs(c.evaluate(c.evaluate(s, S9).strength_ratio * s, S9).index - 1) for c in SCALAR)
+
+
+E9 = ElasticProperties3D(E1=140e9, E2=10e9, E3=9e9, v12=0.3, v23=0.4, v13=0.28, G12=5e9, G23=3.4e9, G13=4.5e9)
+
+
+@check("V4", "maximum strain: index 1 at each of the nine strain allowables", "definition (R9.18)", 1e-12,
+       "test_max_strain_gives_unit_index_at_each_strain_allowable")
+def _():
+    allowables = np.array([S9.Xt / E9.E1, -S9.Xc / E9.E1, S9.Yt / E9.E2, -S9.Yc / E9.E2, S9.Zt / E9.E3, -S9.Zc / E9.E3,
+                           S9.S23 / E9.G23, S9.S13 / E9.G13, S9.S12 / E9.G12])
+    strains = np.zeros((9, 6))
+    strains[np.arange(9), [0, 0, 1, 1, 2, 2, 3, 4, 5]] = allowables
+    criterion = MaximumStrainCriterion(E9, through_thickness=True)
+    return max(abs(criterion.evaluate(E9.stiffness_matrix() @ e, S9).index - 1) for e in strains)
+
+
+@check("V4", "maximum strain: Kaw's 30° glass/epoxy lamina under σx = 2S, σy = -3S, τxy = 4S fails at S = 21.66 MPa",
+       "published (Kaw 2006)", 2.4e-4, "test_max_strain_matches_kaw_example")
+def _():
+    card = create_default_library().get("E-glass/epoxy")
+    stress = stress_rotation_3d(30.0) @ _voigt(s1=2e6, s2=-3e6, t12=4e6)
+    return rel(MaximumStrainCriterion(card.elastic).evaluate(stress, card.strength).strength_ratio, 21.66)
 
 
 @check("V4", "Hoffman and textbook F12 against (R9.7), (R9.8)", "closed form", 1e-12,
@@ -610,6 +860,63 @@ def _():
     return max(rel(fpf.load_factor, 4.278762324), rel(zero_ply, 10.99660719))
 
 
+KAW_LAMINA = StrengthProperties3D(Xt=1500e6, Xc=1500e6, Yt=40e6, Yc=246e6, S12=68e6)
+
+
+def _kaw_lamina_stress(sx, sy, txy):
+    return stress_rotation_3d(60.0) @ _voigt(s1=sx * 1e6, s2=sy * 1e6, t12=txy * 1e6)
+
+
+@check("V4", "Kaw's 60° lamina, maximum stress: S = 16.33 MPa, shear strengths 136.0 and -46.19 MPa",
+       "published (Kaw 2006)", 5e-4, "test_max_stress_matches_kaw_lamina")
+def _():
+    cases = (((2, -3, 4), 16.33), ((0, 0, 1), 136.0), ((0, 0, -1), 46.19))
+    return max(rel(MaximumStressCriterion().evaluate(_kaw_lamina_stress(*s), KAW_LAMINA).strength_ratio, ref)
+               for s, ref in cases)
+
+
+@check("V4", "Kaw's 60° lamina, Tsai–Hill: S = 16.06 MPa, and 10.94 MPa with Yt in place of Yc",
+       "published (Kaw 2006)", 5e-4, "test_tsai_hill_matches_kaw_lamina")
+def _():
+    stress = _kaw_lamina_stress(2, -3, 4)
+    tension_only = StrengthProperties3D(Xt=1500e6, Xc=1500e6, Yt=40e6, Yc=40e6, S12=68e6)
+    return max(rel(TsaiHillCriterion().evaluate(stress, st).strength_ratio, ref)
+               for st, ref in ((KAW_LAMINA, 16.06), (tension_only, 10.94)))
+
+
+@check("V4", "Hashin matrix modes: exposure 1 at eight points of the published E-glass/LY556 envelope",
+       "published (Dávila & Camanho 2003, Fig. 11, read from the plot)", 1.5e-2,
+       "test_hashin_matrix_modes_match_nasa_envelope")
+def _():
+    st = StrengthProperties3D(Xt=1140e6, Xc=570e6, Yt=40e6, Yc=138e6, S12=61e6, S23=0.378 * 138e6)
+    points = ((-121.28, 33.71), (-99.84, 48.49), (-79.16, 56.79), (-50.25, 62.43), (-20.06, 63.73),
+              (15.82, 56.34), (26.37, 46.12), (33.67, 33.79))
+    return max(abs(float(hashin_mode_exposures(_voigt(s2=s * 1e6, t12=t * 1e6), st)["MT" if s > 0 else "MC"]) - 1)
+               for s, t in points)
+
+
+IM7_8552 = StrengthProperties3D(Xt=2323.5e6, Xc=1200.1e6, Yt=62.3e6, Yc=199.8e6, S12=92.3e6)
+PUCK_3D = (([0, 0, 30, -40, 10, 5], 0.929, -56), ([0, 4, -38, 46, -33, 20], 0.6746, 72),
+           ([0, -66, -55, 70, -13, -4], 0.745, 85))
+
+
+def _puck_3d(stress):
+    f, _, angle = puck_exposure(1e6 * np.array(stress, float), IM7_8552, PuckParameters(0.35, 0.30, 0.30))
+    return float(f), float(angle)
+
+
+@check("V4", "Puck exposure of three 3D states of IM7/8552: 0.929, 0.6746, 0.745",
+       "published (Wirawan et al. 2024)", 6e-4, "test_puck_matches_published_3d_states", unit="abs.")
+def _():
+    return max(abs(_puck_3d(s)[0] - f) for s, f, _ in PUCK_3D)
+
+
+@check("V4", "Puck fracture plane of the same states: -56°, 72°, 85° from a 1° search",
+       "published (Wirawan et al. 2024)", 0.6, "test_puck_matches_published_3d_states", unit="deg")
+def _():
+    return max(abs(_puck_3d(s)[1] - a) for s, _, a in PUCK_3D)
+
+
 @check("V4", "first-ply failure with a residual stress against the Tsai–Wu quadratic root", "closed form", 1e-11,
        "test_first_ply_failure_with_bisection_matches_tsai_wu_quadratic")
 def _():
@@ -643,22 +950,10 @@ def _():
     return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion="max_stress").load_factor, hand)
 
 
-@check("V4", "example 10: [0/45/-45/90]s first-ply Nx under a registered maximum strain criterion",
-       "closed form (invariants)", 1e-10, "examples/10_plug_in_your_own")
+@check("V4", "[0/45/-45/90]s first-ply Nx under maximum strain against the hand calculation",
+       "closed form (invariants)", 1e-10, "test_first_ply_failure_under_max_strain_matches_hand_calculation")
 def _():
     el, st, h = CFRP.elastic, CFRP.strength, 1e-3
-
-    class MaxStrain(FailureCriterion):
-        name = "MaxStrain"
-
-        def evaluate(self, stress, strength):
-            s = np.asarray(stress, float)
-            e = el.compliance_matrix() @ (s if s.size == 6 else np.array([s[0], s[1], 0, 0, 0, s[2]]))
-            f = max(e[0] * el.E1 / (strength.Xt if e[0] >= 0 else -strength.Xc),
-                    e[1] * el.E2 / (strength.Yt if e[1] >= 0 else -strength.Yc), abs(e[5]) * el.G12 / strength.S12,
-                    abs(e[4]) * el.G13 / strength.S13, abs(e[3]) * el.G23 / strength.S23)
-            return FailureResult(self.name, f, 1.0 / f if f > 0 else np.inf, FailureMode.INTERACTIVE)
-
     d = 1.0 - el.v12 * el.v12 * el.E2 / el.E1
     Q11, Q22, Q12, Q66 = el.E1 / d, el.E2 / d, el.v12 * el.E2 / d, el.G12
     U1 = (3 * Q11 + 3 * Q22 + 2 * Q12 + 4 * Q66) / 8
@@ -668,7 +963,31 @@ def _():
     hand = min(st.Xt / el.E1 / ex, -st.Yc / el.E2 / ey, st.Yt / el.E2 / ex, -st.Xc / el.E1 / ey,
                st.Yt / el.E2 / ((ex + ey) / 2), st.S12 / el.G12 / (ex - ey))
     lam = Laminate.from_angles(CFRP, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3)
-    return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion=MaxStrain()).load_factor, hand)
+    return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion="max_strain").load_factor, hand)
+
+
+@check("V4", "example 10: [0/45/-45/90]s first-ply Nx under a registered fibre strain limit",
+       "closed form (invariants)", 1e-10, "examples/10_plug_in_your_own")
+def _():
+    limit, h = 3000e-6, 1e-3
+
+    class FibreStrainLimit(FailureCriterion):
+        name = "FibreStrainLimit"
+
+        def __init__(self, elastic=None):
+            self.elastic = elastic
+
+        def for_material(self, material):
+            return FibreStrainLimit(material.elastic)
+
+        def evaluate(self, stress, strength):
+            f = abs(self.elastic.compliance_matrix()[0, [0, 1, 5]] @ stress) / limit
+            return FailureResult(self.name, f, 1.0 / f if f > 0 else np.inf, FailureMode.FIBER_TENSION)
+
+    U1, _, _, U4 = stiffness_invariants(CFRP.elastic.reduced_stiffness())[:4]
+    hand = limit * h * (U1**2 - U4**2) / U1
+    lam = Laminate.from_angles(CFRP, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3)
+    return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion=FibreStrainLimit()).load_factor, hand)
 
 
 @check("V4", "example 01: envelope radius along ±σ1, ±σ2 and τ12 equals Xt, Xc, Yt, Yc, S12 (five criteria)",
@@ -733,6 +1052,14 @@ def _():
     return rel(f, [MaximumStressCriterion().evaluate(s, P_STRENGTH).index for s in STATES])
 
 
+@check("V5", "maximum strain exposure equals the scalar index", "independent computation", 1e-12,
+       "test_max_strain_matches_the_criterion_index")
+def _():
+    criterion = MaximumStrainCriterion(CFRP.elastic)
+    return rel(max_strain_exposure(STATES, P_STRENGTH, CFRP.elastic)[0],
+               [criterion.evaluate(s, P_STRENGTH).index for s in STATES])
+
+
 @check("V5", "Hashin tension modes: exposure = √(index of the 3D criterion)", "independent computation", 1e-12,
        "test_hashin_tension_modes_match_the_3d_criterion")
 def _():
@@ -767,6 +1094,19 @@ def _central_differences(name, s, h_rel=1e-6):
 def _():
     return max(rel(ply_exposure_gradients(s, P_STRENGTH, ("tsai_wu",))["tsai_wu_gradient"],
                    _central_differences("tsai_wu", s)) for s in STATES)
+
+
+@check("V5", "maximum strain gradient against central differences, and g·σ = f, eight states", "finite differences", 1e-6,
+       "test_max_strain_gradient_matches_central_differences")
+def _():
+    f, g, _ = max_strain_exposure_gradient(STATES, P_STRENGTH, CFRP.elastic)
+    h = 1e-6 * np.abs(STATES).max(axis=1)
+    fd = np.zeros_like(g)
+    for i in range(6):
+        d = np.outer(h, np.eye(6)[i])
+        fd[:, i] = (max_strain_exposure(STATES + d, P_STRENGTH, CFRP.elastic)[0]
+                    - max_strain_exposure(STATES - d, P_STRENGTH, CFRP.elastic)[0]) / (2 * h)
+    return max(max(rel(a, b) for a, b in zip(g, fd)), rel(np.einsum("ni,ni->n", g, STATES), f))
 
 
 @check("V5", "Puck gradient against central differences, states away from a switch", "finite differences", 1e-5,
@@ -949,6 +1289,175 @@ def _():
     return max(rel(N, nm[:3]), rel(M, nm[3:]))
 
 
+@check("V6", "RZT and layerwise: enriched stress integrates to C_ee e, offset [0/30/-60/90] (R8.5)",
+       "independent computation (R8 Section 3.6)", 1e-10, "test_enriched_stress_rebuilds_the_generalised_resultants")
+def _():
+    lam = Laminate.from_angles(CFRP, [0, 30, -60, 90], 0.25e-3, offset=0.4e-3)
+    errs = []
+    for model in (RefinedZigZagModel(), LayerwiseModel()):
+        section = model.generalized_section(lam)
+        m = section.n_functions
+        rng = np.random.default_rng(39)
+        eps0, kappa, grad_a = 1e-4 * rng.normal(size=3), rng.normal(size=3), rng.normal(size=(m, 4))
+        rec = ply_stress_strain(lam, eps0, kappa, section=section, grad_a=grad_a)
+        res = np.zeros(6 + 4 * m)
+        for i, (k, z) in enumerate(zip(rec.ply_index, rec.z)):
+            E, _ = strain_operators_at(section.basis, z, "below" if rec.position[i] == "top" else "above")
+            res += lam.plies[k].thickness * (4 if rec.position[i] == "mid" else 1) / 6 * E.T @ rec.stress_global[i]
+        ref = section.C_ee @ np.concatenate([eps0, kappa, grad_a.ravel()])
+        errs += [np.abs(res[p] - ref[p]).max() / np.abs(ref[p]).max() for p in (slice(3), slice(3, 6), slice(6, None))]
+    return max(errs)
+
+
+def enriched_plate_error(model, S: float) -> float:
+    """Largest error of ply_stress_strain (bottom, mid, top of every ply) against Pagano's plate, both stacks.
+
+    sigma_x and sigma_y at the plate centre and tau_xy at a corner, each relative to its
+    largest value through the thickness.
+    """
+    worst = 0.0
+    for angles in ([0, 90, 90, 0], [0, 90, 0]):
+        lam = Laminate.from_angles(PAGANO_CARD, angles, 1.0 / len(angles))
+        plate, exact = NavierPlate(model, lam, S, S), PaganoPlate(lam, S, S).profile(3)
+        p, q = plate.p, plate.q
+        U, V, _, X, Y = plate.amplitudes[:5]
+        ax, ay = plate.amplitudes[5:].reshape(-1, 2).T
+        o = np.zeros_like(ax)
+        centre = ply_stress_strain(lam, [-p * U, -q * V, 0], [-p * X, -q * Y, 0], section=plate.section,
+                                   grad_a=np.stack([-p * ax, o, o, -q * ay], axis=1)).stress_global
+        corner = ply_stress_strain(lam, [0, 0, q * U + p * V], [0, 0, q * X + p * Y], section=plate.section,
+                                   grad_a=np.stack([o, q * ax, p * ay, o], axis=1)).stress_global
+        for got, ref in ((centre[:, 0], exact.sigma_x), (centre[:, 1], exact.sigma_y), (corner[:, 2], exact.tau_xy)):
+            worst = max(worst, float(np.abs(got - ref).max() / np.abs(ref).max()))
+    return worst
+
+
+for _name, _model, _S, _tol in (("RZT", RefinedZigZagModel(), 4, 0.16), ("RZT", RefinedZigZagModel(), 10, 0.035),
+                                ("layerwise, 4 per ply", LayerwiseModel(sublayers=4), 4, 0.04),
+                                ("layerwise, 4 per ply", LayerwiseModel(sublayers=4), 10, 0.01)):
+    @check("V6", f"{_name}: σx, σy, τxy in every ply at a/h = {_S}, both V7 stacks", "Pagano (exact 3D)", _tol,
+           "test_enriched_ply_stress_against_pagano")
+    def _(model=_model, S=_S):
+        return enriched_plate_error(model, S)
+
+
+@check("V6", "interlaminar stress of one ply: parabolic τxz and cubic σz", "closed form", 1e-9,
+       "test_homogeneous_ply_gives_the_closed_forms")
+def _():
+    h, Q, q, o = 2e-3, 3.0e3, 1.0e4, np.zeros(6)
+    out = interlaminar_stress_from_resultants(Laminate.from_angles(CFRP, [0], h, offset=0.7e-3), [0, 0, 0, Q, 0, 0], o,
+                                              d2R_dx2=[0, 0, 0, -q, 0, 0], d2R_dxdy=o, d2R_dy2=o, points_per_ply=11)
+    s = 2.0 * (out.z - 0.7e-3) / h
+    return max(rel(out.shear_global[:, 1], 1.5 * Q / h * (1 - s**2)),
+               rel(out.sigma_z, q * (0.5 + 0.75 * s - 0.25 * s**3)))
+
+
+STRIP_ANGLES = [30, -45, 60, 0]
+
+
+@check("V6", "interlaminar shear integrates to the shear forces, offset [30/-45/60/0]",
+       "moment equilibrium", 1e-10, "test_shear_stress_integrates_to_the_shear_forces")
+def _():
+    lam = Laminate.from_angles(CFRP, STRIP_ANGLES, 0.25e-3, offset=0.4e-3)
+    dRx = np.array([2e4, -1e4, 3e4, 700.0, -300.0, 150.0])
+    dRy = np.array([5e4, -3e4, -2e4, 90.0, 400.0, -250.0])
+    out = interlaminar_stress_from_resultants(lam, dRx, dRy)
+    simpson = np.tile([1.0, 4.0, 1.0], lam.n_plies) * 0.25e-3 / 6.0
+    return rel(simpson @ out.shear_global, [dRx[5] + dRy[4], dRx[3] + dRy[5]])
+
+
+def interlaminar_plate_errors(model, S: float) -> tuple[float, float]:
+    """Largest errors of the shear stresses and of sigma_z against Pagano's plate, both stacks.
+
+    For a cross-ply plate the parts of the gradients that tau_yz, tau_xz and sigma_z need, each at the
+    point where it peaks, do not mix, so one call recovers all three amplitudes.
+    """
+    shear = normal = 0.0
+    for angles in ([0, 90, 90, 0], [0, 90, 0]):
+        lam = Laminate.from_angles(PAGANO_CARD, angles, 1.0 / len(angles))
+        plate, exact = NavierPlate(model, lam, S, S), PaganoPlate(lam, S, S).profile(11)
+        p, q, e = plate.p, plate.q, plate._Be @ plate.amplitudes
+        ss = np.array([1, 1, 0, 1, 1, 0] + [1, 0, 0, 1] * plate.n_functions, dtype=float)
+        cc = 1.0 - ss
+        out = interlaminar_stress(lam, p * (ss - cc) * e, q * (ss - cc) * e, d2e_dx2=-p * p * ss * e,
+                                  d2e_dxdy=p * q * cc * e, d2e_dy2=-q * q * ss * e, section=plate.section,
+                                  points_per_ply=11)
+        shear = max(shear, rel(out.shear_global[:, 0], exact.tau_yz), rel(out.shear_global[:, 1], exact.tau_xz))
+        normal = max(normal, rel(out.sigma_z, exact.sigma_z))
+    return shear, normal
+
+
+for _name, _model, _S, _shear, _normal in (
+        ("FSDT", FSDTModel(), 4, 0.30, 0.05), ("FSDT", FSDTModel(), 10, 0.10, 0.01),
+        ("FSDT", FSDTModel(), 100, 0.0025, 1.5e-4), ("RZT", RefinedZigZagModel(), 4, 0.06, 0.01),
+        ("layerwise, 4 per ply", LayerwiseModel(sublayers=4), 4, 0.055, 0.01),
+        ("layerwise, 4 per ply", LayerwiseModel(sublayers=4), 10, 0.02, 0.001)):
+    @check("V6", f"{_name}: interlaminar τyz, τxz at a/h = {_S}, both V7 stacks", "Pagano (exact 3D)", _shear,
+           "test_plate_recovery_against_pagano")
+    def _(model=_model, S=_S):
+        return interlaminar_plate_errors(model, S)[0]
+
+    @check("V6", f"{_name}: σz at a/h = {_S}, both V7 stacks", "Pagano (exact 3D)", _normal,
+           "test_plate_recovery_against_pagano")
+    def _(model=_model, S=_S):
+        return interlaminar_plate_errors(model, S)[1]
+
+
+def exact_strip(lam: Laminate, length: float, points: int) -> np.ndarray:
+    """Exact 3D [sigma_z, tau_yz, tau_xz] of an angle-ply strip under sigma_z = sin(pi x / length) on top.
+
+    Generalised plane strain, u = U cos, v = V cos, w = W sin: the state-space method of R10 for
+    X = [U, V, W, Txz, Tyz, Z] with the C16, C26, C36 and C45 terms kept.
+    """
+    p, systems = np.pi / length, []
+    for ply in lam.plies:
+        C = rotate_stiffness_3d(ply.material.elastic.stiffness_matrix(), ply.angle)
+        A = np.zeros((6, 6))
+        A[:2, 3:5] = np.linalg.inv(C[np.ix_([4, 3], [4, 3])])
+        A[0, 2] = -p
+        A[2, 0], A[2, 1], A[2, 5] = p * C[0, 2] / C[2, 2], p * C[2, 5] / C[2, 2], 1.0 / C[2, 2]
+        for row, i in ((3, 0), (4, 5)):
+            A[row, 0], A[row, 1] = p * p * C[i, 0], p * p * C[i, 5]
+            A[row] -= p * C[i, 2] * A[2]
+        A[5, 3] = p
+        systems.append(A)
+    P = np.eye(6)
+    for A, ply in zip(systems, lam.plies):
+        P = _expm(A * ply.thickness) @ P
+    X, rows = np.concatenate([np.linalg.solve(P[3:, :3], [0.0, 0.0, 1.0]), np.zeros(3)]), []
+    for A, ply in zip(systems, lam.plies):
+        rows += [(_expm(A * t) @ X)[[5, 4, 3]] for t in np.linspace(0.0, ply.thickness, points)]
+        X = _expm(A * ply.thickness) @ X
+    return np.array(rows)
+
+
+for _S, _tol in ((10, 0.07), (50, 0.003)):
+    @check("V6", f"angle-ply strip [30/-45/60/0]: τyz, τxz and σz from CLPT gradients at a/h = {_S}",
+           "exact 3D solution of the strip", _tol, "test_angle_ply_strip_against_exact_3d_solution")
+    def _(S=_S):
+        lam, p, free, o = Laminate.from_angles(PAGANO_CARD, STRIP_ANGLES, 0.25), np.pi / S, [0, 2, 3], np.zeros(6)
+        e = np.zeros(6)
+        e[free] = np.linalg.solve(integrate_abd(lam)[np.ix_(free, free)], [0.0, 0.0, 1.0 / p**2])
+        out = interlaminar_stress(lam, p * e, o, d2e_dx2=-p * p * e, d2e_dxdy=o, d2e_dy2=o, points_per_ply=9)
+        exact = exact_strip(lam, S, 9)
+        return max(rel(out.sigma_z, exact[:, 0]), rel(out.shear_global[:, 0], exact[:, 1]),
+                   rel(out.shear_global[:, 1], exact[:, 2]))
+
+
+@check("V6", "shear forces only (R8.11): τyz, τxz at a/h = 100, both V7 stacks", "Pagano (exact 3D)", 0.25,
+       "test_shear_forces_alone_are_an_approximation")
+def _():
+    worst = 0.0
+    for angles in ([0, 90, 90, 0], [0, 90, 0]):
+        lam = Laminate.from_angles(PAGANO_CARD, angles, 1.0 / len(angles))
+        exact = PaganoPlate(lam, 100, 100).profile(11)
+        w = np.tile([1, 4, 2, 4, 2, 4, 2, 4, 2, 4, 1], len(angles)) / (30.0 * len(angles))  # Simpson in each ply
+        out = interlaminar_stress_from_resultants(lam, [0, 0, 0, w @ exact.tau_xz, 0, 0],
+                                                  [0, 0, 0, 0, w @ exact.tau_yz, 0], points_per_ply=11)
+        worst = max(worst, rel(out.shear_global[:, 0], exact.tau_yz), rel(out.shear_global[:, 1], exact.tau_xz))
+    return worst
+
+
 # --- V7 Plate theories against Pagano's exact solution --------------------------------
 
 THEORIES = {
@@ -1105,6 +1614,126 @@ _envelope_checks()
        "test_theories_converge_in_the_thin_limit")
 def _():
     return max(_worst(theory, (100,)) for theory in THEORIES)
+
+
+@check("V7", "example 14: foam sandwich plate, FSDT with the equilibrium factor, centre deflection at a/h = 10 to 100",
+       "Pagano (exact 3D)", 1e-2, "examples/14_sandwich_shear")
+def _():
+    lam = _sandwich(1e-3, 20e-3)
+    spans = [S * lam.thickness for S in (10, 20, 50, 100)]
+    return max(rel(NavierPlate(FSDTModel("equilibrium"), lam, a, a).nondimensional()["w"],
+                   PaganoPlate(lam, a, a).nondimensional()["w"]) for a in spans)
+
+
+# --- V8 Layup derivatives ---------------------------------------------------------------
+
+@check("V8", "dQ̄/dθ against the derivative of the invariant form, 7 angles", "closed form (R12.7)", 1e-6,
+       "test_q_bar_derivative_matches_invariant_closed_form")
+def _():
+    Q = CFRP.elastic.reduced_stiffness()
+    _, U2, U3, _, _ = stiffness_invariants(Q)
+    errs = []
+    for deg in (-75.0, -30.0, 0.0, 17.0, 45.0, 90.0, 130.0):
+        t = np.radians(deg)
+        s2, c2, s4, c4 = np.sin(2 * t), np.cos(2 * t), np.sin(4 * t), np.cos(4 * t)
+        d16, d26 = U2 * c2 + 4 * U3 * c4, U2 * c2 - 4 * U3 * c4
+        ref = np.array([[-2 * U2 * s2 - 4 * U3 * s4, 4 * U3 * s4, d16],
+                        [4 * U3 * s4, 2 * U2 * s2 - 4 * U3 * s4, d26], [d16, d26, 4 * U3 * s4]])
+        errs.append(rel(transform_reduced_stiffness_derivative(Q, deg), np.radians(ref)))
+    return max(errs)
+
+
+FIXED = {"mid-plane": 0.0, "bottom": 0.5, "top": -0.5}  # how far the offset moves per unit thickness
+
+
+def _derivative_laminates() -> List[Laminate]:
+    """A symmetric stack, an offset hybrid, an offset skin and a foam-core sandwich."""
+    glass = create_default_library().get("E-glass/epoxy")
+    hybrid = MaterialCard("glass", glass.elastic, None, HygrothermalProperties(6e-6, 30e-6, beta2=0.3))
+    foam = MaterialCard("foam", FOAM.elastic, None, HygrothermalProperties(50e-6, 50e-6))
+    return [Laminate.from_angles(CFRP, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3),
+            Laminate([Ply(CFRP, 0.2e-3, 30.0), Ply(hybrid, 0.35e-3, -60.0), Ply(CFRP, 0.1e-3, 10.0)], offset=0.4e-3),
+            Laminate.from_angles(CFRP, [0, 90, 45], 0.25e-3, offset=0.375e-3),
+            Laminate([Ply(CFRP, 1e-3, 30.0), Ply(foam, 10e-3), Ply(CFRP, 0.5e-3, -45.0), Ply(CFRP, 1e-3)])]
+
+
+def _central(fun, lam: Laminate, k: int, surface: str = "") -> np.ndarray:
+    """Central difference of ``fun(laminate)`` with ply k's angle, or its thickness with ``surface`` held fixed."""
+    ply = lam.plies[k]
+    h = 1e-4 * ply.thickness if surface else 1e-2
+    out = []
+    for step in (h, -h):
+        new = Ply(ply.material, ply.thickness + step, ply.angle) if surface else Ply(ply.material, ply.thickness,
+                                                                                      ply.angle + step)
+        out.append(fun(lam.replace_ply(k, new).with_offset(lam.offset + (FIXED[surface] * step if surface else 0.0))))
+    return (out[0] - out[1]) / (2 * h)
+
+
+def _worst_difference(derivatives, fun, blocks, laminates, thickness: bool) -> float:
+    """Largest error against central differences, each block against its largest entry over the plies."""
+    errs = []
+    for lam in laminates:
+        for surface in (FIXED if thickness else [""]):
+            d = derivatives(lam, surface or "mid-plane")[1 if thickness else 0]
+            fd = np.array([_central(fun, lam, k, surface) for k in range(lam.n_plies)])
+            errs += [rel(d[(...,) + b], fd[(...,) + b]) for b in blocks]
+    return max(errs)
+
+
+ABD_BLOCKS = [(slice(r, r + 3), slice(c, c + 3)) for r, c in ((0, 0), (0, 3), (3, 3))]
+NM_BLOCKS = [(slice(0, 3),), (slice(3, 6),)]
+GRADIENT_STATE = HygrothermalState(-80.0, 0.01, temperature_gradient=4e4, moisture_gradient=-12.0)
+
+
+def _difference_checks():
+    engine = HygrothermalEngine()
+    monoclinic = MaterialCard("monoclinic", _turned_card(25.0).elastic, None,
+                              HygrothermalProperties(-0.5e-6, 28e-6, beta2=0.4))
+    general = Laminate([Ply(monoclinic, 0.2e-3, 10.0), Ply(CFRP, 0.15e-3, -50.0), Ply(monoclinic, 0.3e-3, 75.0)],
+                       offset=0.1e-3)
+    stacks = _derivative_laminates()
+    profile = ThroughThicknessProfile.per_ply(
+        temperature=[[-60.0, 15.0, 8.0], -40.0, [-20.0, -30.0, 0.0, 5.0]], moisture=[0.0, [0.01, 0.004, -0.002], 0.005],
+        eigenstrain=[[-2e-4, -3e-4, 0, 0, 0, 1e-5], [[0.0] * 6, [-1e-4, 2e-4, 0, 0, 0, -3e-5]], [0.0] * 6])
+
+    def free(state):
+        return (lambda lam, s: free_resultant_derivatives(lam, state, s), lambda lam: engine.resultant_vector(lam, state),
+                NM_BLOCKS)
+
+    def shear(model):
+        return (lambda lam, s: transverse_shear_derivatives(lam, model, s), model.transverse_shear_matrix, [()])
+
+    abd = (abd_derivatives, integrate_abd, ABD_BLOCKS)
+    rows = [
+        ("ABD, three stacks", abd, stacks[:3], "test_abd_{}_derivative"),
+        ("ABD, plies with a monoclinic C", abd, [general], "test_general_c_laminate_derivatives"),
+        ("N^ht and M^ht, linear temperature and moisture, three stacks", free(GRADIENT_STATE), stacks[:3],
+         "test_free_resultant_{}_derivative"),
+        ("N^ht and M^ht, per-ply profile with an eigenstrain", free(profile), stacks[1:2],
+         "test_profile_free_resultant_{}_derivative"),
+        ("A_s, FSDT with k = 5/6, four stacks", shear(FSDTModel()), stacks, "test_transverse_shear_{}_derivative"),
+        ("A_s, FSDT with the equilibrium factor, four stacks", shear(FSDTModel("equilibrium")), stacks,
+         "test_transverse_shear_{}_derivative"),
+    ]
+    for text, (derivatives, fun, blocks), laminates, test in rows:
+        for word, by in (("angle", "each ply angle"), ("thickness", "each ply thickness, every fixed surface")):
+            @check("V8", f"{text}: with {by}", "central difference", 1e-6, test.format(word))
+            def _(derivatives=derivatives, fun=fun, blocks=blocks, laminates=laminates, thickness=word == "thickness"):
+                return _worst_difference(derivatives, fun, blocks, laminates, thickness)
+
+
+_difference_checks()
+
+
+@check("V8", "example 12: Σ t_k dκ/dt_k = -κ for the free curvature of a cooled unsymmetric laminate",
+       "scaling law (exact)", 1e-10, "examples/12_layup_tolerances")
+def _():
+    lam = Laminate([Ply(CFRP, t, a) for t, a in ((0.10e-3, 0), (0.15e-3, 30), (0.125e-3, -60), (0.20e-3, 90))])
+    state, abd = HygrothermalState(-150.0), integrate_abd(lam)
+    x = np.linalg.solve(abd, HygrothermalEngine().resultant_vector(lam, state))
+    dR, dABD = free_resultant_derivatives(lam, state)[1], abd_derivatives(lam)[1]
+    d_kappa = np.linalg.solve(abd, (dR - dABD @ x).T).T[:, 3:]
+    return rel(np.array([p.thickness for p in lam.plies]) @ d_kappa, -x[3:])
 
 
 def write_theory_grid() -> None:
