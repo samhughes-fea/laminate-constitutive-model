@@ -10,14 +10,18 @@ from laminate_constitutive_model import (
     PuckCriterion,
     PuckParameters,
     StrengthProperties3D,
+    TsaiHillCriterion,
     TsaiWuCriterion,
     create_criterion,
     hashin_exposure,
+    hashin_mode_exposures,
     max_stress_exposure,
+    max_stress_mode_exposures,
     ply_exposure_gradients,
     ply_exposures,
     puck_exposure,
     puck_exposure_gradient,
+    tsai_hill_exposure,
     tsai_wu_exposure,
     tsai_wu_exposure_gradient,
 )
@@ -107,6 +111,27 @@ def test_exposures_scale_linearly_with_load():
     out3 = ply_exposures(3.0 * STATES, STRENGTH)
     for key in ("max_stress", "tsai_wu", "hashin", "puck"):
         assert np.allclose(out3[key], 3.0 * out1[key], rtol=1e-9), key
+
+
+def test_tsai_hill_is_the_inverse_strength_ratio():
+    criterion = TsaiHillCriterion()
+    expected = [1.0 / criterion.evaluate(s, STRENGTH).strength_ratio for s in STATES]
+    np.testing.assert_allclose(tsai_hill_exposure(STATES, STRENGTH), expected, rtol=1e-12)
+    assert tsai_hill_exposure(np.zeros(6), STRENGTH) == 0.0
+
+
+@pytest.mark.parametrize("modes, governing", [(max_stress_mode_exposures, max_stress_exposure),
+                                               (hashin_mode_exposures, hashin_exposure)])
+def test_modes_envelope_to_the_exposure(modes, governing):
+    out = modes(STATES, STRENGTH)
+    f, name = governing(STATES, STRENGTH)
+    np.testing.assert_array_equal(np.max(np.stack(list(out.values())), axis=0), f)
+    np.testing.assert_array_equal([out[str(m)][k] for k, m in enumerate(name)], f)
+    # a mode whose stress has the other sign is inactive
+    pairs = (("s11t", "s11c"), ("s22t", "s22c"), ("s33t", "s33c")) if "t12" in out else (
+        ("FT", "FC"), ("MT", "MC"))
+    for tension, compression in pairs:
+        assert np.all(np.minimum(out[tension], out[compression]) == 0.0)
 
 
 def test_puck_uniaxial_strengths():
