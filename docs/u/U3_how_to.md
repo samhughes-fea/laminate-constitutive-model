@@ -205,6 +205,54 @@ To add a theory, subclass `KinematicModel`, set `name` and `kinematics`, impleme
 `abd_matrix`, `transverse_shear_matrix` and, for extra fields, `enrichment`, then
 `register_section_model("my-theory", MyTheory)`.
 
+## Recover ply stresses from a zig-zag or layerwise solution
+
+The full RZT and layerwise theories carry extra in-plane strain, so ε⁰ and κ alone do
+not give their ply stresses [R8]. Pass the section and the gradients of its extra
+fields at the same point, one row `[a_x,x, a_x,y, a_y,x, a_y,y]` per function:
+
+```python
+general = create_section_model("rzt").generalized_section(laminate)
+plies = ply_stress_strain(laminate, eps0, kappa, section=general, grad_a=grad_a)
+```
+
+`grad_a` has shape `(general.n_functions, 4)`, in the order of `general.C_ee` after ε⁰
+and κ. Leaving it out raises `ValueError`. CLPT, FSDT and the condensed theories have
+no extra fields and need neither argument.
+
+## Check for delamination between plies
+
+Interlaminar stresses come from 3D equilibrium, so they need the in-plane gradients of
+the solution [R8]. From a plate or shell solution, give the gradients of
+R = [Nx, Ny, Nxy, Mx, My, Mxy], and the second gradients if you need σz:
+
+```python
+dR_dx = np.array([0.0, 0.0, 0.0, 2.0e3, 0.0, 0.0])       # Mx,x = 2 kN/m
+dR_dy = np.zeros(6)
+d2R_dx2 = np.array([0.0, 0.0, 0.0, -50e3, 0.0, 0.0])     # Mx,xx = -50 kPa
+out = interlaminar_stress_from_resultants(laminate, dR_dx, dR_dy, d2R_dx2=d2R_dx2,
+                                          d2R_dxdy=np.zeros(6), d2R_dy2=np.zeros(6))
+out.integrated_top                                       # [50e3, 0, 0]: the load on the top face
+
+eps0, kappa = solve_strains(laminate, M=[20.0, 0.0, 0.0])
+stress = out.with_in_plane(ply_stress_strain(laminate, eps0, kappa).stress_material)
+delamination = DelaminationOnsetCriterion()
+worst = max(delamination.evaluate(s, card.strength).index for s in stress)
+```
+
+- **Check `integrated_top` first.** The integration starts from the bottom face and does
+  not know the load. If the top values are far from the applied `[σz, τyz, τxz]`, the
+  gradients are not in equilibrium. Passing `top=` closes a small gap; it does not repair
+  poor gradients.
+- **Strain gradients** go to `interlaminar_stress`, which also takes the `section` of the
+  full zig-zag and layerwise theories. For thick laminates those are more accurate.
+- **Only the shear forces are known:** use `dR_dx = [0, 0, 0, Qx, 0, 0]` and
+  `dR_dy = [0, 0, 0, 0, Qy, 0]`. This is an approximation, up to about 24 % out on the
+  plates of [V6](../v/V6_pagano_recovery.md), thin ones included.
+- **Without second gradients** `sigma_z` is `None`, and `with_in_plane` raises rather than
+  let a missing peel stress pass as zero.
+- Do not use it within about one thickness of a free edge, a hole or a ply drop.
+
 ## Find the first-ply failure load of a laminate
 
 ```python
@@ -246,6 +294,19 @@ class FibreStrain(FailureCriterion):
 register_criterion("fibre_strain", FibreStrain)
 ```
 
+Maximum strain also needs the ply's elastic constants. `first_ply_failure(laminate, N,
+criterion="max_strain")` takes them from each ply; for one stress state, give them:
+
+```python
+criterion = MaximumStrainCriterion(card.elastic)
+criterion.evaluate([300e6, 20e6, 10e6], card.strength).mode
+```
+
+The allowable strains are strength / modulus. For measured ones, pass a
+`StrengthProperties3D` of modulus times allowable. A criterion of your own that needs
+more than the strengths overrides `for_material`, which receives each ply's
+`MaterialCard`; [example 10](../examples/10_plug_in_your_own.md) does so.
+
 ## Evaluate many stress states at once
 
 The array exposures take stresses of shape `(..., 6)` and return arrays of the same
@@ -259,7 +320,8 @@ out["exposure"].shape     # (1000, 8)
 ```
 
 `max_stress_exposure`, `tsai_hill_exposure`, `tsai_wu_exposure`, `hashin_exposure` and
-`puck_exposure` give one criterion each. `max_stress_mode_exposures` and
+`puck_exposure` give one criterion each. `max_strain_exposure(stresses, card.strength,
+card.elastic)` needs the elastic constants too, so `ply_exposures` leaves it out. `max_stress_mode_exposures` and
 `hashin_mode_exposures` keep the modes apart, to report fibre and matrix failure separately. The exposure is 1 / strength ratio, so it scales linearly
 with the load.
 
@@ -287,6 +349,7 @@ angle by the envelope theorem, after refining that angle by Newton steps, so its
 exposure here can exceed `puck_exposure`'s by about 1e-8 relative.
 Every exposure is degree-one homogeneous, so
 `gradient · σ = exposure`; the gradient of a zero state is returned as zero.
+`max_strain_exposure_gradient` gives the maximum strain gradient on its own.
 
 ## Differentiate the laminate with respect to its layup
 

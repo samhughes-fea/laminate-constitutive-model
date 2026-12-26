@@ -41,6 +41,7 @@ from laminate_constitutive_model import (  # noqa: E402
     Laminate,
     LayerwiseModel,
     MaterialCard,
+    MaximumStrainCriterion,
     MaximumStressCriterion,
     NavierPlate,
     PaganoPlate,
@@ -62,8 +63,12 @@ from laminate_constitutive_model import (  # noqa: E402
     free_resultant_derivatives,
     hashin_exposure,
     integrate_abd,
+    interlaminar_stress,
+    interlaminar_stress_from_resultants,
     laminate_at_temperature,
     laminate_compliance,
+    max_strain_exposure,
+    max_strain_exposure_gradient,
     max_stress_exposure,
     membrane_constants,
     ply_axes_3d,
@@ -83,6 +88,8 @@ from laminate_constitutive_model import (  # noqa: E402
     transverse_shear_derivatives,
     tsai_wu_exposure,
 )
+from laminate_constitutive_model.laminate_elasticity_3d import _expm  # noqa: E402
+from laminate_constitutive_model.laminate_kinematics import strain_operators_at  # noqa: E402
 
 OUT = ROOT / "docs" / "v" / "measured"
 trapezoid = getattr(np, "trapezoid", None) or np.trapz  # type: ignore[attr-defined]
@@ -748,6 +755,28 @@ def _():
     return max(abs(c.evaluate(c.evaluate(s, S9).strength_ratio * s, S9).index - 1) for c in SCALAR)
 
 
+E9 = ElasticProperties3D(E1=140e9, E2=10e9, E3=9e9, v12=0.3, v23=0.4, v13=0.28, G12=5e9, G23=3.4e9, G13=4.5e9)
+
+
+@check("V4", "maximum strain: index 1 at each of the nine strain allowables", "definition (R9.18)", 1e-12,
+       "test_max_strain_gives_unit_index_at_each_strain_allowable")
+def _():
+    allowables = np.array([S9.Xt / E9.E1, -S9.Xc / E9.E1, S9.Yt / E9.E2, -S9.Yc / E9.E2, S9.Zt / E9.E3, -S9.Zc / E9.E3,
+                           S9.S23 / E9.G23, S9.S13 / E9.G13, S9.S12 / E9.G12])
+    strains = np.zeros((9, 6))
+    strains[np.arange(9), [0, 0, 1, 1, 2, 2, 3, 4, 5]] = allowables
+    criterion = MaximumStrainCriterion(E9, through_thickness=True)
+    return max(abs(criterion.evaluate(E9.stiffness_matrix() @ e, S9).index - 1) for e in strains)
+
+
+@check("V4", "maximum strain: Kaw's 30° glass/epoxy lamina under σx = 2S, σy = -3S, τxy = 4S fails at S = 21.66 MPa",
+       "published (Kaw 2006)", 2.4e-4, "test_max_strain_matches_kaw_example")
+def _():
+    card = create_default_library().get("E-glass/epoxy")
+    stress = stress_rotation_3d(30.0) @ _voigt(s1=2e6, s2=-3e6, t12=4e6)
+    return rel(MaximumStrainCriterion(card.elastic).evaluate(stress, card.strength).strength_ratio, 21.66)
+
+
 @check("V4", "Hoffman and textbook F12 against (R9.7), (R9.8)", "closed form", 1e-12,
        "test_hoffman_interaction_coefficient, test_default_interaction_is_textbook")
 def _():
@@ -856,22 +885,10 @@ def _():
     return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion="max_stress").load_factor, hand)
 
 
-@check("V4", "example 10: [0/45/-45/90]s first-ply Nx under a registered maximum strain criterion",
-       "closed form (invariants)", 1e-10, "examples/10_plug_in_your_own")
+@check("V4", "[0/45/-45/90]s first-ply Nx under maximum strain against the hand calculation",
+       "closed form (invariants)", 1e-10, "test_first_ply_failure_under_max_strain_matches_hand_calculation")
 def _():
     el, st, h = CFRP.elastic, CFRP.strength, 1e-3
-
-    class MaxStrain(FailureCriterion):
-        name = "MaxStrain"
-
-        def evaluate(self, stress, strength):
-            s = np.asarray(stress, float)
-            e = el.compliance_matrix() @ (s if s.size == 6 else np.array([s[0], s[1], 0, 0, 0, s[2]]))
-            f = max(e[0] * el.E1 / (strength.Xt if e[0] >= 0 else -strength.Xc),
-                    e[1] * el.E2 / (strength.Yt if e[1] >= 0 else -strength.Yc), abs(e[5]) * el.G12 / strength.S12,
-                    abs(e[4]) * el.G13 / strength.S13, abs(e[3]) * el.G23 / strength.S23)
-            return FailureResult(self.name, f, 1.0 / f if f > 0 else np.inf, FailureMode.INTERACTIVE)
-
     d = 1.0 - el.v12 * el.v12 * el.E2 / el.E1
     Q11, Q22, Q12, Q66 = el.E1 / d, el.E2 / d, el.v12 * el.E2 / d, el.G12
     U1 = (3 * Q11 + 3 * Q22 + 2 * Q12 + 4 * Q66) / 8
@@ -881,7 +898,31 @@ def _():
     hand = min(st.Xt / el.E1 / ex, -st.Yc / el.E2 / ey, st.Yt / el.E2 / ex, -st.Xc / el.E1 / ey,
                st.Yt / el.E2 / ((ex + ey) / 2), st.S12 / el.G12 / (ex - ey))
     lam = Laminate.from_angles(CFRP, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3)
-    return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion=MaxStrain()).load_factor, hand)
+    return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion="max_strain").load_factor, hand)
+
+
+@check("V4", "example 10: [0/45/-45/90]s first-ply Nx under a registered fibre strain limit",
+       "closed form (invariants)", 1e-10, "examples/10_plug_in_your_own")
+def _():
+    limit, h = 3000e-6, 1e-3
+
+    class FibreStrainLimit(FailureCriterion):
+        name = "FibreStrainLimit"
+
+        def __init__(self, elastic=None):
+            self.elastic = elastic
+
+        def for_material(self, material):
+            return FibreStrainLimit(material.elastic)
+
+        def evaluate(self, stress, strength):
+            f = abs(self.elastic.compliance_matrix()[0, [0, 1, 5]] @ stress) / limit
+            return FailureResult(self.name, f, 1.0 / f if f > 0 else np.inf, FailureMode.FIBER_TENSION)
+
+    U1, _, _, U4 = stiffness_invariants(CFRP.elastic.reduced_stiffness())[:4]
+    hand = limit * h * (U1**2 - U4**2) / U1
+    lam = Laminate.from_angles(CFRP, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3)
+    return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion=FibreStrainLimit()).load_factor, hand)
 
 
 @check("V4", "example 01: envelope radius along ±σ1, ±σ2 and τ12 equals Xt, Xc, Yt, Yc, S12 (five criteria)",
@@ -946,6 +987,14 @@ def _():
     return rel(f, [MaximumStressCriterion().evaluate(s, P_STRENGTH).index for s in STATES])
 
 
+@check("V5", "maximum strain exposure equals the scalar index", "independent computation", 1e-12,
+       "test_max_strain_matches_the_criterion_index")
+def _():
+    criterion = MaximumStrainCriterion(CFRP.elastic)
+    return rel(max_strain_exposure(STATES, P_STRENGTH, CFRP.elastic)[0],
+               [criterion.evaluate(s, P_STRENGTH).index for s in STATES])
+
+
 @check("V5", "Hashin tension modes: exposure = √(index of the 3D criterion)", "independent computation", 1e-12,
        "test_hashin_tension_modes_match_the_3d_criterion")
 def _():
@@ -980,6 +1029,19 @@ def _central_differences(name, s, h_rel=1e-6):
 def _():
     return max(rel(ply_exposure_gradients(s, P_STRENGTH, ("tsai_wu",))["tsai_wu_gradient"],
                    _central_differences("tsai_wu", s)) for s in STATES)
+
+
+@check("V5", "maximum strain gradient against central differences, and g·σ = f, eight states", "finite differences", 1e-6,
+       "test_max_strain_gradient_matches_central_differences")
+def _():
+    f, g, _ = max_strain_exposure_gradient(STATES, P_STRENGTH, CFRP.elastic)
+    h = 1e-6 * np.abs(STATES).max(axis=1)
+    fd = np.zeros_like(g)
+    for i in range(6):
+        d = np.outer(h, np.eye(6)[i])
+        fd[:, i] = (max_strain_exposure(STATES + d, P_STRENGTH, CFRP.elastic)[0]
+                    - max_strain_exposure(STATES - d, P_STRENGTH, CFRP.elastic)[0]) / (2 * h)
+    return max(max(rel(a, b) for a, b in zip(g, fd)), rel(np.einsum("ni,ni->n", g, STATES), f))
 
 
 @check("V5", "Puck gradient against central differences, states away from a switch", "finite differences", 1e-5,
@@ -1160,6 +1222,175 @@ def _():
         M += (zt - zb) / 6.0 * (sb * (2 * zb + zt) + st * (zb + 2 * zt))
     nm = integrate_abd(UNSYM) @ np.concatenate([eps0, kappa])
     return max(rel(N, nm[:3]), rel(M, nm[3:]))
+
+
+@check("V6", "RZT and layerwise: enriched stress integrates to C_ee e, offset [0/30/-60/90] (R8.5)",
+       "independent computation (R8 Section 3.6)", 1e-10, "test_enriched_stress_rebuilds_the_generalised_resultants")
+def _():
+    lam = Laminate.from_angles(CFRP, [0, 30, -60, 90], 0.25e-3, offset=0.4e-3)
+    errs = []
+    for model in (RefinedZigZagModel(), LayerwiseModel()):
+        section = model.generalized_section(lam)
+        m = section.n_functions
+        rng = np.random.default_rng(39)
+        eps0, kappa, grad_a = 1e-4 * rng.normal(size=3), rng.normal(size=3), rng.normal(size=(m, 4))
+        rec = ply_stress_strain(lam, eps0, kappa, section=section, grad_a=grad_a)
+        res = np.zeros(6 + 4 * m)
+        for i, (k, z) in enumerate(zip(rec.ply_index, rec.z)):
+            E, _ = strain_operators_at(section.basis, z, "below" if rec.position[i] == "top" else "above")
+            res += lam.plies[k].thickness * (4 if rec.position[i] == "mid" else 1) / 6 * E.T @ rec.stress_global[i]
+        ref = section.C_ee @ np.concatenate([eps0, kappa, grad_a.ravel()])
+        errs += [np.abs(res[p] - ref[p]).max() / np.abs(ref[p]).max() for p in (slice(3), slice(3, 6), slice(6, None))]
+    return max(errs)
+
+
+def enriched_plate_error(model, S: float) -> float:
+    """Largest error of ply_stress_strain (bottom, mid, top of every ply) against Pagano's plate, both stacks.
+
+    sigma_x and sigma_y at the plate centre and tau_xy at a corner, each relative to its
+    largest value through the thickness.
+    """
+    worst = 0.0
+    for angles in ([0, 90, 90, 0], [0, 90, 0]):
+        lam = Laminate.from_angles(PAGANO_CARD, angles, 1.0 / len(angles))
+        plate, exact = NavierPlate(model, lam, S, S), PaganoPlate(lam, S, S).profile(3)
+        p, q = plate.p, plate.q
+        U, V, _, X, Y = plate.amplitudes[:5]
+        ax, ay = plate.amplitudes[5:].reshape(-1, 2).T
+        o = np.zeros_like(ax)
+        centre = ply_stress_strain(lam, [-p * U, -q * V, 0], [-p * X, -q * Y, 0], section=plate.section,
+                                   grad_a=np.stack([-p * ax, o, o, -q * ay], axis=1)).stress_global
+        corner = ply_stress_strain(lam, [0, 0, q * U + p * V], [0, 0, q * X + p * Y], section=plate.section,
+                                   grad_a=np.stack([o, q * ax, p * ay, o], axis=1)).stress_global
+        for got, ref in ((centre[:, 0], exact.sigma_x), (centre[:, 1], exact.sigma_y), (corner[:, 2], exact.tau_xy)):
+            worst = max(worst, float(np.abs(got - ref).max() / np.abs(ref).max()))
+    return worst
+
+
+for _name, _model, _S, _tol in (("RZT", RefinedZigZagModel(), 4, 0.16), ("RZT", RefinedZigZagModel(), 10, 0.035),
+                                ("layerwise, 4 per ply", LayerwiseModel(sublayers=4), 4, 0.04),
+                                ("layerwise, 4 per ply", LayerwiseModel(sublayers=4), 10, 0.01)):
+    @check("V6", f"{_name}: σx, σy, τxy in every ply at a/h = {_S}, both V7 stacks", "Pagano (exact 3D)", _tol,
+           "test_enriched_ply_stress_against_pagano")
+    def _(model=_model, S=_S):
+        return enriched_plate_error(model, S)
+
+
+@check("V6", "interlaminar stress of one ply: parabolic τxz and cubic σz", "closed form", 1e-9,
+       "test_homogeneous_ply_gives_the_closed_forms")
+def _():
+    h, Q, q, o = 2e-3, 3.0e3, 1.0e4, np.zeros(6)
+    out = interlaminar_stress_from_resultants(Laminate.from_angles(CFRP, [0], h, offset=0.7e-3), [0, 0, 0, Q, 0, 0], o,
+                                              d2R_dx2=[0, 0, 0, -q, 0, 0], d2R_dxdy=o, d2R_dy2=o, points_per_ply=11)
+    s = 2.0 * (out.z - 0.7e-3) / h
+    return max(rel(out.shear_global[:, 1], 1.5 * Q / h * (1 - s**2)),
+               rel(out.sigma_z, q * (0.5 + 0.75 * s - 0.25 * s**3)))
+
+
+STRIP_ANGLES = [30, -45, 60, 0]
+
+
+@check("V6", "interlaminar shear integrates to the shear forces, offset [30/-45/60/0]",
+       "moment equilibrium", 1e-10, "test_shear_stress_integrates_to_the_shear_forces")
+def _():
+    lam = Laminate.from_angles(CFRP, STRIP_ANGLES, 0.25e-3, offset=0.4e-3)
+    dRx = np.array([2e4, -1e4, 3e4, 700.0, -300.0, 150.0])
+    dRy = np.array([5e4, -3e4, -2e4, 90.0, 400.0, -250.0])
+    out = interlaminar_stress_from_resultants(lam, dRx, dRy)
+    simpson = np.tile([1.0, 4.0, 1.0], lam.n_plies) * 0.25e-3 / 6.0
+    return rel(simpson @ out.shear_global, [dRx[5] + dRy[4], dRx[3] + dRy[5]])
+
+
+def interlaminar_plate_errors(model, S: float) -> tuple[float, float]:
+    """Largest errors of the shear stresses and of sigma_z against Pagano's plate, both stacks.
+
+    For a cross-ply plate the parts of the gradients that tau_yz, tau_xz and sigma_z need, each at the
+    point where it peaks, do not mix, so one call recovers all three amplitudes.
+    """
+    shear = normal = 0.0
+    for angles in ([0, 90, 90, 0], [0, 90, 0]):
+        lam = Laminate.from_angles(PAGANO_CARD, angles, 1.0 / len(angles))
+        plate, exact = NavierPlate(model, lam, S, S), PaganoPlate(lam, S, S).profile(11)
+        p, q, e = plate.p, plate.q, plate._Be @ plate.amplitudes
+        ss = np.array([1, 1, 0, 1, 1, 0] + [1, 0, 0, 1] * plate.n_functions, dtype=float)
+        cc = 1.0 - ss
+        out = interlaminar_stress(lam, p * (ss - cc) * e, q * (ss - cc) * e, d2e_dx2=-p * p * ss * e,
+                                  d2e_dxdy=p * q * cc * e, d2e_dy2=-q * q * ss * e, section=plate.section,
+                                  points_per_ply=11)
+        shear = max(shear, rel(out.shear_global[:, 0], exact.tau_yz), rel(out.shear_global[:, 1], exact.tau_xz))
+        normal = max(normal, rel(out.sigma_z, exact.sigma_z))
+    return shear, normal
+
+
+for _name, _model, _S, _shear, _normal in (
+        ("FSDT", FSDTModel(), 4, 0.30, 0.05), ("FSDT", FSDTModel(), 10, 0.10, 0.01),
+        ("FSDT", FSDTModel(), 100, 0.0025, 1.5e-4), ("RZT", RefinedZigZagModel(), 4, 0.06, 0.01),
+        ("layerwise, 4 per ply", LayerwiseModel(sublayers=4), 4, 0.055, 0.01),
+        ("layerwise, 4 per ply", LayerwiseModel(sublayers=4), 10, 0.02, 0.001)):
+    @check("V6", f"{_name}: interlaminar τyz, τxz at a/h = {_S}, both V7 stacks", "Pagano (exact 3D)", _shear,
+           "test_plate_recovery_against_pagano")
+    def _(model=_model, S=_S):
+        return interlaminar_plate_errors(model, S)[0]
+
+    @check("V6", f"{_name}: σz at a/h = {_S}, both V7 stacks", "Pagano (exact 3D)", _normal,
+           "test_plate_recovery_against_pagano")
+    def _(model=_model, S=_S):
+        return interlaminar_plate_errors(model, S)[1]
+
+
+def exact_strip(lam: Laminate, length: float, points: int) -> np.ndarray:
+    """Exact 3D [sigma_z, tau_yz, tau_xz] of an angle-ply strip under sigma_z = sin(pi x / length) on top.
+
+    Generalised plane strain, u = U cos, v = V cos, w = W sin: the state-space method of R10 for
+    X = [U, V, W, Txz, Tyz, Z] with the C16, C26, C36 and C45 terms kept.
+    """
+    p, systems = np.pi / length, []
+    for ply in lam.plies:
+        C = rotate_stiffness_3d(ply.material.elastic.stiffness_matrix(), ply.angle)
+        A = np.zeros((6, 6))
+        A[:2, 3:5] = np.linalg.inv(C[np.ix_([4, 3], [4, 3])])
+        A[0, 2] = -p
+        A[2, 0], A[2, 1], A[2, 5] = p * C[0, 2] / C[2, 2], p * C[2, 5] / C[2, 2], 1.0 / C[2, 2]
+        for row, i in ((3, 0), (4, 5)):
+            A[row, 0], A[row, 1] = p * p * C[i, 0], p * p * C[i, 5]
+            A[row] -= p * C[i, 2] * A[2]
+        A[5, 3] = p
+        systems.append(A)
+    P = np.eye(6)
+    for A, ply in zip(systems, lam.plies):
+        P = _expm(A * ply.thickness) @ P
+    X, rows = np.concatenate([np.linalg.solve(P[3:, :3], [0.0, 0.0, 1.0]), np.zeros(3)]), []
+    for A, ply in zip(systems, lam.plies):
+        rows += [(_expm(A * t) @ X)[[5, 4, 3]] for t in np.linspace(0.0, ply.thickness, points)]
+        X = _expm(A * ply.thickness) @ X
+    return np.array(rows)
+
+
+for _S, _tol in ((10, 0.07), (50, 0.003)):
+    @check("V6", f"angle-ply strip [30/-45/60/0]: τyz, τxz and σz from CLPT gradients at a/h = {_S}",
+           "exact 3D solution of the strip", _tol, "test_angle_ply_strip_against_exact_3d_solution")
+    def _(S=_S):
+        lam, p, free, o = Laminate.from_angles(PAGANO_CARD, STRIP_ANGLES, 0.25), np.pi / S, [0, 2, 3], np.zeros(6)
+        e = np.zeros(6)
+        e[free] = np.linalg.solve(integrate_abd(lam)[np.ix_(free, free)], [0.0, 0.0, 1.0 / p**2])
+        out = interlaminar_stress(lam, p * e, o, d2e_dx2=-p * p * e, d2e_dxdy=o, d2e_dy2=o, points_per_ply=9)
+        exact = exact_strip(lam, S, 9)
+        return max(rel(out.sigma_z, exact[:, 0]), rel(out.shear_global[:, 0], exact[:, 1]),
+                   rel(out.shear_global[:, 1], exact[:, 2]))
+
+
+@check("V6", "shear forces only (R8.11): τyz, τxz at a/h = 100, both V7 stacks", "Pagano (exact 3D)", 0.25,
+       "test_shear_forces_alone_are_an_approximation")
+def _():
+    worst = 0.0
+    for angles in ([0, 90, 90, 0], [0, 90, 0]):
+        lam = Laminate.from_angles(PAGANO_CARD, angles, 1.0 / len(angles))
+        exact = PaganoPlate(lam, 100, 100).profile(11)
+        w = np.tile([1, 4, 2, 4, 2, 4, 2, 4, 2, 4, 1], len(angles)) / (30.0 * len(angles))  # Simpson in each ply
+        out = interlaminar_stress_from_resultants(lam, [0, 0, 0, w @ exact.tau_xz, 0, 0],
+                                                  [0, 0, 0, 0, w @ exact.tau_yz, 0], points_per_ply=11)
+        worst = max(worst, rel(out.shear_global[:, 0], exact.tau_yz), rel(out.shear_global[:, 1], exact.tau_xz))
+    return worst
 
 
 # --- V7 Plate theories against Pagano's exact solution --------------------------------

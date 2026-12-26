@@ -102,7 +102,8 @@
  "laminate_constitutive_model.FailureCriterion": {
   "kind": "class",
   "members": {
-   "evaluate": "(self, stress, strength: 'StrengthProperties3D') -> 'FailureResult'"
+   "evaluate": "(self, stress, strength: 'StrengthProperties3D') -> 'FailureResult'",
+   "for_material": "(self, material: 'MaterialCard') -> 'FailureCriterion'"
   },
   "signature": "()"
  },
@@ -187,6 +188,13 @@
    "temperature_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'float'"
   },
   "signature": "(delta_temperature: 'float' = 0.0, delta_moisture: 'float' = 0.0, temperature_gradient: 'float' = 0.0, moisture_gradient: 'float' = 0.0) -> None"
+ },
+ "laminate_constitutive_model.InterlaminarStress": {
+  "kind": "class",
+  "members": {
+   "with_in_plane": "(self, stress_material) -> 'np.ndarray'"
+  },
+  "signature": "(ply_index: 'np.ndarray', z: 'np.ndarray', shear_global: 'np.ndarray', shear_material: 'np.ndarray', sigma_z: 'Optional[np.ndarray]', integrated_top: 'np.ndarray') -> None"
  },
  "laminate_constitutive_model.KinematicModel": {
   "kind": "class",
@@ -275,6 +283,14 @@
   "kind": "class",
   "members": {},
   "signature": "(strength: 'StrengthProperties3D', tsai_wu_interaction: 'Union[str, float]' = 'tsai-wu', puck: 'PuckParameters' = PuckParameters(p_TL_t=0.3, p_TL_c=0.25, p_TT=0.25)) -> None"
+ },
+ "laminate_constitutive_model.MaximumStrainCriterion": {
+  "kind": "class",
+  "members": {
+   "evaluate": "(self, stress, strength)",
+   "for_material": "(self, material: 'MaterialCard') -> 'FailureCriterion'"
+  },
+  "signature": "(elastic: 'Optional[ElasticMaterial3D]' = None, through_thickness: 'bool' = False)"
  },
  "laminate_constitutive_model.MaximumStressCriterion": {
   "kind": "class",
@@ -546,6 +562,14 @@
   "kind": "function",
   "signature": "(laminate: \"'Laminate'\", fixed_surface: 'str' = 'mid-plane') -> 'np.ndarray'"
  },
+ "laminate_constitutive_model.interlaminar_stress": {
+  "kind": "function",
+  "signature": "(laminate: 'Laminate', de_dx, de_dy, *, d2e_dx2=None, d2e_dxdy=None, d2e_dy2=None, section: 'Optional[SectionModel | GeneralizedSection]' = None, bottom=(0.0, 0.0, 0.0), top=None, points_per_ply: 'int' = 3) -> 'InterlaminarStress'"
+ },
+ "laminate_constitutive_model.interlaminar_stress_from_resultants": {
+  "kind": "function",
+  "signature": "(laminate: 'Laminate', dR_dx, dR_dy, *, d2R_dx2=None, d2R_dxdy=None, d2R_dy2=None, bottom=(0.0, 0.0, 0.0), top=None, points_per_ply: 'int' = 3) -> 'InterlaminarStress'"
+ },
  "laminate_constitutive_model.is_monoclinic_z": {
   "kind": "function",
   "signature": "(C: 'ArrayLike', rtol: 'float' = 1e-10) -> 'bool'"
@@ -561,6 +585,14 @@
  "laminate_constitutive_model.laminate_compliance": {
   "kind": "function",
   "signature": "(laminate: 'Laminate') -> 'np.ndarray'"
+ },
+ "laminate_constitutive_model.max_strain_exposure": {
+  "kind": "function",
+  "signature": "(stress, strength: 'StrengthProperties3D', elastic: 'ElasticMaterial3D', through_thickness: 'bool' = False) -> 'Tuple[np.ndarray, np.ndarray]'"
+ },
+ "laminate_constitutive_model.max_strain_exposure_gradient": {
+  "kind": "function",
+  "signature": "(stress, strength: 'StrengthProperties3D', elastic: 'ElasticMaterial3D', through_thickness: 'bool' = False) -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'"
  },
  "laminate_constitutive_model.max_stress_exposure": {
   "kind": "function",
@@ -592,7 +624,7 @@
  },
  "laminate_constitutive_model.ply_stress_strain": {
   "kind": "function",
-  "signature": "(laminate: 'Laminate', eps0, kappa, *, positions: 'Sequence[str]' = ('bottom', 'mid', 'top'), state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'PlyStressStrain'"
+  "signature": "(laminate: 'Laminate', eps0, kappa, *, positions: 'Sequence[str]' = ('bottom', 'mid', 'top'), state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None, section: 'Optional[SectionModel | GeneralizedSection]' = None, grad_a=None) -> 'PlyStressStrain'"
  },
  "laminate_constitutive_model.puck_exposure": {
   "kind": "function",
