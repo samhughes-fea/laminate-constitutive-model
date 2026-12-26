@@ -27,6 +27,8 @@ the pull request.
 | FD-017 | Material damping: `DampingProperties` (loss factors per Voigt component, complex compliance and stiffness, loss stiffness `C''`, `Q''`, `Q_s''`), `MaterialCard.damping` and `loss_stiffness()`, interpolated with temperature | [R1](../r/R1_materials.md) | [V1](../v/V1_ply_laminate.md) | #127 | 0.11.0 |
 | FD-018 | Layup derivatives of the transverse shear stiffness: `transverse_shear_derivatives` for FSDT (fixed and equilibrium factor) and the CLPT penalty, per ply angle and thickness | [R12](../r/R12_layup_derivatives.md) | [V8](../v/V8_layup_derivatives.md) | #131 | 0.12.0 |
 | FD-019 | Array exposures per failure mode, `max_stress_mode_exposures` and `hashin_mode_exposures`, and the Tsai–Hill array exposure `tsai_hill_exposure` | [R9](../r/R9_failure.md) | `tests/test_ply_exposure.py` | #141 | next |
+| FD-020 | Enrichment strains in the ply recovery: `ply_stress_strain` takes the full RZT or layerwise `section` and its amplitude gradients `grad_a` (#39) | [R8](../r/R8_ply_recovery.md) | [V6](../v/V6_pagano_recovery.md) | #137 | next |
+| FD-021 | Interlaminar stresses from 3D equilibrium: `interlaminar_stress` and `interlaminar_stress_from_resultants` give τyz, τxz and σz through any laminate from strain or resultant gradients (#38) | [R8](../r/R8_ply_recovery.md) | [V6](../v/V6_pagano_recovery.md) | #143 | next |
 
 Earlier features, from before the split, are in the
 [changelog](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/CHANGELOG.md)

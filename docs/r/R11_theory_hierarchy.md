@@ -105,7 +105,8 @@ The contract between a theory and a shell element:
    `basis.signature` values are equal, since the signature fixes what the amplitudes
    mean.
 5. **Recover.** In-plane ply stresses come from
-   {py:func}`~laminate_constitutive_model.ply_stress_strain` (R8); transverse shear
+   {py:func}`~laminate_constitutive_model.ply_stress_strain` (R8), given the section
+   and its $\nabla\mathbf{a}_j$ when it has enriched fields (R8.4); transverse shear
    stress from the theory's `transverse_shear_stress`.
 
 No step names a theory, so an element written to this contract takes a new theory

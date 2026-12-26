@@ -480,7 +480,8 @@ _PLY_FACE = {
 class PlyStressStrain:
     """Ply stress and strain sampled through a laminate, one row per sample.
 
-    eps(z) = eps0 + z kappa, with z measured from the reference surface (the pair
+    eps(z) = eps0 + z kappa, plus the enrichment strains sum_j M(H_j(z)) grad a_j when
+    the section carries them, with z measured from the reference surface (the pair
     :func:`integrate_abd` uses). ``strain_mechanical`` is the total strain less the
     free hygrothermal expansion, and stress_global = Qbar @ strain_mechanical [R8].
 
@@ -514,6 +515,32 @@ class PlyStressStrain:
     stress_material: np.ndarray
 
 
+def _enrichment_gradients(
+    laminate: Laminate, section: Optional[SectionModel | GeneralizedSection], grad_a
+) -> Tuple[Optional[ThroughThicknessBasis], np.ndarray]:
+    """The basis of ``section`` and its amplitude gradients, shape (m, 4), checked against each other."""
+    if section is None:
+        if grad_a is not None:
+            raise ValueError("grad_a needs the section whose enrichment functions it multiplies")
+        return None, np.zeros((0, 4))
+    basis = section.basis if isinstance(section, GeneralizedSection) else section.enrichment(laminate)
+    m = 0 if basis is None else basis.n_functions
+    if grad_a is None:
+        if m:
+            raise ValueError(f"the section has {m} enrichment function(s): grad_a, shape ({m}, 4), is required")
+        return None, np.zeros((0, 4))
+    gradients = np.asarray(grad_a, dtype=float)
+    if gradients.size != 4 * m or gradients.shape not in ((m, 4), (4 * m,)):
+        raise ValueError(f"grad_a must have shape ({m}, 4) for this section; got {gradients.shape}")
+    if basis is not None:
+        z, tol = laminate.z_interfaces, 1e-9 * laminate.thickness
+        nearest = np.abs(np.subtract.outer(z, basis.z_nodes)).min(axis=1)
+        ends = np.abs(basis.z_nodes[[0, -1]] - z[[0, -1]])
+        if max(nearest.max(), ends.max()) > tol:
+            raise ValueError("the section was built for a laminate with other ply interfaces")
+    return basis, gradients.reshape(m, 4)
+
+
 def ply_stress_strain(
     laminate: Laminate,
     eps0,
@@ -522,8 +549,15 @@ def ply_stress_strain(
     positions: Sequence[str] = ("bottom", "mid", "top"),
     state: Optional[ThroughThicknessState] = None,
     engine: Optional[HygrothermalEngine] = None,
+    section: Optional[SectionModel | GeneralizedSection] = None,
+    grad_a=None,
 ) -> PlyStressStrain:
-    """In-plane ply stress and strain from mid-plane strain and curvature.
+    """In-plane ply stress and strain from the generalised strains of a section.
+
+    Without ``section`` the strain is eps0 + z kappa, which is complete for the 6-DOF
+    theories (CLPT, FSDT and the condensed ones). The full zig-zag and layerwise
+    theories add sum_j M(H_j(z)) grad a_j (R4.3); pass their ``section`` and
+    ``grad_a`` to include it [R8].
 
     Parameters
     ----------
@@ -542,6 +576,13 @@ def ply_stress_strain(
         strain before the stress is computed.
     engine : HygrothermalEngine, optional
         Computes the free expansion; a new one by default.
+    section : SectionModel or GeneralizedSection, optional
+        The theory, or the section it gave for this laminate, that ``eps0``,
+        ``kappa`` and ``grad_a`` come from. Default ``None``: no enrichment.
+    grad_a : array_like, optional
+        Shape (m, 4), or the same values flat: gradients [a_x,x, a_x,y, a_y,x, a_y,y]
+        of the m enrichment amplitudes, the entries of e after ``eps0`` and
+        ``kappa`` [-]. Required when ``section`` has enrichment functions.
 
     Returns
     -------
@@ -551,7 +592,10 @@ def ply_stress_strain(
     Raises
     ------
     ValueError
-        If a position is not bottom, mid or top.
+        If a position is not bottom, mid or top; if ``section`` has enrichment
+        functions and ``grad_a`` is missing or of another shape; if ``grad_a`` is
+        given without a ``section``; or if a ``GeneralizedSection`` was built for
+        other ply interfaces.
 
     Examples
     --------
@@ -570,6 +614,7 @@ def ply_stress_strain(
     if state is None:
         state = NULL_STATE
     ht = engine or HygrothermalEngine()
+    basis, gradients = _enrichment_gradients(laminate, section, grad_a)
     unknown = [p for p in positions if p not in _PLY_FACE]
     if unknown:
         raise ValueError(f"positions must be bottom, mid or top; got {unknown}")
@@ -578,6 +623,9 @@ def ply_stress_strain(
         for pos in positions:
             z = float(_PLY_FACE[pos](zb, zt))
             eps = e0 + z * k
+            if basis is not None:
+                H, _ = basis.evaluate(z, "below" if pos == "top" else "above")
+                eps = eps + sum(membrane_operator(Hj) @ g for Hj, g in zip(H, gradients))
             eps_ht = np.zeros(3) if state.is_null else ht.free_strain_in_ply(laminate, i, state, z)
             eps_m = eps - eps_ht
             sigma = ply.Q_bar @ eps_m

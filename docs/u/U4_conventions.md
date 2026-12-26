@@ -12,6 +12,7 @@
 | Ply angle | Degrees, counter-clockwise about the laminate normal, from the global x axis to the fibre. In shell-fem, x is the element's `material_axis` projected onto the element plane. |
 | Stacking | Plies are listed bottom to top. |
 | Thickness coordinate | z is measured from the reference surface, which is the mid-plane unless the laminate has an `offset`. |
+| Face stresses | [σz, τyz, τxz], stress components on both faces: a pressure p on the top is σz = −p. |
 | Ply coordinate | ζ from −1 at the bottom of a ply to +1 at its top, for a `ThroughThicknessProfile`. |
 | Layup derivatives | Per degree of ply angle and per unit thickness, first axis the ply; the mid-plane stays fixed under a thickness change unless `fixed_surface` says otherwise. |
 | Loss factors | One per modulus in material axes, in 3D Voigt order; `None` on a card means undamped. |
@@ -47,6 +48,10 @@ verification. Use certified allowables for design.
 | `RefinedZigZagModel` | `condensed` | False | zig-zag amplitudes kept as extra DOFs |
 | `LayerwiseModel` | `condensed`, `sublayers` | False, 1 | interface DOFs kept; one sub-layer per ply |
 | `ply_stress_strain` | `positions` | `("bottom", "mid", "top")` | where in each ply |
+| `ply_stress_strain` | `section`, `grad_a` | None | no enrichment strains: ε(z) = ε⁰ + zκ |
+| `interlaminar_stress`, `interlaminar_stress_from_resultants` | `bottom`, `top` | 0, None | a free bottom face; no correction at the top |
+| the same | second gradients | None | `sigma_z` is not recovered |
+| the same | `points_per_ply` | 3 | bottom, middle and top, the rows of `ply_stress_strain` |
 | `TsaiWuCriterion`, `tsai_wu_exposure`, `ply_exposures`, the exposure gradients | `interaction` | `"tsai-wu"` | F12 = −½ √(F11 F22), the textbook form; `"hoffman"` gives F12 = −1/(2 Xt Xc) ([decision 0001](../decisions/0001-tsai-wu-default.md)) |
 | `HashinCriterion` | `variant` | `"3d"` | `"2d"` for the plane-stress form |
 | `DelaminationOnsetCriterion` | `compression_factor` | 0.0 | through-thickness compression does not help |
@@ -72,8 +77,10 @@ Every error is raised when an object is built or a function is called, never lat
 | `ValueError` | `Ply` | a stiffness that is not monoclinic about the laminate normal, or a free expansion with 23 or 13 shear terms |
 | `TypeError`, `ValueError` | `Laminate` | no plies, a ply that is not a `Ply`, or a non-finite offset |
 | `ValueError` | `Laminate.ply_index_at` | z is outside the laminate, or `side` is not `"above"` or `"below"` |
+| `ValueError` | `ply_stress_strain` | a position other than bottom, mid or top; `grad_a` missing, of the wrong shape or without a `section`; a section built for other ply interfaces |
+| `ValueError` | `interlaminar_stress`, `interlaminar_stress_from_resultants` | a gradient of the wrong shape or not finite; only some of the three second gradients; `points_per_ply` below 2; a section built for other ply interfaces |
+| `ValueError` | `InterlaminarStress.with_in_plane` | σz was not recovered, or the in-plane stress has other samples |
 | `ValueError` | the model constructors | `penalty` ≤ 0, `shear_correction` neither in (0, 1] nor `"equilibrium"`, or `sublayers` < 1 |
-| `ValueError` | `ply_stress_strain` | a position other than bottom, mid or top |
 | `ValueError` | `HygrothermalProperties` | a coefficient is not finite |
 | `TypeError`, `ValueError` | `PlyProfile`, `ThroughThicknessProfile` | a coefficient that is not finite, an eigenstrain without six components, per-ply lists of different lengths, no plies, or a laminate with another number of plies |
 | `ValueError` | `TemperatureDependentMaterial` | no cards, hygrothermal data or damping on some cards only, or a temperature outside the table |
