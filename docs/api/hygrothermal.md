@@ -11,8 +11,16 @@ Expansion coefficients, environmental states (linear, or per-ply polynomials wit
 .. autoclass:: HygrothermalState
    :members:
 
+.. data:: NULL_STATE
+   :type: HygrothermalState
+
+   The state with no change of temperature or moisture, so no free strain: the default
+   where a function takes a hygrothermal state and the caller has none.
+
 .. autoclass:: HygrothermalEngine
    :members:
+
+.. autofunction:: generalized_hygrothermal
 
 .. autoclass:: ThroughThicknessState
    :members:

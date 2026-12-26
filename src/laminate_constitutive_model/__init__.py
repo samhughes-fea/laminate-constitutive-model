@@ -129,12 +129,20 @@ from .laminate_kinematics import (
     ThroughThicknessBasis,
     ThroughThicknessRecovery,
     equilibrium_shear_correction,
+    generalized_hygrothermal,
     integrate_abd,
     ply_stress_strain,
+    strain_operators_at,
 )
 from .laminate_theories import available_section_models, create_section_model, register_section_model
 from .laminate_hole import CircularHole, HoleDelamination
-from .laminate_hygrothermal import HygrothermalEngine, HygrothermalProperties, HygrothermalState, ThroughThicknessState
+from .laminate_hygrothermal import (
+    NULL_STATE,
+    HygrothermalEngine,
+    HygrothermalProperties,
+    HygrothermalState,
+    ThroughThicknessState,
+)
 from .laminate_hygrothermal_profile import PlyProfile, ThroughThicknessProfile
 from .laminate_materials import (
     DuplicateMaterialError,
@@ -172,9 +180,37 @@ from .laminate_mechanics import (
 
 __version__ = "0.13.0"
 
-import types as _types
-
-__all__ = sorted(
-    name for name, value in dict(globals()).items()
-    if not name.startswith("_") and not isinstance(value, _types.ModuleType)
-)
+__all__ = [
+    "AnisotropicProperties3D", "CLPTModel", "CircularHole", "CohesiveLaw", "CohesiveResponse",
+    "CoupledOnset", "DampingProperties", "DelaminatedEdge", "DelaminatedEdgeField",
+    "DelaminationOnsetCriterion", "DuplicateMaterialError", "EXPOSURE_CRITERIA", "EdgeDelamination",
+    "ElasticMaterial3D", "ElasticProperties3D", "EnergyReleaseRate", "EngineeringConstants",
+    "FIXED_SURFACES", "FSDTModel", "FailureCriterion", "FailureMode", "FailureResult", "FirstPlyFailure",
+    "FreeEdge", "FreeEdgeField", "GRADIENT_CRITERIA", "GeneralizedSection", "HashinCriterion",
+    "HoleDelamination", "HygrothermalEngine", "HygrothermalProperties", "HygrothermalState",
+    "InterfaceStress", "InterlaminarStress", "InterlaminarToughness", "KinematicModel", "Laminate",
+    "LayerwiseModel", "LayerwiseThicknessMatrices", "MaterialCard", "MaterialLibrary",
+    "MaterialNotFoundError", "MaterialRepository", "MaterialStrength", "MaximumStrainCriterion",
+    "MaximumStressCriterion", "NULL_STATE", "NavierPlate", "PaganoPlate", "PaganoProfile", "Ply", "PlyDrop",
+    "PlyDropField", "PlyProfile", "PlyStressStrain", "PuckCriterion", "PuckParameters",
+    "RefinedZigZagModel", "SectionModel", "SectionStiffness", "StrengthProperties3D",
+    "TemperatureDependentMaterial", "TheoryKinematics", "ThroughThicknessBasis", "ThroughThicknessProfile",
+    "ThroughThicknessRecovery", "ThroughThicknessState", "TsaiHillCriterion", "TsaiWuCriterion",
+    "abd_derivatives", "apply_operating_temperature", "available_criteria", "available_section_models",
+    "bending_constants", "benzeggagh_kenane", "bond_matrix_3d", "coupled_delamination_onset",
+    "create_criterion", "create_default_library", "create_section_model", "equilibrium_shear_correction",
+    "first_ply_failure", "free_resultant_derivatives", "generalized_hygrothermal", "hashin_exposure",
+    "hashin_exposure_gradient", "hashin_mode_exposures", "integrate_abd", "interface_derivatives",
+    "interlaminar_stress", "interlaminar_stress_from_resultants", "is_monoclinic_z", "is_orthotropic",
+    "laminate_at_temperature", "laminate_compliance", "max_strain_exposure", "max_strain_exposure_gradient",
+    "max_stress_exposure", "max_stress_exposure_gradient", "max_stress_mode_exposures",
+    "membrane_constants", "ply_axes_3d", "ply_exposure_gradients", "ply_exposures", "ply_stress_strain",
+    "puck_exposure", "puck_exposure_gradient", "q_bar_from_invariants", "register_criterion",
+    "register_section_model", "reuter_matrix", "rotate_stiffness_3d", "rotate_stiffness_3d_derivative",
+    "rotate_stiffness_to_axes", "rotate_strain_3d_derivative", "shear_transformation", "solve_strains",
+    "stiffness_invariants", "strain_operators_at", "strain_rotation_3d", "strain_rotation_3d_derivative",
+    "strain_transformation", "stress_rotation_3d", "stress_rotation_3d_derivative", "stress_transformation",
+    "transform_reduced_stiffness", "transform_reduced_stiffness_derivative",
+    "transform_shear_stiffness_derivative", "transverse_shear_derivatives", "tsai_hill_exposure",
+    "tsai_wu_exposure", "tsai_wu_exposure_gradient",
+]

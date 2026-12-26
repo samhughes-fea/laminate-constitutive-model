@@ -347,6 +347,7 @@ class HygrothermalState:
 
 
 NULL_STATE = HygrothermalState()
+"""The state with no temperature change and no moisture: no free strain."""
 
 # Index map from 3D Voigt [11,22,33,23,13,12] to plane [11,22,12].
 _PLANE_INDICES = (0, 1, 5)
