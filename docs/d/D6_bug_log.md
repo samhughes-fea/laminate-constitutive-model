@@ -127,7 +127,7 @@ The data and the colours of the figures were not affected.
 **Fix.** Importing `_shared.plotting`, which every example does, applies the style, and
 all the committed figures were redrawn. The style also keeps the grid behind the bars.
 Verified by `test_importing_the_shared_plotting_module_applies_its_style`, which fails
-before the fix (#PRNUM).
+before the fix (#148).
 
 ## Packaging (PK)
 

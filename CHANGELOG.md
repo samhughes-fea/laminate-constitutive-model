@@ -16,7 +16,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Fixed
 
-- The example figures are drawn in the shared plot style, which nothing applied before, and all of them are redrawn; the grid sits behind the bars (D6 EX-002, #138, #PRNUM).
+- The example figures are drawn in the shared plot style, which nothing applied before, and all of them are redrawn; the grid sits behind the bars (D6 EX-002, #138, #148).
 
 ## [0.12.0] - 2026-12-17
 
