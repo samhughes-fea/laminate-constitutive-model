@@ -79,6 +79,7 @@ module = [
     "laminate_constitutive_model",
     "laminate_constitutive_model._max_strain",
     "laminate_constitutive_model._tsai_wu",
+    "laminate_constitutive_model.laminate_cohesive",
     "laminate_constitutive_model.laminate_edge_delamination",
     "laminate_constitutive_model.laminate_elasticity_3d",
     "laminate_constitutive_model.laminate_fracture",

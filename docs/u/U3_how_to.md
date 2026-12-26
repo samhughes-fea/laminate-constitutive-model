@@ -308,6 +308,23 @@ plies the split into modes depends on the closure length, so state it with the r
 quarter to a half of a ply is the usual choice [R14]. Where `G.overlap` is true the faces
 would pass through each other, and the split does not mean anything.
 
+## Follow an interface as it separates
+
+```python
+toughness = InterlaminarToughness(G_Ic=..., G_IIc=..., eta=...)       # yours: measured
+law = CohesiveLaw(toughness, Zt=..., S=..., stiffness=...)            # Pa, Pa, N/m³
+
+response = law.evaluate(separation, damage)      # (..., 3) in metres: slide, slide, open
+response.traction, response.tangent              # Pa and N/m³, in the same order
+damage = response.damage                         # store it for the next step
+```
+
+The law keeps no history. In an implicit solver pass the damage of the last converged step in every
+iteration, and store the new one when the step converges. The tangent is not symmetric while damage
+grows under mixed modes. `law.separations(mode_ratio)` gives the separations at which softening starts and
+ends. `stiffness` is a numerical choice: raise it until the results stop changing, no further [R18].
+Example 18 follows a point through opening, closing and sliding.
+
 ## Evaluate one criterion, or add your own
 
 ```python

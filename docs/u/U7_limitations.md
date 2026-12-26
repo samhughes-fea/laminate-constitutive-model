@@ -10,9 +10,11 @@
 - **Failure is evaluated, not followed.** The criteria report an index, a strength
   ratio and a mode at one stress state; what happens after first-ply failure is the
   caller's choice.
-- **Delamination is checked at static onset only.** There is no cohesive law
-  yet; one is planned. Fatigue onset and crack growth rate belong in a separate
-  repository ([0006](../decisions/0006-cohesive-law.md)).
+- **Delamination is static.** The cohesive law follows one point of an interface as it
+  separates; elements and growth through a structure belong in a finite-element code, and
+  fatigue onset and crack growth rate in a separate repository
+  ([0006](../decisions/0006-cohesive-law.md)). The law has no friction and no fibre bridging, and
+  its energy is exact only while the mode ratio stays fixed [R18].
 - **Zig-zag and layerwise ply stresses** need the section and the gradients of its
   extra fields; from ε⁰ and κ alone `ply_stress_strain` gives ε⁰ + zκ, which is wrong
   for those theories [R8].

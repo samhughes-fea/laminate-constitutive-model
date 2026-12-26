@@ -62,6 +62,7 @@ verification. Use certified allowables for design.
 | `TemperatureDependentMaterial` | `extrapolate` | False | raise outside the table |
 | `FreeEdge` | `edge_angle`, `elements_per_ply` | 0.0, 4 | edge along x with the laminate at y > 0; elements through each ply |
 | `DelaminatedEdge` | `edge_angle`, `length`, `elements_per_ply` | 0.0, None, 4 | as `FreeEdge`; a delamination long against the laminate thickness |
+| `CohesiveLaw.evaluate` | `damage` | 0.0 | a sound interface; the law itself has no defaults |
 | `PaganoPlate` | `q0`, `m`, `n`, `sublayers` | 1.0, 1, 1, 8 | load amplitude, half-waves, transfer-matrix sub-layers |
 | failure results | `FAILURE_TOLERANCE` | 1e-9 | an index within this of 1 counts as failure |
 
@@ -99,5 +100,7 @@ Every error is raised when an object is built or a function is called, never lat
 | `TypeError`, `ValueError`, `RuntimeError` | `DelaminatedEdge` | those of `FreeEdge`; an interface that does not exist or is repeated; a length that is not positive |
 | `ValueError` | `DelaminatedEdgeField` | a closure length that is not positive or longer than the delamination; a distance beyond the edge |
 | `ValueError` | `InterlaminarToughness`, `benzeggagh_kenane` | a value that is not positive; a mode ratio outside 0 to 1 |
+| `TypeError`, `ValueError` | `CohesiveLaw` | a toughness of another type; a value that is not positive; a stiffness too low for the interface to soften |
+| `ValueError` | `CohesiveLaw.evaluate`, `CohesiveLaw.separations` | a separation without 3 finite components; a damage or a mode ratio outside 0 to 1 |
 | `ValueError` | the layup derivatives | a `fixed_surface` other than `"mid-plane"`, `"bottom"` or `"top"` |
 | `NotImplementedError` | `transverse_shear_derivatives` | a model other than `FSDTModel` or `CLPTModel` |

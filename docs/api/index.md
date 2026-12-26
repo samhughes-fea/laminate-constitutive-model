@@ -16,6 +16,7 @@ derivatives
 failure
 free_edge
 edge_delamination
+cohesive
 analysis
 verification
 ```
