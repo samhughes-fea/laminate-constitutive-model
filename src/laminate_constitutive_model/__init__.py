@@ -25,6 +25,8 @@ Derivatives     layup sensitivities per degree of ply angle and per metre of ply
 Analysis        laminate_compliance (abd = ABD^-1), membrane_constants and bending_constants
                 (EngineeringConstants), solve_strains (resultants to strain and curvature),
                 first_ply_failure (FirstPlyFailure: load factor, critical ply and margin)
+Interlaminar    interlaminar_stress, interlaminar_stress_from_resultants (InterlaminarStress):
+                transverse shear and sigma_z from 3D equilibrium, for any laminate and load
 Verification    PaganoPlate (exact 3D elasticity of a simply supported cross-ply plate),
                 NavierPlate (the same plate under any kinematic theory)
 
@@ -87,6 +89,7 @@ from .laminate_derivatives import (
     transverse_shear_derivatives,
 )
 from .laminate_elasticity_3d import PaganoPlate, PaganoProfile
+from .laminate_interlaminar import InterlaminarStress, interlaminar_stress, interlaminar_stress_from_resultants
 from .laminate_navier import NavierPlate
 from .laminate_temperature import TemperatureDependentMaterial, apply_operating_temperature, laminate_at_temperature
 from .laminate_kinematics import (

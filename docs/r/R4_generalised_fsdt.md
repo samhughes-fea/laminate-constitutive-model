@@ -252,8 +252,8 @@ their enrichment.
 1. **No thickness stretch.** A1 omits $\varepsilon_{33}$ and $\sigma_{33}$ in every
    theory here; Pagano's solution (R10) includes them.
 2. **FSDT stresses.** (R4.9) is not the interlaminar shear stress: it is
-   discontinuous at interfaces and non-zero on the faces. Use R5 or R6, or
-   equilibrium recovery, for interlaminar shear.
+   discontinuous at interfaces and non-zero on the faces. Use the
+   equilibrium recovery of R8 Section 3.7 for interlaminar shear.
 3. **The value of $k$.** $5/6$ is exact in energy only for a homogeneous section.
    For sandwich or strongly graded stacks it can be far from the energetically
    consistent value; `shear_correction` accepts any value in $(0, 1]$, or
