@@ -178,7 +178,7 @@ from .laminate_mechanics import (
     transform_reduced_stiffness,
 )
 
-__version__ = "0.13.0"
+__version__ = "0.14.0"
 
 __all__ = [
     "AnisotropicProperties3D", "CLPTModel", "CircularHole", "CohesiveLaw", "CohesiveResponse",

@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-26
+
 ### Added
 
 - `NULL_STATE`, `generalized_hygrothermal` and `strain_operators_at` are public top-level names: shell-fem takes them, and could reach them only by module path (#168).
@@ -20,7 +22,7 @@ All notable changes to this project are listed here. The format follows
 ### Changed
 
 - The public names are a list written out in the package's `__init__.py`, not computed from what it imports, and the suite's shared script checks them (guidelines decision G-0031): `tests/golden/public-api.json` records each one in full, and a pull request that removes or changes one needs the `breaking` label. The package's own snapshot script and test are gone. No public name was removed or changed (#168).
-- Docs: decision 0006 puts a cohesive law for the interface between plies in scope, as a law at a point, superseding 0003 for that interface only. Delamination fatigue onset and crack growth rate belong in a separate repository, and ply stiffness degradation stays out. `SCOPE.md`, U7 and the D9 roadmap follow; nothing is built yet (#151, #152).
+- Docs: decision 0006 puts a cohesive law for the interface between plies in scope, as a law at a point, superseding 0003 for that interface only. Delamination fatigue onset and crack growth rate belong in a separate repository, and ply stiffness degradation stays out. `SCOPE.md`, U7 and the D9 roadmap follow (#151, #152).
 
 ## [0.13.0] - 2026-12-26
 
