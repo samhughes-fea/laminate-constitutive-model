@@ -5,7 +5,7 @@ laminates, on its own. Given ply materials, thicknesses and angles, it returns t
 stiffness of the ply and of the laminate, the section stiffness of four
 through-thickness theories, the resultants of temperature and moisture changes, the
 stress and strain in each ply, and the failure index of each ply under seven criteria.
-It has no mesh, no solver and no geometry, and it needs NumPy alone.
+It has no mesh, solver or geometry of a structure, and it needs NumPy alone.
 
 ## What it computes
 
@@ -19,11 +19,12 @@ It has no mesh, no solver and no geometry, and it needs NumPy alone.
 | Ply stress and strain from mid-plane strain and curvature | `ply_stress_strain` | R8 |
 | Interlaminar shear and normal stress from 3D equilibrium | `interlaminar_stress`, `interlaminar_stress_from_resultants` | R8 |
 | Failure criteria and array exposures | `create_criterion`, `ply_exposures` | R9 |
+| Interlaminar stresses and delamination onset at a straight free edge | `FreeEdge` | R13 |
 | Pagano's exact 3D solution of a cross-ply plate, as a benchmark | `PaganoPlate` | R10 |
 
 ## What it does not do
 
-A feature that needs geometry, a mesh or a solver belongs downstream
+A feature that needs the geometry of a part, a mesh of it or its solver belongs downstream
 ([scope](../../SCOPE.md)).
 
 | Package | Holds | Depends on |

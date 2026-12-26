@@ -14,6 +14,7 @@ kinematics
 hygrothermal
 derivatives
 failure
+free_edge
 analysis
 verification
 ```

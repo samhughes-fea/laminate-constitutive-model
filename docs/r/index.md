@@ -22,6 +22,7 @@ other manuals cite these documents by key, [R2], and their equations by number,
 | [R10](R10_pagano.md) | Pagano's exact solution for a cross-ply plate | `PaganoPlate`, `NavierPlate` | Written |
 | [R11](R11_theory_hierarchy.md) | The theory hierarchy and the section interface for shell elements | `SectionModel`, `laminate_theories` | Written |
 | [R12](R12_layup_derivatives.md) | Layup derivatives: ply angle and ply thickness | `laminate_derivatives` | Written |
+| [R13](R13_free_edge.md) | Interlaminar stresses at a straight free edge | `FreeEdge` | Written |
 
 ```{toctree}
 :maxdepth: 1
@@ -40,6 +41,7 @@ R9_failure
 R10_pagano
 R11_theory_hierarchy
 R12_layup_derivatives
+R13_free_edge
 ```
 
 ## Document template

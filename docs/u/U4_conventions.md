@@ -18,6 +18,7 @@
 | Loss factors | One per modulus in material axes, in 3D Voigt order; `None` on a card means undamped. |
 | Resultants | N in force per unit width, M in moment per unit width; ABD relates [N; M] to [ε⁰; κ]. |
 | Strengths | Positive magnitudes, compressive ones included. |
+| Edge axes | t along the edge at `edge_angle` from x, n = z × t into the laminate; stresses [tt, nn, zz, nz, tz, tn]. |
 | Exposure | 1 / strength ratio: linear in the load, 1 at failure. Margin = 1 / exposure − 1. |
 | Exposure gradient | d exposure / d stress, shape `(..., 6)`, in 1/Pa, Voigt order `[s1, s2, s3, t23, t13, t12]` in material axes; zero for a zero state. |
 
@@ -59,6 +60,7 @@ verification. Use certified allowables for design.
 | `DelaminationOnsetCriterion` | `shear_enhancement` | 0.0 | the rise in shear strength under compression must be measured |
 | `PuckParameters` | `p_TL_t`, `p_TL_c`, `p_TT` | 0.30, 0.25, 0.25 | inclination parameters (glass/epoxy values; carbon/epoxy is about 0.35, 0.30, 0.25 to 0.30) |
 | `TemperatureDependentMaterial` | `extrapolate` | False | raise outside the table |
+| `FreeEdge` | `edge_angle`, `elements_per_ply` | 0.0, 4 | edge along x with the laminate at y > 0; elements through each ply |
 | `PaganoPlate` | `q0`, `m`, `n`, `sublayers` | 1.0, 1, 1, 8 | load amplitude, half-waves, transfer-matrix sub-layers |
 | failure results | `FAILURE_TOLERANCE` | 1e-9 | an index within this of 1 counts as failure |
 
@@ -91,5 +93,7 @@ Every error is raised when an object is built or a function is called, never lat
 | `ValueError` | the exposures | stresses not of shape `(..., 6)`; a Puck parameter outside [0, 1); a criterion without a gradient in `ply_exposure_gradients` |
 | `KeyError`, `TypeError` | `register_criterion`, `create_criterion` | a name already taken, an unknown name, or a factory that is not callable or returns something other than a `FailureCriterion` |
 | `ValueError` | `PaganoPlate`, `NavierPlate` | a ply that is not at 0° or 90°, or a stiffness that is not orthotropic |
+| `TypeError`, `ValueError`, `RuntimeError` | `FreeEdge` | not a `Laminate`; an odd `elements_per_ply`; stiffnesses too far apart to solve |
+| `ValueError` | `FreeEdgeField` | a negative distance, or zero for an average; no strengths, or a single ply, in `delamination` |
 | `ValueError` | the layup derivatives | a `fixed_surface` other than `"mid-plane"`, `"bottom"` or `"top"` |
 | `NotImplementedError` | `transverse_shear_derivatives` | a model other than `FSDTModel` or `CLPTModel` |

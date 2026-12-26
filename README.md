@@ -23,6 +23,7 @@ own: no mesh, no solver and no geometry. It needs NumPy alone.
 - failure criteria: maximum stress, maximum strain, Tsai-Hill, Tsai-Wu, Hashin, Puck and a delamination
   onset check, with a registry for your own, and array exposures for many stress
   states at once
+- interlaminar stresses and delamination onset next to a straight free edge
 - Pagano's exact 3D solution for a simply supported cross-ply plate, as a benchmark
 
 It was split out of composite-laminate-model, whose finite elements, solver, meshing
@@ -48,6 +49,7 @@ and blade models are now [shell-fem](https://github.com/samhughes-fea/shell-fem)
 │       ├── laminate_derivatives.py         layup derivatives: ply angle and thickness
 │       ├── laminate_failure_criteria.py    Max stress and strain, Tsai-Hill, Tsai-Wu, Hashin, Puck, delamination; registry
 │       ├── laminate_ply_exposure.py        the criteria over arrays of stress states, as exposures
+│       ├── laminate_free_edge.py           FreeEdge: interlaminar stresses at a free edge
 │       ├── laminate_elasticity_3d.py       PaganoPlate: exact 3D cross-ply solution
 │       └── laminate_navier.py              NavierPlate: the theories on Pagano's plate
 ├── docs/                                   the manual and API reference (the Pages site)

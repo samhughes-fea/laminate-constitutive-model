@@ -12,6 +12,9 @@ holds the live state; this page says why.
   latest release ([D4](D4_releases.md)). shell-fem, anisotropic-section-model and
   1d-fem already pin `v0.12.0`. [D1](D1_architecture.md) states what each consumer
   takes.
+- **Edges and ply drops.** The straight free edge ([R13](../r/R13_free_edge.md)) comes
+  first; its energy release rate with a mixed-mode toughness, holes and square ply drops
+  follow ([0005](../decisions/0005-edge-stress-fields.md)).
 - **Move the other pins when they need 0.13.0.** It adds enriched and interlaminar ply
   stresses ([R8](../r/R8_ply_recovery.md)), the maximum strain criterion and exposures
   per failure mode ([R9](../r/R9_failure.md)). Removing the old import name affects no

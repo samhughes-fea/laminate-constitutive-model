@@ -21,8 +21,12 @@
   through-thickness normal stress σz use `interlaminar_stress`.
 - **Interlaminar stress** needs the in-plane gradients of the strains or resultants, and
   second gradients for σz. It does not hold within about one thickness of a free edge,
-  hole or ply drop, and leaves out the σz caused by the curvature of a curved laminate
+  hole or ply drop (use `FreeEdge` at a free edge), and leaves out the σz caused by the curvature of a curved laminate
   [R8].
+- **Free edges** are straight, or curved with a radius much larger than the laminate
+  thickness, and further than the boundary layer from anything else. The onset check needs
+  an averaging distance fitted to test data for the material. Energy release rates, holes and ply drops
+  are not covered yet [R13].
 - **Pagano's solution** covers simply supported cross-ply plates (plies at 0° and
   90°) under a sinusoidal load.
 - **Temperature dependence** is linear interpolation between tabulated cards, with
@@ -39,3 +43,6 @@ Laminate quantities are small dense matrices. For an eight-ply laminate on one c
 a layerwise one about 0.7 ms. For many stress states use the array exposures (`ply_exposures` and
 the per-criterion functions), which are vectorised over any leading shape, rather
 than a Python loop over `FailureCriterion.evaluate`.
+
+`FreeEdge` is the exception: it takes about 0.1 s for 8 plies, 0.5 s for 16 and 5 s for 50,
+once for each laminate and edge direction.

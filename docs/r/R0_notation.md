@@ -102,6 +102,11 @@ table in the same change.
 | $a, b$; $q_0$; $m, n$ | Plate dimensions; load amplitude; half-wave numbers (in R10; $p$ and $q$ there are $m\pi/a$ and $n\pi/b$) | m; Pa; – | [R10](R10_pagano.md) |
 | $\mathbf{X}$; $\mathbf{A}_k$ | Pagano state vector $[U, V, W, T_x, T_y, Z]$; its system matrix in ply $k$ | m, Pa; 1/m | (R10.6) |
 | $S$ | Span-to-thickness ratio $a/h$ | – | (R10.10) |
+| $t, n$; $\alpha$ | Along a free edge and into the laminate; edge direction from $x$ (in R13) | m; rad | [R13](R13_free_edge.md) |
+| $\mathbf{U}, \mathbf{F}$; $\lambda_j, a_j$ | Nodal displacements and forces of the edge field; decay rates and amplitudes | m, N/m; 1/m, – | (R13.4), (R13.5) |
+| $\mathbf{K}_0, \mathbf{K}_1, \mathbf{K}_2$ | Through-thickness stiffness matrices of the edge field | N/m, Pa, Pa/m | (R13.4) |
+| $\ell$; $d$ | Length of the edge field; averaging distance | m | (R13.6), (R13.9) |
+| $\mathbf{q}, \bar{\mathbf{q}}$ | Interface traction $[\tau_{tz}, \tau_{nz}, \sigma_z]$ and its average (in R13) | Pa | (R13.8), (R13.9) |
 
 ## Bibliography
 
