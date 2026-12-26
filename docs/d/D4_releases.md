@@ -35,6 +35,7 @@ The public names and their stability are listed in [U6](../u/U6_stability.md).
 
 | Version | Date | Notes |
 |---|---|---|
+| 0.13.0 | 2026-12-26 | Through-thickness stresses and strain-based failure: enrichment strains in the zig-zag and layerwise ply stresses (R8 Section 3.6), interlaminar stresses from 3D equilibrium (`interlaminar_stress`, R8 Section 3.7), a built-in maximum strain criterion (R9 Section 3.11) and array exposures per failure mode; examples 11 to 15 and published reference cases in V3 and V4. **Breaking:** the old import name `composite_laminate_model` is removed |
 | 0.12.0 | 2026-12-17 | Layup derivatives of the transverse shear stiffness (`transverse_shear_derivatives`, R12 Section 3.6) for FSDT (fixed and equilibrium factor) and the CLPT penalty, for anisotropic-section-model's thin-walled Mindlin derivatives |
 | 0.11.0 | 2026-12-15 | Material damping: ply loss factors on the material card (`DampingProperties`, `MaterialCard.damping`) and the loss stiffness C'' they give (R1 Section 3.10), for section damping matrices downstream |
 | 0.10.0 | 2026-12-12 | The generalised section-model packages: a general anisotropic 3D ply stiffness (`AnisotropicProperties3D`), the full expansion tensor, per-ply through-thickness profiles with an eigenstrain (`ThroughThicknessProfile`) and layup derivatives with respect to ply angle and thickness (R12); plybook named as a consumer, with the hand-off contract in D1 |
