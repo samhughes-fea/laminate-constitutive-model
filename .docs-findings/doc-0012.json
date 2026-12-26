@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0012",
+  "module": "src/laminate_constitutive_model/laminate_hole.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "laminate_constitutive_model.laminate_hole.CircularHole.delamination",
+          "laminate_constitutive_model.laminate_hole.CircularHole.edge_angle",
+          "laminate_constitutive_model.laminate_hole.CircularHole.edge_field",
+          "laminate_constitutive_model.laminate_hole.CircularHole.edge_strain",
+          "laminate_constitutive_model.laminate_hole.CircularHole.resultants",
+          "laminate_constitutive_model.laminate_hole.HoleDelamination",
+          "laminate_constitutive_model.laminate_hole.HoleDelamination.critical"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_hole.py, max_tokens=8000)",
+    "bundle_hash": "sha256:85f2a9d33f550908a219779a60d831057ef33e9671e97e91ab86c2ab28fc21af",
+    "tokens": 2515,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

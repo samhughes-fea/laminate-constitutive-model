@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0026",
+  "module": "src/laminate_constitutive_model/laminate_analysis.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/d/D4_releases.md)",
+      "result": {
+        "doc": "docs/d/D4_releases.md",
+        "broken": [
+          {
+            "ref": "MaterialCard.damping",
+            "line": 41
+          },
+          {
+            "ref": "MaterialCard.strength",
+            "line": 44
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/d/D4_releases.md#L41"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_analysis.py, max_tokens=8000)",
+    "bundle_hash": "sha256:5d2ae5d5543180c0b1b87f1d5b64d91ce045c0c0f5a3e560bae9a8d5a70cfd93",
+    "tokens": 4056,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

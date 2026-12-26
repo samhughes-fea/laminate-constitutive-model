@@ -1,0 +1,71 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0080",
+  "module": "src/laminate_constitutive_model/laminate_ply_drop.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "laminate_constitutive_model.laminate_ply_drop",
+          "to": "laminate_constitutive_model.laminate_edge_delamination",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "laminate_constitutive_model.laminate_edge_delamination._free_resultants"
+        },
+        {
+          "from": "laminate_constitutive_model.laminate_ply_drop",
+          "to": "laminate_constitutive_model.laminate_edge_delamination",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "laminate_constitutive_model.laminate_edge_delamination._growing"
+        },
+        {
+          "from": "laminate_constitutive_model.laminate_ply_drop",
+          "to": "laminate_constitutive_model.laminate_free_edge",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "laminate_constitutive_model.laminate_free_edge._classical_stress"
+        },
+        {
+          "from": "laminate_constitutive_model.laminate_ply_drop",
+          "to": "laminate_constitutive_model.laminate_free_edge",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "laminate_constitutive_model.laminate_free_edge._free_edge_strain"
+        },
+        {
+          "from": "laminate_constitutive_model.laminate_ply_drop",
+          "to": "laminate_constitutive_model.laminate_free_edge",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "laminate_constitutive_model.laminate_free_edge._three"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_ply_drop.py, max_tokens=8000)",
+    "bundle_hash": "sha256:60537ce50bc4a9dde683f77147780baded8f11cc0634b09075ec406a313999d9",
+    "tokens": 3986,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

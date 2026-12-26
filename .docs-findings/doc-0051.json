@@ -1,0 +1,27 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0051",
+  "module": "src/laminate_constitutive_model/laminate_cohesive.py",
+  "domain": "documentation",
+  "subclass": "test_mirror_missing",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "test_mirror(module)",
+      "result": {
+        "expected": "tests/laminate_constitutive_model/test_laminate_cohesive.py"
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_cohesive.py, max_tokens=8000)",
+    "bundle_hash": "sha256:deeef764aa2d4e936022d369530d316b27625af067c7bcadeee4d890d58f9edb",
+    "tokens": 1582,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "test_fix",
+  "status": "open",
+  "severity": "low"
+}

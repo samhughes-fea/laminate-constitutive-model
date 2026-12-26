@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0007",
+  "module": "src/laminate_constitutive_model/laminate_edge_delamination.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "laminate_constitutive_model.laminate_edge_delamination.DelaminatedEdge.solve",
+          "laminate_constitutive_model.laminate_edge_delamination.DelaminatedEdgeField.energy_release_rate",
+          "laminate_constitutive_model.laminate_edge_delamination.DelaminatedEdgeField.opening",
+          "laminate_constitutive_model.laminate_edge_delamination.EnergyReleaseRate.index",
+          "laminate_constitutive_model.laminate_edge_delamination.EnergyReleaseRate.mode_ratio",
+          "laminate_constitutive_model.laminate_edge_delamination.EnergyReleaseRate.total"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_edge_delamination.py, max_tokens=8000)",
+    "bundle_hash": "sha256:be59698f3f226ae4b0d588190f7e1692ffc8cf201cb1f5f2f13ab4a04aff5b69",
+    "tokens": 5003,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

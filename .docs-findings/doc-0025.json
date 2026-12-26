@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0025",
+  "module": "docs/api/derivatives.md",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:xref@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "xref(docs/api/derivatives.md)",
+      "result": {
+        "doc": "docs/api/derivatives.md",
+        "broken": [
+          {
+            "ref": "Laminate.offset",
+            "line": 12
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    },
+    "artifact_ref": "docs/api/derivatives.md#L12"
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src, max_tokens=8000)",
+    "bundle_hash": "sha256:481422dcba8c6bd799872f2dc571f67e25cc8d0ae4e47a06af0717f51e6a684a",
+    "tokens": 6632
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

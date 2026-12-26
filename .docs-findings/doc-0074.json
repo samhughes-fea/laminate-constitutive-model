@@ -1,0 +1,53 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0074",
+  "module": "src/laminate_constitutive_model/laminate_edge_delamination.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "laminate_constitutive_model.laminate_edge_delamination",
+          "to": "laminate_constitutive_model.laminate_free_edge",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "laminate_constitutive_model.laminate_free_edge._distance"
+        },
+        {
+          "from": "laminate_constitutive_model.laminate_edge_delamination",
+          "to": "laminate_constitutive_model.laminate_free_edge",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "laminate_constitutive_model.laminate_free_edge._free_edge_strain"
+        },
+        {
+          "from": "laminate_constitutive_model.laminate_edge_delamination",
+          "to": "laminate_constitutive_model.laminate_free_edge",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "laminate_constitutive_model.laminate_free_edge._three"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_edge_delamination.py, max_tokens=8000)",
+    "bundle_hash": "sha256:be59698f3f226ae4b0d588190f7e1692ffc8cf201cb1f5f2f13ab4a04aff5b69",
+    "tokens": 5003,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

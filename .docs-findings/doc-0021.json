@@ -1,0 +1,33 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0021",
+  "module": "src/laminate_constitutive_model/laminate_ply_drop.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "laminate_constitutive_model.laminate_ply_drop.PlyDrop.solve",
+          "laminate_constitutive_model.laminate_ply_drop.PlyDropField",
+          "laminate_constitutive_model.laminate_ply_drop.PlyDropField.long_delamination"
+        ],
+        "coverage": 0.359,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_ply_drop.py, max_tokens=8000)",
+    "bundle_hash": "sha256:60537ce50bc4a9dde683f77147780baded8f11cc0634b09075ec406a313999d9",
+    "tokens": 3986,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0043",
+  "module": "src/laminate_constitutive_model/laminate_materials.py",
+  "domain": "documentation",
+  "subclass": "opaque_name",
+  "detected_by": "detector:naming@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "summary_source(nodes)",
+      "result": {
+        "nodes": [
+          {
+            "id": "laminate_constitutive_model.laminate_materials.MaterialLibrary.get",
+            "summary_source": "docstring"
+          },
+          {
+            "id": "laminate_constitutive_model.laminate_materials.MaterialRepository.get",
+            "summary_source": "docstring"
+          }
+        ]
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_materials.py, max_tokens=8000)",
+    "bundle_hash": "sha256:2b01b5aaba912eac1802f33141cd8878675d5ca0c3e1817c7f261eb2db7e528d",
+    "tokens": 5085,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "low"
+}

@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0079",
+  "module": "src/laminate_constitutive_model/laminate_navier.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "laminate_constitutive_model.laminate_navier",
+          "to": "laminate_constitutive_model.laminate_materials_3d",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "laminate_constitutive_model.laminate_materials_3d._transverse_modulus"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_navier.py, max_tokens=8000)",
+    "bundle_hash": "sha256:169309fd602256896321c81ec3339c1966f06c4d8b589a2d8eb79d63bafb70a3",
+    "tokens": 2069,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}
