@@ -16,7 +16,10 @@ and laminates, on its own.
 - Plies and laminates: Q, Q̄, stiffness invariants, ABD and offsets.
 - Section stiffness of the through-thickness theories (CLPT, FSDT, refined
   zig-zag, layerwise) as generalised section matrices.
-- Ply stress and strain recovery, failure criteria and array exposures.
+- Ply stress and strain recovery, interlaminar stress from equilibrium, failure criteria and array exposures.
+- Stress fields near a laminate's edge that depend only on the laminates, the
+  distance and the loads: a straight free edge, and later the energy release rate
+  there, holes and ply drops ([decision 0005](docs/decisions/0005-edge-stress-fields.md)).
 - Exact elasticity solutions used as benchmarks (Pagano's plate).
 
 ## Out of scope
@@ -29,8 +32,10 @@ and laminates, on its own.
 | Measured, fitted or published material cards of record | a materials or blade database, converted and passed in by the caller |
 | Cross-section stiffness of a whole section | [anisotropic-section-model](https://github.com/samhughes-fea/anisotropic-section-model) |
 | Beam solvers | [1d-fem](https://github.com/samhughes-fea/1d-fem) |
-| Cohesive elements and crack growth simulation | [shell-fem](https://github.com/samhughes-fea/shell-fem), once its own record allows them; the interface laws they would use are planned here ([decision 0006](docs/decisions/0006-interface-laws.md)) |
-| Ply fatigue, constant-life diagrams, load spectra and damage sums | Not in the suite ([decision 0002](docs/decisions/0002-no-fatigue.md)) |
+| Cohesive elements and crack growth simulation | [shell-fem](https://github.com/samhughes-fea/shell-fem), once its own record allows them; the cohesive law they would use is planned here ([decision 0006](docs/decisions/0006-cohesive-law.md)) |
+| Delamination fatigue: onset and crack growth rate | a separate fatigue repository, which takes the energy release rates and toughness from here ([decision 0006](docs/decisions/0006-cohesive-law.md)) |
+| Ply fatigue and constant-life diagrams | Not in the suite ([decision 0002](docs/decisions/0002-no-fatigue.md)) |
 | Progressive damage and stiffness degradation of plies | Not in the suite ([decision 0003](docs/decisions/0003-no-progressive-damage.md)) |
 
-A feature that needs geometry, a mesh or a solver belongs downstream.
+A feature that needs the geometry of a part, a mesh of it or its solver belongs
+downstream.

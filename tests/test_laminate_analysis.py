@@ -8,7 +8,9 @@ from laminate_constitutive_model import (
     HygrothermalEngine,
     HygrothermalState,
     Laminate,
+    MaximumStrainCriterion,
     MaximumStressCriterion,
+    Ply,
     TsaiWuCriterion,
     bending_constants,
     first_ply_failure,
@@ -199,6 +201,47 @@ def test_first_ply_failure_under_bending(cfrp):
     cross = Laminate.from_angles(cfrp, [0, 90, 90, 0], 0.25e-3)
     fpf = first_ply_failure(cross, M=[1.0, 0.0, 0.0], criterion="max_stress")
     assert (fpf.ply_index, fpf.position, fpf.mode) == (2, "top", FailureMode.MATRIX_TENSION)
+
+
+def test_first_ply_failure_under_max_strain_matches_hand_calculation(cfrp):
+    """[0/45/-45/90]s under Nx: every ply has the same strain, so the first to reach its allowable governs."""
+    el, st = cfrp.elastic, cfrp.strength
+    lam = Laminate.from_angles(cfrp, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3)
+    U1, _, _, U4 = stiffness_invariants(cfrp.elastic.reduced_stiffness())[:4]
+    h = lam.thickness
+    ex, ey = U1 / (h * (U1**2 - U4**2)), -U4 / (h * (U1**2 - U4**2))
+    hand = min(st.Xt / el.E1 / ex, -st.Yc / el.E2 / ey, st.Yt / el.E2 / ex, -st.Xc / el.E1 / ey,
+               st.Yt / el.E2 / ((ex + ey) / 2), st.S12 / el.G12 / (ex - ey))
+    fpf = first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion="max_strain")
+    assert fpf.load_factor == pytest.approx(hand, rel=1e-10)
+    assert (fpf.criterion, fpf.mode) == ("MaxStrain", FailureMode.MATRIX_TENSION)
+    assert lam.plies[fpf.ply_index].angle == 90
+
+
+def test_max_strain_uses_each_plys_own_constants(library):
+    """In a hybrid under equal strain, each ply fails at its own Yt / E2 or Xt / E1."""
+    carbon, glass = library.get("T300/5208"), library.get("E-glass/epoxy")
+    lam = Laminate([Ply(m, 0.25e-3, a) for m, a in ((carbon, 0), (glass, 90), (glass, 90), (carbon, 0))])
+    N = [1e5, 0.0, 0.0]
+    eps0, _ = solve_strains(lam, N)
+    fpf = first_ply_failure(lam, N, criterion="max_strain", positions=("mid",))
+    expected = []
+    for ply in lam.plies:
+        e1, e2 = (eps0[0], eps0[1]) if ply.angle == 0 else (eps0[1], eps0[0])
+        el, st = ply.material.elastic, ply.material.strength
+        expected.append(1.0 / max(e1 * el.E1 / st.Xt, -e1 * el.E1 / st.Xc, e2 * el.E2 / st.Yt, -e2 * el.E2 / st.Yc))
+    assert np.allclose(fpf.load_factors, expected, rtol=1e-10)
+    # a criterion built with one card's constants keeps them, in every ply
+    fixed = first_ply_failure(lam, N, criterion=MaximumStrainCriterion(carbon.elastic), positions=("mid",))
+    assert fixed.load_factors[1] != pytest.approx(expected[1], rel=1e-3)
+
+
+def test_max_strain_ignores_the_free_thermal_strain(cfrp):
+    """Heated without load, a unidirectional laminate strains but has no stress, so it does not fail."""
+    ud = Laminate.from_angles(cfrp, [0, 0], 0.25e-3)
+    state = HygrothermalState(delta_temperature=500.0)
+    fpf = first_ply_failure(ud, N=[1e5, 0.0, 0.0], criterion="max_strain", state=state)
+    assert fpf.load_factor == pytest.approx(cfrp.strength.Xt * ud.thickness / 1e5, rel=1e-8)
 
 
 def test_first_ply_failure_with_bisection_matches_tsai_wu_quadratic(cfrp):

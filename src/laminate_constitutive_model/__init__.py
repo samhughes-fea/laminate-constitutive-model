@@ -14,10 +14,13 @@ Kinematics      section stiffness of the through-thickness theories: integrate_a
                 CLPTModel, FSDTModel, RefinedZigZagModel, LayerwiseModel, in one
                 hierarchy (TheoryKinematics); create_section_model,
                 available_section_models, register_section_model
-Failure         MaximumStressCriterion, TsaiHillCriterion, TsaiWuCriterion, HashinCriterion,
+Failure         MaximumStressCriterion, MaximumStrainCriterion, TsaiHillCriterion,
+                TsaiWuCriterion, HashinCriterion, PuckCriterion,
                 DelaminationOnsetCriterion; register_criterion, create_criterion;
                 array exposures (ply_exposures) and their stress gradients
                 (ply_exposure_gradients)
+Free edges      FreeEdge (stresses next to a straight free edge, averaged over a distance,
+                and delamination onset at every interface)
 Derivatives     layup sensitivities per degree of ply angle and per metre of ply
                 thickness: rotate_stiffness_3d_derivative,
                 transform_reduced_stiffness_derivative, rotate_strain_3d_derivative,
@@ -25,6 +28,8 @@ Derivatives     layup sensitivities per degree of ply angle and per metre of ply
 Analysis        laminate_compliance (abd = ABD^-1), membrane_constants and bending_constants
                 (EngineeringConstants), solve_strains (resultants to strain and curvature),
                 first_ply_failure (FirstPlyFailure: load factor, critical ply and margin)
+Interlaminar    interlaminar_stress, interlaminar_stress_from_resultants (InterlaminarStress):
+                transverse shear and sigma_z from 3D equilibrium, for any laminate and load
 Verification    PaganoPlate (exact 3D elasticity of a simply supported cross-ply plate),
                 NavierPlate (the same plate under any kinematic theory)
 
@@ -48,6 +53,7 @@ from .laminate_failure_criteria import (
     FailureResult,
     DelaminationOnsetCriterion,
     HashinCriterion,
+    MaximumStrainCriterion,
     MaximumStressCriterion,
     PuckCriterion,
     TsaiHillCriterion,
@@ -64,6 +70,8 @@ from .laminate_ply_exposure import (
     hashin_exposure,
     hashin_exposure_gradient,
     hashin_mode_exposures,
+    max_strain_exposure,
+    max_strain_exposure_gradient,
     max_stress_exposure,
     max_stress_exposure_gradient,
     max_stress_mode_exposures,
@@ -90,6 +98,8 @@ from .laminate_derivatives import (
     transverse_shear_derivatives,
 )
 from .laminate_elasticity_3d import PaganoPlate, PaganoProfile
+from .laminate_free_edge import EdgeDelamination, FreeEdge, FreeEdgeField, InterfaceStress
+from .laminate_interlaminar import InterlaminarStress, interlaminar_stress, interlaminar_stress_from_resultants
 from .laminate_navier import NavierPlate
 from .laminate_temperature import TemperatureDependentMaterial, apply_operating_temperature, laminate_at_temperature
 from .laminate_kinematics import (
@@ -147,7 +157,7 @@ from .laminate_mechanics import (
     transform_reduced_stiffness,
 )
 
-__version__ = "0.12.0"
+__version__ = "0.13.0"
 
 import types as _types
 

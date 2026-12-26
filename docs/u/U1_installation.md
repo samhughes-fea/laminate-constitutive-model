@@ -12,7 +12,7 @@
 The package is not on PyPI. Install a release tag from GitHub and pin it:
 
 ```bash
-pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.12.0"
+pip install "laminate-constitutive-model @ git+https://github.com/samhughes-fea/laminate-constitutive-model@v0.13.0"
 ```
 
 A package that depends on this one pins it the same way in its `pyproject.toml`;
@@ -43,6 +43,3 @@ pip install -e ".[examples]"
 ```bash
 python -c "import laminate_constitutive_model as lcm; print(lcm.__version__)"
 ```
-
-The old import name `composite_laminate_model` still works with a deprecation
-warning ([U6](U6_stability.md)).

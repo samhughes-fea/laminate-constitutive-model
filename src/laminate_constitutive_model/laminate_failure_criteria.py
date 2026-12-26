@@ -10,14 +10,16 @@ before failure [R9].
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Callable, Dict, Union
+from typing import Callable, Dict, Optional, Union
 
 import numpy as np
 
+from ._max_strain import equivalent_stress_matrix
 from ._tsai_wu import check_interaction, tsai_wu_coefficients
-from .laminate_materials_3d import StrengthProperties3D
+from .laminate_materials import MaterialCard
+from .laminate_materials_3d import ElasticMaterial3D, StrengthProperties3D
 
 
 class FailureMode(Enum):
@@ -123,6 +125,24 @@ class FailureCriterion(ABC):
             If ``stress`` has other than 3 or 6 components.
         """
 
+    def for_material(self, material: MaterialCard) -> FailureCriterion:
+        """The criterion to use for a ply of this material.
+
+        :func:`first_ply_failure` calls it for every ply. The base class returns the
+        criterion itself; override it when the criterion needs more of the ply than its
+        strengths, as :class:`MaximumStrainCriterion` needs the elastic constants.
+
+        Parameters
+        ----------
+        material : MaterialCard
+            The ply's material.
+
+        Returns
+        -------
+        FailureCriterion
+        """
+        return self
+
     def __repr__(self) -> str:
         return f"{type(self).__name__}()"
 
@@ -172,6 +192,95 @@ class MaximumStressCriterion(FailureCriterion):
         mode = FailureMode(mode_name) if index > 0.0 else FailureMode.NONE
         ratio = float("inf") if index == 0.0 else 1.0 / index
         return FailureResult(self.name, float(index), ratio, mode, ratios)
+
+
+class MaximumStrainCriterion(FailureCriterion):
+    """Maximum strain criterion, non-interactive: each strain against its allowable.
+
+    The strains are those the stress causes, ``e = S s`` with ``S`` the ply's
+    compliance, so a free thermal or moisture strain does not count. The allowables
+    are strength / modulus, ``Xt / E1``, ``Yc / E2``, ``S12 / G12`` and so on, which
+    takes the ply as linear elastic to failure. For measured allowables, pass strengths
+    of modulus times allowable. The index is linear in the load [R9].
+
+    Parameters
+    ----------
+    elastic : ElasticMaterial3D, optional
+        The ply's elastic law, such as ``MaterialCard.elastic``. Without it the
+        criterion takes the constants of each ply in :func:`first_ply_failure`, and
+        :meth:`evaluate` needs :meth:`for_material` first.
+    through_thickness : bool, optional
+        Also check e33 against ``Zt / E3`` and ``Zc / E3``. Default False, the usual
+        in-plane criterion: in plane stress e33 is a Poisson strain, and checking it
+        would fail a ply in transverse compression well below ``Yc``. Set it when
+        s33 matters: by default s33 counts only through the Poisson strains it causes.
+
+    Raises
+    ------
+    TypeError
+        If ``elastic`` has no compliance matrix.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import MaximumStrainCriterion, create_default_library
+    >>> card = create_default_library().get("T300/5208")
+    >>> criterion = MaximumStrainCriterion(card.elastic)
+    >>> criterion.evaluate([0.0, 20e6, 0.0], card.strength).index
+    0.5
+    """
+
+    name = "MaxStrain"
+
+    def __init__(self, elastic: Optional[ElasticMaterial3D] = None, through_thickness: bool = False):
+        self.elastic = elastic
+        self.through_thickness = bool(through_thickness)
+        self._matrix = None if elastic is None else equivalent_stress_matrix(elastic, self.through_thickness)
+
+    def for_material(self, material: MaterialCard) -> FailureCriterion:
+        """This criterion with the material's elastic constants, unless it already has its own.
+
+        Parameters
+        ----------
+        material : MaterialCard
+            The ply's material.
+
+        Returns
+        -------
+        FailureCriterion
+        """
+        if self.elastic is not None:
+            return self
+        return MaximumStrainCriterion(material.elastic, self.through_thickness)
+
+    def evaluate(self, stress, strength):
+        """Evaluate the criterion at one stress state.
+
+        Parameters
+        ----------
+        stress : array_like
+            Stress in material axes: plane [s1, s2, t12] or 3D Voigt
+            [s1, s2, s3, t23, t13, t12] [Pa].
+        strength : StrengthProperties3D
+            Ply strengths; each allowable strain is the strength over the modulus.
+
+        Returns
+        -------
+        FailureResult
+
+        Raises
+        ------
+        ValueError
+            If ``stress`` has other than 3 or 6 components, or the criterion has no
+            elastic constants.
+        """
+        s = _as_stress(stress)
+        if self._matrix is None:
+            raise ValueError("MaximumStrainCriterion needs the ply's elastic constants: build it with "
+                             "MaximumStrainCriterion(card.elastic) or call for_material(card)")
+        return replace(MaximumStressCriterion().evaluate(self._matrix @ s, strength), criterion=self.name)
+
+    def __repr__(self) -> str:
+        return f"MaximumStrainCriterion({self.elastic!r}, through_thickness={self.through_thickness})"
 
 
 class TsaiHillCriterion(FailureCriterion):
@@ -455,26 +564,54 @@ class DelaminationOnsetCriterion(FailureCriterion):
     Only tensile through-thickness stress opens an interface; by default
     compression is ignored. With ``compression_factor`` > 0, compression adds
     ``compression_factor * (s3 / Zc)^2``. The through-thickness stresses should
-    come from an equilibrium-based recovery: the constitutive shell stresses have
+    come from equilibrium (``interlaminar_stress``): the constitutive shell stresses have
     no s3 and, under FSDT, a poor interlaminar shear [R9].
+
+    With ``shear_enhancement`` > 0, compression also raises both shear strengths,
+    as friction would: S13 and S23 become ``S + shear_enhancement * <-s3>_+``. The
+    index is then no longer quadratic in the load, and ``strength_ratio`` scales
+    the compression together with the shear. Where the compression is a fixed
+    clamping stress, read ``index`` instead: the shear alone can grow by
+    ``1 / sqrt(index)`` when ``compression_factor`` is 0.
 
     Parameters
     ----------
     compression_factor : float, optional
         Weight of through-thickness compression. Default 0.
+    shear_enhancement : float, optional
+        Rise in interlaminar shear strength per unit of through-thickness
+        compression, measured for the material. Default 0, which is conservative.
+        The rise has no upper limit, so use it only within the range of compression
+        that was tested.
 
     Raises
     ------
     ValueError
-        If ``compression_factor`` is negative.
+        If ``compression_factor`` is negative, or ``shear_enhancement`` is negative
+        or not finite.
+
+    Examples
+    --------
+    A shear stress at the strength, with and without 50 MPa of compression:
+
+    >>> from laminate_constitutive_model import DelaminationOnsetCriterion, StrengthProperties3D
+    >>> strength = StrengthProperties3D(2000e6, 1500e6, 60e6, 200e6, 90e6)
+    >>> stress = [0.0, 0.0, -50e6, 0.0, 90e6, 0.0]
+    >>> DelaminationOnsetCriterion().evaluate(stress, strength).index
+    1.0
+    >>> round(DelaminationOnsetCriterion(shear_enhancement=0.3).evaluate(stress, strength).index, 3)
+    0.735
     """
 
     name = "delamination"
 
-    def __init__(self, compression_factor: float = 0.0):
+    def __init__(self, compression_factor: float = 0.0, shear_enhancement: float = 0.0):
         if compression_factor < 0.0:
             raise ValueError("compression_factor must be >= 0")
+        if not 0.0 <= shear_enhancement < float("inf"):
+            raise ValueError("shear_enhancement must be finite and >= 0")
         self.compression_factor = float(compression_factor)
+        self.shear_enhancement = float(shear_enhancement)
 
     def _terms(self, s, st) -> Dict[str, float]:
         s3, t23, t13 = s[2], s[3], s[4]
@@ -482,7 +619,38 @@ class DelaminationOnsetCriterion(FailureCriterion):
             normal = (s3 / st.Zt) ** 2
         else:
             normal = self.compression_factor * (s3 / st.Zc) ** 2
-        return {"normal": float(normal), "shear": float((t13 / st.S13) ** 2 + (t23 / st.S23) ** 2)}
+        rise = self.shear_enhancement * max(-s3, 0.0)
+        shear = (t13 / (st.S13 + rise)) ** 2 + (t23 / (st.S23 + rise)) ** 2
+        return {"normal": float(normal), "shear": float(shear)}
+
+    def _strength_ratio(self, s, st, index: float) -> float:
+        """Smallest load factor at which the index reaches 1."""
+        rise = self.shear_enhancement * max(-s[2], 0.0)
+        if rise == 0.0:
+            # homogeneous quadratic: f(lambda s) = lambda^2 f(s)
+            return _quadratic_ratio(index)
+        # With the exposure x = 1 / lambda the condition is
+        # g(x) = sum (t / (x S + rise))^2 + (normal / x)^2 = 1.
+        # g is convex and falls with x, so Newton steps from the left of the root
+        # rise to it without overshoot.
+        shear = np.abs([s[4], s[3]])
+        strength = np.array([st.S13, st.S23])
+        normal = np.sqrt(self.compression_factor) * -s[2] / st.Zc
+        if normal == 0.0 and np.sum((shear / rise) ** 2) <= 1.0:
+            return float("inf")  # the strength grows at least as fast as the shear
+        x = max(0.0, normal, *((shear - rise) / strength))
+        for _ in range(100):
+            resisting = x * strength + rise
+            g = np.sum((shear / resisting) ** 2)
+            slope = -2.0 * np.sum(shear**2 * strength / resisting**3)
+            if normal > 0.0:
+                g += (normal / x) ** 2
+                slope -= 2.0 * normal**2 / x**3
+            step = (1.0 - g) / slope
+            x += step
+            if step <= 1e-15 * x:
+                break
+        return float(1.0 / x)
 
     def evaluate(self, stress, strength):
         """Evaluate the criterion at one stress state.
@@ -507,12 +675,12 @@ class DelaminationOnsetCriterion(FailureCriterion):
         s = _as_stress(stress)
         index = sum(self._terms(s, strength).values())
         mode = FailureMode.DELAMINATION if index > 0.0 else FailureMode.NONE
-        # homogeneous quadratic: f(lambda s) = lambda^2 f(s)
-        return FailureResult(self.name, float(index), _quadratic_ratio(index), mode,
+        return FailureResult(self.name, float(index), self._strength_ratio(s, strength, index), mode,
                              {FailureMode.DELAMINATION.value: float(index)})
 
     def __repr__(self) -> str:
-        return f"DelaminationOnsetCriterion(compression_factor={self.compression_factor})"
+        return (f"DelaminationOnsetCriterion(compression_factor={self.compression_factor}, "
+                f"shear_enhancement={self.shear_enhancement})")
 
 
 class PuckCriterion(FailureCriterion):
@@ -586,6 +754,7 @@ CriterionFactory = Callable[[], FailureCriterion]
 
 CRITERIA: Dict[str, CriterionFactory] = {
     "max_stress": MaximumStressCriterion,
+    "max_strain": MaximumStrainCriterion,
     "tsai_hill": TsaiHillCriterion,
     "tsai_wu": TsaiWuCriterion,
     "hashin_2d": lambda: HashinCriterion("2d"),
@@ -635,8 +804,11 @@ def available_criteria() -> list:
 def create_criterion(name: str) -> FailureCriterion:
     """A new criterion from its registered name.
 
-    The built-in names are ``"max_stress"``, ``"tsai_hill"``, ``"tsai_wu"``,
-    ``"hashin_2d"``, ``"hashin_3d"``, ``"delamination"`` and ``"puck"``.
+    The built-in names are ``"max_stress"``, ``"max_strain"``, ``"tsai_hill"``,
+    ``"tsai_wu"``, ``"hashin_2d"``, ``"hashin_3d"``, ``"delamination"`` and ``"puck"``.
+    ``"max_strain"`` also needs the ply's elastic constants, which
+    :func:`first_ply_failure` gives it; elsewhere call its
+    :meth:`~FailureCriterion.for_material` first.
 
     Parameters
     ----------

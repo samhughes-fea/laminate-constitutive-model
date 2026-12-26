@@ -5,49 +5,45 @@ holds the live state; this page says why.
 
 ## Next
 
-- **Move the pins.** 0.12.0 adds the layup derivatives of the transverse shear
-  stiffness (R12 Section 3.6), which anisotropic-section-model's thin-walled Mindlin
-  GBT derivatives (its package B3.5) pin. 0.11.0 adds ply loss factors and the loss stiffness
-  (R1 Section 3.10), which anisotropic-section-model's section damping matrix (its
-  parity package A4) pins. 0.10.0 adds the general anisotropic ply stiffness, the full
+- **Move plybook's pin.** plybook still pins `v0.8.0`. Its release gate (P8) and design
+  map (P10) build on what 0.10.0 added: the general anisotropic ply stiffness, the full
   expansion tensor, per-ply through-thickness profiles with an eigenstrain and the
-  layup derivatives ([R12](../r/R12_layup_derivatives.md)), which plybook's release
-  gate (P8) and design map (P10) and anisotropic-section-model's generalised section
-  build on. plybook, anisotropic-section-model and shell-fem move their pins to
-  `v0.10.0` ([D4](D4_releases.md)); [D1](D1_architecture.md) states what each
-  consumer takes. 1d-fem uses none of 0.10.0 and moves only when it next needs new
-  API.
-- **Remove the old package name.** `composite_laminate_model` has warned since 0.2.0
-  and says it goes "in the next minor release"; 0.4.0 kept it. Removing it needs only
-  a check that no consumer still imports it ([D1](D1_architecture.md)).
+  layup derivatives ([R12](../r/R12_layup_derivatives.md)). It should move to the
+  latest release ([D4](D4_releases.md)). shell-fem, anisotropic-section-model and
+  1d-fem already pin `v0.12.0`. [D1](D1_architecture.md) states what each consumer
+  takes.
+- **Edges and ply drops.** The straight free edge ([R13](../r/R13_free_edge.md)) comes
+  first; its energy release rate with a mixed-mode toughness, holes and square ply drops
+  follow ([0005](../decisions/0005-edge-stress-fields.md)).
+- **Move the other pins when they need 0.13.0.** It adds enriched and interlaminar ply
+  stresses ([R8](../r/R8_ply_recovery.md)), the maximum strain criterion and exposures
+  per failure mode ([R9](../r/R9_failure.md)). Removing the old import name affects no
+  consumer: none imports it.
 
 ## Later
 
 - **One home for ply behaviour.** Other repositories of the suite still carry their
   own copies of parts of this package (ply stiffness, failure checks). Moving them onto
   this package's public API keeps one definition of each law in the suite.
-  Under way for anisotropic-section-model: `MaterialStrength`, `from_ply_constants`
-  and the general 3D rotation (#72) replace its `PlyStrength`, `card_from_constants`
-  and wall rotation; it moves onto them after the next release.
-- **More published checks in V.** Each criterion and theory should have a published
-  reference case beside its closed-form checks, as AGENTS.md asks of new failure
-  criteria.
-- **Delamination growth and fatigue laws** ([0006](../decisions/0006-interface-laws.md)).
-  They start once the energy release rate at a free edge and its mixed-mode toughness are
-  merged, one issue and one pull request each, in this order:
-  1. *Fatigue onset*, checked against the onset curves of Ratcliffe and Johnston (2014) at
-     five mode ratios.
-  2. *Growth rate*, checked against the Paris-law constants of Harper and Hallett (2015)
-     and the growth data of Ratcliffe and Johnston. A mixed-mode blend is the caller's
-     choice, with no default.
-  3. *Cohesive law*, checked for the enclosed energy at every mode ratio, its tangent and
-     damage that never falls. Last, because nothing uses it until shell-fem has cohesive
-     elements.
+  anisotropic-section-model now uses `MaterialStrength` and the general 3D rotation
+  (0.7.0) and has deprecated its own `PlyStrength`.
+- **More published checks in V.** Every strength criterion and the curvature after cure
+  now have a published reference case ([V3](../v/V3_hygrothermal.md),
+  [V4](../v/V4_failure_criteria.md)). Delamination onset has one for the shear strength
+  under compression only.
+- **Cohesive law of a ply interface** ([0006](../decisions/0006-cohesive-law.md)). It
+  starts once the energy release rate at a free edge and its mixed-mode toughness are
+  merged. Checks: the enclosed energy equals the toughness at every mode ratio, the
+  tangent matches finite differences, damage never falls, and the pure modes match the
+  constants of Harper and Hallett (2015). Nothing uses it until shell-fem has cohesive
+  elements.
 
 ## Not planned
 
 Out of scope by decision; see [D5](../decisions/README.md):
 
-- Ply fatigue, constant-life diagrams, load spectra and damage sums ([0002](../decisions/0002-no-fatigue.md)).
+- Fatigue of any kind, constant-life diagrams included ([0002](../decisions/0002-no-fatigue.md)). Delamination
+  fatigue onset and growth rate belong in a separate fatigue repository
+  ([0006](../decisions/0006-cohesive-law.md)).
 - Progressive damage and stiffness degradation of plies ([0003](../decisions/0003-no-progressive-damage.md)).
 - A higher-order equivalent-single-layer theory such as Reddy's third-order ([0004](../decisions/0004-no-third-order-theory.md)).

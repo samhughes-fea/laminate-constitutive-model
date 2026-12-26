@@ -41,7 +41,7 @@
   "members": {
    "evaluate": "(self, stress, strength)"
   },
-  "signature": "(compression_factor: 'float' = 0.0)"
+  "signature": "(compression_factor: 'float' = 0.0, shear_enhancement: 'float' = 0.0)"
  },
  "laminate_constitutive_model.DuplicateMaterialError": {
   "kind": "class",
@@ -51,6 +51,13 @@
  "laminate_constitutive_model.EXPOSURE_CRITERIA": {
   "kind": "tuple",
   "signature": ""
+ },
+ "laminate_constitutive_model.EdgeDelamination": {
+  "kind": "class",
+  "members": {
+   "critical_interface": ""
+  },
+  "signature": "(distance: 'float', index: 'np.ndarray', strength_ratio: 'np.ndarray', stress: 'InterfaceStress') -> None"
  },
  "laminate_constitutive_model.ElasticMaterial3D": {
   "kind": "class",
@@ -102,7 +109,8 @@
  "laminate_constitutive_model.FailureCriterion": {
   "kind": "class",
   "members": {
-   "evaluate": "(self, stress, strength: 'StrengthProperties3D') -> 'FailureResult'"
+   "evaluate": "(self, stress, strength: 'StrengthProperties3D') -> 'FailureResult'",
+   "for_material": "(self, material: 'MaterialCard') -> 'FailureCriterion'"
   },
   "signature": "()"
  },
@@ -125,6 +133,28 @@
    "fails": ""
   },
   "signature": "(load_factor: 'float', margin: 'float', ply_index: 'int', position: 'str', z: 'float', criterion: 'str', mode: 'FailureMode', result: 'FailureResult', stress_material: 'np.ndarray', load_factors: 'np.ndarray', sample_ply_index: 'np.ndarray', sample_position: 'np.ndarray') -> None"
+ },
+ "laminate_constitutive_model.FreeEdge": {
+  "kind": "class",
+  "members": {
+   "decay_length": "",
+   "edge_angle": "",
+   "laminate": "",
+   "solve": "(self, eps0: 'ArrayLike', kappa: 'ArrayLike' = (0.0, 0.0, 0.0), *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> \"'FreeEdgeField'\""
+  },
+  "signature": "(laminate: 'Laminate', edge_angle: 'float' = 0.0, *, elements_per_ply: 'int' = 4)"
+ },
+ "laminate_constitutive_model.FreeEdgeField": {
+  "kind": "class",
+  "members": {
+   "delamination": "(self, averaging_distance: 'float', criterion: 'Optional[FailureCriterion]' = None) -> 'EdgeDelamination'",
+   "edge": "",
+   "edge_resultants": "",
+   "interface_stress": "(self, distance: 'float', *, average: 'bool' = False) -> 'InterfaceStress'",
+   "strain": "",
+   "stress": "(self, distance: 'float', z: 'float', side: 'str' = 'above', *, average: 'bool' = False) -> 'np.ndarray'"
+  },
+  "signature": "(edge: 'FreeEdge', amplitudes: 'np.ndarray', strain: 'np.ndarray', resultants: 'np.ndarray', far: 'Callable[[int, float], np.ndarray]', corner: 'np.ndarray')"
  },
  "laminate_constitutive_model.GRADIENT_CRITERIA": {
   "kind": "tuple",
@@ -187,6 +217,18 @@
    "temperature_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'float'"
   },
   "signature": "(delta_temperature: 'float' = 0.0, delta_moisture: 'float' = 0.0, temperature_gradient: 'float' = 0.0, moisture_gradient: 'float' = 0.0) -> None"
+ },
+ "laminate_constitutive_model.InterfaceStress": {
+  "kind": "class",
+  "members": {},
+  "signature": "(z: 'np.ndarray', traction: 'np.ndarray', below: 'np.ndarray', above: 'np.ndarray') -> None"
+ },
+ "laminate_constitutive_model.InterlaminarStress": {
+  "kind": "class",
+  "members": {
+   "with_in_plane": "(self, stress_material) -> 'np.ndarray'"
+  },
+  "signature": "(ply_index: 'np.ndarray', z: 'np.ndarray', shear_global: 'np.ndarray', shear_material: 'np.ndarray', sigma_z: 'Optional[np.ndarray]', integrated_top: 'np.ndarray') -> None"
  },
  "laminate_constitutive_model.KinematicModel": {
   "kind": "class",
@@ -275,6 +317,14 @@
   "kind": "class",
   "members": {},
   "signature": "(strength: 'StrengthProperties3D', tsai_wu_interaction: 'Union[str, float]' = 'tsai-wu', puck: 'PuckParameters' = PuckParameters(p_TL_t=0.3, p_TL_c=0.25, p_TT=0.25)) -> None"
+ },
+ "laminate_constitutive_model.MaximumStrainCriterion": {
+  "kind": "class",
+  "members": {
+   "evaluate": "(self, stress, strength)",
+   "for_material": "(self, material: 'MaterialCard') -> 'FailureCriterion'"
+  },
+  "signature": "(elastic: 'Optional[ElasticMaterial3D]' = None, through_thickness: 'bool' = False)"
  },
  "laminate_constitutive_model.MaximumStressCriterion": {
   "kind": "class",
@@ -546,6 +596,14 @@
   "kind": "function",
   "signature": "(laminate: \"'Laminate'\", fixed_surface: 'str' = 'mid-plane') -> 'np.ndarray'"
  },
+ "laminate_constitutive_model.interlaminar_stress": {
+  "kind": "function",
+  "signature": "(laminate: 'Laminate', de_dx, de_dy, *, d2e_dx2=None, d2e_dxdy=None, d2e_dy2=None, section: 'Optional[SectionModel | GeneralizedSection]' = None, bottom=(0.0, 0.0, 0.0), top=None, points_per_ply: 'int' = 3) -> 'InterlaminarStress'"
+ },
+ "laminate_constitutive_model.interlaminar_stress_from_resultants": {
+  "kind": "function",
+  "signature": "(laminate: 'Laminate', dR_dx, dR_dy, *, d2R_dx2=None, d2R_dxdy=None, d2R_dy2=None, bottom=(0.0, 0.0, 0.0), top=None, points_per_ply: 'int' = 3) -> 'InterlaminarStress'"
+ },
  "laminate_constitutive_model.is_monoclinic_z": {
   "kind": "function",
   "signature": "(C: 'ArrayLike', rtol: 'float' = 1e-10) -> 'bool'"
@@ -561,6 +619,14 @@
  "laminate_constitutive_model.laminate_compliance": {
   "kind": "function",
   "signature": "(laminate: 'Laminate') -> 'np.ndarray'"
+ },
+ "laminate_constitutive_model.max_strain_exposure": {
+  "kind": "function",
+  "signature": "(stress, strength: 'StrengthProperties3D', elastic: 'ElasticMaterial3D', through_thickness: 'bool' = False) -> 'Tuple[np.ndarray, np.ndarray]'"
+ },
+ "laminate_constitutive_model.max_strain_exposure_gradient": {
+  "kind": "function",
+  "signature": "(stress, strength: 'StrengthProperties3D', elastic: 'ElasticMaterial3D', through_thickness: 'bool' = False) -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'"
  },
  "laminate_constitutive_model.max_stress_exposure": {
   "kind": "function",

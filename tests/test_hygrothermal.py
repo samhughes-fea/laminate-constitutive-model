@@ -18,6 +18,7 @@ from laminate_constitutive_model import (
     Ply,
     TemperatureDependentMaterial,
     rotate_stiffness_3d,
+    solve_strains,
     strain_rotation_3d,
 )
 
@@ -93,6 +94,20 @@ def test_free_single_ply_expands_without_curvature(cfrp):
 
 
 # --------------------------------------------------- full expansion tensor (#114)
+
+
+@pytest.mark.parametrize("plies_per_angle, published", [(2, 6.05), (4, 3.05)])
+def test_cured_curvature_matches_hyer(cfrp, plies_per_angle, published):
+    """Hyer (1981): classical-theory curvature of [0n/90n] T300/5208 cooled from 177 to 21 degC.
+
+    Read from point A of his figures 2 and 3, to about 0.03 1/m. He does not print the ply
+    thickness; 0.125 mm is the one that reproduces his critical side lengths of 35 and 71 mm.
+    """
+    card = replace(cfrp, hygrothermal=HygrothermalProperties(alpha1=-0.106e-6, alpha2=25.6e-6))
+    lam = Laminate.from_angles(card, [0] * plies_per_angle + [90] * plies_per_angle, 0.125e-3)
+    _, kappa = solve_strains(lam, state=HygrothermalState(delta_temperature=21.0 - 177.0))
+    # a saddle; the 90 degree plies on top contract more along x, so kappa_x is negative
+    assert np.allclose(kappa, [-published, published, 0.0], atol=0.02 * published)
 
 
 def test_from_vectors_round_trip():

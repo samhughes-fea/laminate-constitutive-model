@@ -35,6 +35,11 @@ puts each theory on that plate (R10 Section 3.6).
   stacks is asserted, separately at $a/h = 4$ and over $a/h = 10$ to 100, with a
   little margin. These are not accuracy targets: they record what the theory gives,
   so that a change in the code that makes a theory worse fails CI.
+- **Sandwich plate.** For 1 mm 0° T300/5208 faces on a 20 mm foam core, the centre
+  deflection of FSDT with the equilibrium shear correction (R4.13) is compared with
+  Pagano's solution at $a/h$ = 10, 20, 50 and 100.
+  [Example 14](../examples/14_sandwich_shear.md) plots it beside CLPT, FSDT with
+  $k = 5/6$ and RZT.
 
 ## Results
 

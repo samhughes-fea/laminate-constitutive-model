@@ -10,16 +10,26 @@
 - **Failure is evaluated, not followed.** The criteria report an index, a strength
   ratio and a mode at one stress state; what happens after first-ply failure is the
   caller's choice.
-- **Delamination is checked at static onset only.** There is no crack growth, no fatigue
-  life and no cohesive law yet; laws at a point for all three are planned
-  ([0006](../decisions/0006-interface-laws.md)).
+- **Delamination is checked at static onset only.** There is no cohesive law
+  yet; one is planned. Fatigue onset and crack growth rate belong in a separate
+  repository ([0006](../decisions/0006-cohesive-law.md)).
 - **Zig-zag and layerwise ply stresses** need the section and the gradients of its
   extra fields; from ε⁰ and κ alone `ply_stress_strain` gives ε⁰ + zκ, which is wrong
   for those theories [R8].
 - **Plane stress in ply recovery.** `ply_stress_strain` returns the in-plane
+- **Maximum strain checks the in-plane and shear strains only,** unless
+  `through_thickness=True`, and its allowables are strength / modulus (R9 Section 6).
   stress. Transverse shear stress through the thickness comes from each theory's
-  recovery (`transverse_shear_stress`) [R4 to R6]; through-thickness normal stress
-  σ33 comes only from Pagano's solution.
+  recovery (`transverse_shear_stress`) [R4 to R6]. For interlaminar shear and
+  through-thickness normal stress σz use `interlaminar_stress`.
+- **Interlaminar stress** needs the in-plane gradients of the strains or resultants, and
+  second gradients for σz. It does not hold within about one thickness of a free edge,
+  hole or ply drop (use `FreeEdge` at a free edge), and leaves out the σz caused by the curvature of a curved laminate
+  [R8].
+- **Free edges** are straight, or curved with a radius much larger than the laminate
+  thickness, and further than the boundary layer from anything else. The onset check needs
+  an averaging distance fitted to test data for the material. Energy release rates, holes and ply drops
+  are not covered yet [R13].
 - **Pagano's solution** covers simply supported cross-ply plates (plies at 0° and
   90°) under a sinusoidal load.
 - **Temperature dependence** is linear interpolation between tabulated cards, with
@@ -36,3 +46,6 @@ Laminate quantities are small dense matrices. For an eight-ply laminate on one c
 a layerwise one about 0.7 ms. For many stress states use the array exposures (`ply_exposures` and
 the per-criterion functions), which are vectorised over any leading shape, rather
 than a Python loop over `FailureCriterion.evaluate`.
+
+`FreeEdge` is the exception: it takes about 0.1 s for 8 plies, 0.5 s for 16 and 5 s for 50,
+once for each laminate and edge direction.
