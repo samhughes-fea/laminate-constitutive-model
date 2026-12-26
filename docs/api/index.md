@@ -15,6 +15,7 @@ hygrothermal
 derivatives
 failure
 free_edge
+edge_delamination
 analysis
 verification
 ```

@@ -20,6 +20,7 @@ back.
 | [V7](V7_theories_vs_pagano.md) | Plate theories against Pagano | Navier solutions of CLPT and FSDT, error of each theory against the exact solution over a/h | R3–R6, R10 | `test_navier.py` |
 | [V8](V8_layup_derivatives.md) | Layup derivatives | Q̄ against its invariant form; ABD, free resultants and transverse shear against central differences; a thickness scaling law | R12 | `test_layup_derivatives.py` |
 | [V9](V9_free_edge.md) | Stresses at a straight free edge | A section mesh in tension, bending, torsion and cooling, a published fit, equilibrium, convergence | R13 | `test_free_edge.py` |
+| [V10](V10_edge_delamination.md) | Energy release rate of an edge delamination | Published mode splits, laminate-theory energy, the energy at a finite length | R14 | `test_edge_delamination.py` |
 
 Each page states its method and shows a table of checks: the reference, the error
 measured, the tolerance and the test. The tables are written by
@@ -41,6 +42,7 @@ V6_pagano_recovery
 V7_theories_vs_pagano
 V8_layup_derivatives
 V9_free_edge
+V10_edge_delamination
 ```
 
 The finite-element checks of these laws (Navier, Pagano,

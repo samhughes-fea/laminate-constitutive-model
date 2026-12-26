@@ -18,8 +18,8 @@ and laminates, on its own.
   zig-zag, layerwise) as generalised section matrices.
 - Ply stress and strain recovery, interlaminar stress from equilibrium, failure criteria and array exposures.
 - Stress fields near a laminate's edge that depend only on the laminates, the
-  distance and the loads: a straight free edge, and later the energy release rate
-  there, holes and ply drops ([decision 0005](docs/decisions/0005-edge-stress-fields.md)).
+  distance and the loads: a straight free edge and the energy release rate
+  there, and later holes and ply drops ([decision 0005](docs/decisions/0005-edge-stress-fields.md)).
 - Exact elasticity solutions used as benchmarks (Pagano's plate).
 
 ## Out of scope

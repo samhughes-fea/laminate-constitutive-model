@@ -28,6 +28,7 @@ from laminate_constitutive_model import (  # noqa: E402
     AnisotropicProperties3D,
     CLPTModel,
     DampingProperties,
+    DelaminatedEdge,
     DelaminationOnsetCriterion,
     ElasticProperties3D,
     FailureCriterion,
@@ -1846,6 +1847,119 @@ def _():
     field = FreeEdge(lam).solve(eps0, kappa)
     mid = ply_stress_strain(lam, eps0, kappa, positions=("mid",))
     return rel([field.stress(1.0, z)[[0, 1, 5]] for z in mid.z], mid.stress_global)
+
+
+# --- V10 Energy release rate of an edge delamination -----------------------------------
+
+PSI = 6894.757293168
+RAJU_PLY = 0.0054 * 0.0254
+RAJU_CARD = MaterialCard(
+    "graphite/epoxy", ElasticProperties3D(E1=19.5e6 * PSI, E2=1.48e6 * PSI, E3=1.48e6 * PSI, v12=0.3, v13=0.3, v23=0.49,
+                                          G12=0.8e6 * PSI, G13=0.8e6 * PSI, G23=0.497e6 * PSI), None,
+    hygrothermal=HygrothermalProperties(-0.4e-6, 26e-6, 26e-6))
+RAJU_STACK = [0, 35, -35, 90, 90, -35, 35, 0]
+
+
+def _isotropic_card(E, v):
+    G = 0.5 * E / (1.0 + v)
+    return MaterialCard("isotropic", ElasticProperties3D(E1=E, E2=E, E3=E, v12=v, v13=v, v23=v, G12=G, G13=G, G23=G), None)
+
+
+def _isotropic_pair(stiff):
+    a, b = Ply(_isotropic_card(10e6 * PSI, 0.3), RAJU_PLY), Ply(_isotropic_card(stiff * PSI, 0.0), RAJU_PLY)
+    return Laminate([a] * 3 + [b] * 2 + [a] * 3)
+
+
+# laminate, length in plies, reference modulus [Pa], G / (eps^2 t E), then closure length in plies: shares of I, II, III [%]
+RAJU_MODES = {
+    "[0/35/-35/90]s, both 35/90 interfaces, 20 plies long (Table 1)": (
+        lambda: Laminate.from_angles(RAJU_CARD, RAJU_STACK, RAJU_PLY), 20.0, 19.5e6 * PSI, 0.0406,
+        {0.5: (21.22, 79.98, -1.20), 0.25: (22.41, 78.82, -1.23), 0.125: (23.49, 77.76, -1.25),
+         0.0625: (24.65, 76.58, -1.24)}, 1.0, "test_modes_match_raju_crews_and_aminpour"),
+    "two isotropic materials without oscillation (Table 2)": (
+        lambda: _isotropic_pair(19.231e6), None, 10e6 * PSI, 0.0137,
+        {0.25: (39.20, 60.80, 0.0), 0.125: (39.21, 60.70, 0.0), 0.0625: (39.19, 60.81, 0.0)}, 0.2,
+        "test_isotropic_pair_matches_raju_crews_and_aminpour"),
+    "two isotropic materials with oscillation (Table 3)": (
+        lambda: _isotropic_pair(30e6), None, 10e6 * PSI, 0.0177,
+        {0.25: (47.81, 52.19, 0.0), 0.125: (49.44, 50.56, 0.0), 0.0625: (51.06, 49.94, 0.0)}, 0.2,
+        "test_isotropic_pair_matches_raju_crews_and_aminpour"),
+}
+
+
+def _register_modes(name, make, plies, modulus, total, table, points, test):
+    def field():
+        length = None if plies is None else plies * RAJU_PLY
+        return DelaminatedEdge(make(), [2, 4], length=length, elements_per_ply=8).solve([1e-3, 0.0, 0.0])
+
+    @check("V10", f"{name}: share of mode I, in fractions of G", "Raju, Crews and Aminpour (1987)", points / 100.0, test)
+    def _():
+        rates = [(field().energy_release_rate(d * RAJU_PLY), row) for d, row in table.items()]
+        return max(abs(G.G_I[0] / G.total[0] - row[0] / 100.0) for G, row in rates)
+
+    @check("V10", f"{name}: total of both interfaces", "Raju, Crews and Aminpour (1987)", 5e-3, test)
+    def _():
+        return rel(field().energy_release_rate(0.25 * RAJU_PLY).total.sum() / (1e-6 * 8.0 * RAJU_PLY * modulus), total)
+
+
+for _name, _case in RAJU_MODES.items():
+    _register_modes(_name, *_case)
+
+
+def _register_cooled(name, cooled, total, opening, tolerance):
+    def rate():
+        card = MaterialCard(
+            "T300/5208", ElasticProperties3D(E1=18.7e6 * PSI, E2=1.23e6 * PSI, E3=1.23e6 * PSI, v12=0.292, v13=0.292,
+                                             v23=0.292, G12=0.832e6 * PSI, G13=0.832e6 * PSI, G23=0.832e6 * PSI), None,
+            hygrothermal=HygrothermalProperties(-0.41e-6, 26.8e-6, 26.8e-6))
+        h = 0.0053 * 0.0254
+        lam = Laminate.from_angles(card, [35, -35, 0, 90, 90, 0, -35, 35], h)
+        field = DelaminatedEdge(lam, [2, 4]).solve([0.00471, 0.0, 0.0], state=HygrothermalState(delta_temperature=cooled))
+        return field.energy_release_rate(0.25 * h)
+
+    source, test = "O'Brien, Raju and Garber (1985)", "test_cooled_laminate_matches_obrien"
+
+    @check("V10", f"[35/-35/0/90]s, {name}: share of mode I, in fractions of G", source, tolerance, test)
+    def _():
+        G = rate()
+        return abs(G.G_I[0] / G.total[0] - opening / total)
+
+    @check("V10", f"[35/-35/0/90]s, {name}: total of both interfaces", source, 0.06, test)
+    def _():
+        return rel(rate().total.sum() / (PSI * 0.0254), total)
+
+
+_register_cooled("strained by 0.471 %", 0.0, 0.674, 0.635, 0.005)
+_register_cooled("strained by 0.471 % and cooled by 156 K", -280.0 / 1.8, 1.053, 0.815, 0.025)
+
+
+@check("V10", "[0/30/90/-45], offset, cooled with a gradient, edge at 20°: modes summed against the energy of laminate theory",
+       "laminate theory", 1e-5, "test_modes_sum_to_the_energy_of_laminate_theory")
+def _():
+    lam = Laminate.from_angles(RAJU_CARD, [0, 30, 90, -45], RAJU_PLY, offset=0.4e-3)
+    state = HygrothermalState(delta_temperature=-150.0, temperature_gradient=1e4)
+    field = DelaminatedEdge(lam, 1, 20.0).solve([1e-3, 0.0, 0.0], [1.0, 0.0, 0.5], state=state)
+    return max(rel(field.energy_release_rate(d * RAJU_PLY).total.sum(), field.classical_total) for d in (0.1, 1.0))
+
+
+@check("V10", "[30/-60/90/0], delaminated over 1 ply: G against the derivative of the energy released with the length",
+       "energy balance", 2e-3, "test_finite_length_is_the_derivative_of_the_energy")
+def _():
+    lam, strain = Laminate.from_angles(RAJU_CARD, [30, -60, 90, 0], RAJU_PLY), [3e-3, 0.0, 0.0]
+    intact = FreeEdge(lam, elements_per_ply=8).solve(strain)
+
+    def energy(length):
+        crack = DelaminatedEdge(lam, 2, length=length, elements_per_ply=8).solve(strain)
+        x, w = np.polynomial.legendre.leggauss(24)
+        c = 0.5 * (1.0 + x)
+        n, weight = length * c**3, 1.5 * length * c**2 * w
+        stress = np.array([intact.interface_stress(d).traction[2][::-1] for d in n])
+        corner = length * intact.interface_stress(length, average=True).traction[2][::-1] - weight @ stress
+        return 0.5 * (np.einsum("i,ij,ij", weight, stress, crack.opening(length - n)[0])
+                      + corner @ crack.opening(length)[0, 0])
+
+    G = DelaminatedEdge(lam, 2, length=RAJU_PLY, elements_per_ply=8).solve(strain).energy_release_rate(0.05 * RAJU_PLY)
+    return rel(G.total, [(energy(1.01 * RAJU_PLY) - energy(0.99 * RAJU_PLY)) / (0.02 * RAJU_PLY)])
 
 
 def write_theory_grid() -> None:

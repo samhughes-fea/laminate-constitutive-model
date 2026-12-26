@@ -77,6 +77,15 @@ def _three(value: ArrayLike, name: str) -> np.ndarray:
     return v
 
 
+def _free_edge_strain(abd: np.ndarray, strain: np.ndarray, free_load: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+    """The strain in edge axes with [eps_t, kappa_t, kappa_tn] kept and N_n = N_tn = M_n = 0 (R13.1), and the
+    [N_n, N_tn, M_n] of the strain that was given."""
+    keep, find = [0, 3, 5], [1, 2, 4]
+    e = strain.copy()
+    e[find] = np.linalg.solve(abd[np.ix_(find, find)], free_load[find] - abd[np.ix_(find, keep)] @ e[keep])
+    return e, (abd @ strain - free_load)[find]
+
+
 @dataclass(frozen=True)
 class InterfaceStress:
     """The stress at every ply interface, at or averaged over a distance from the edge.
@@ -239,6 +248,45 @@ class FreeEdge:
             raise RuntimeError("the free-edge eigenproblem is too ill-conditioned for this laminate")
         self._lam, self._U, self._F = lam[decaying], V[:size, decaying], V[size:, decaying]
 
+    def _edge_abd(self, laminate: Laminate, strain: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+        """The ABD matrix of ``laminate`` and a strain [eps0, kappa], turned into edge axes."""
+        plane = np.ix_(_PLANE, _PLANE)
+        Ts = np.kron(np.eye(2), stress_rotation_3d(self._angle)[plane])
+        Te = np.kron(np.eye(2), strain_rotation_3d(self._angle)[plane])
+        return Ts @ integrate_abd(laminate) @ np.linalg.inv(Te), Te @ strain
+
+    def _classical(self, e: np.ndarray, state: Optional[ThroughThicknessState], engine: HygrothermalEngine
+                   ) -> Callable[[int, float], np.ndarray]:
+        """Classical stress [tt, nn, tn] in ply k at height z, for the strain ``e`` in edge axes [Pa] (R13.2)."""
+        plane = np.ix_(_PLANE, _PLANE)
+        to_stress, to_strain = stress_rotation_3d(self._angle)[plane], strain_rotation_3d(self._angle)[plane]
+        lam = self._laminate
+        reduced = [to_stress @ p.Q_bar @ np.linalg.inv(to_strain) for p in lam.plies]
+
+        def far(k: int, z: float) -> np.ndarray:
+            strain = e[:3] + z * e[3:]
+            if state is not None:
+                strain = strain - to_strain @ engine.free_strain_in_ply(lam, k, state, z)
+            return reduced[k] @ strain
+
+        return far
+
+    def _face_load(self, far: Callable[[int, float], np.ndarray]) -> Tuple[np.ndarray, np.ndarray]:
+        """Nodal forces of a classical stress on a face n = constant, and the part of the element under
+        each interface at the interface's node (R13.7)."""
+        ne = len(self._nodes) - 1
+        load, corner = np.zeros(3 * (2 * ne + 1)), np.zeros((self._laminate.n_plies - 1, 3))
+        for i in range(ne):
+            _, h, ix = self._element(i)
+            own = np.zeros(9)
+            for t, w in zip(*_GAUSS):
+                s = far(i // self._per_ply, (self._nodes[i] + 0.5 * h * (1.0 + t)) * self._h) / self._scale
+                own += 0.5 * h * w * np.kron(_shape(t)[0], [s[2], s[1], 0.0])
+            load[ix] += own
+            if (i + 1) % self._per_ply == 0 and i + 1 < ne:
+                corner[i // self._per_ply] = own[6:]
+        return load, corner
+
     def solve(
         self,
         eps0: ArrayLike,
@@ -274,45 +322,18 @@ class FreeEdge:
         ValueError
             If ``eps0`` or ``kappa`` is not three finite numbers.
         """
-        lam = self._laminate
         given = np.concatenate([_three(eps0, "eps0"), _three(kappa, "kappa")])
         engine = engine or HygrothermalEngine()
         active = state if state is not None and not state.is_null else None
-
-        plane = np.ix_(_PLANE, _PLANE)
-        to_stress, to_strain = stress_rotation_3d(self._angle)[plane], strain_rotation_3d(self._angle)[plane]
-        zero = np.zeros((3, 3))
-        Ts, Te = np.block([[to_stress, zero], [zero, to_stress]]), np.block([[to_strain, zero], [zero, to_strain]])
-        abd = Ts @ integrate_abd(lam) @ np.linalg.inv(Te)
-        free_load = np.zeros(6) if active is None else Ts @ engine.resultant_vector(lam, active)
-
-        # keep [eps_t, kappa_t, kappa_tn]; the others make N_n, N_tn and M_n zero
-        e = Te @ given
-        keep, find = [0, 3, 5], [1, 2, 4]
-        resultants = (abd @ e - free_load)[find]
-        e[find] = np.linalg.solve(abd[np.ix_(find, find)], free_load[find] - abd[np.ix_(find, keep)] @ e[keep])
-
-        reduced = [to_stress @ p.Q_bar @ np.linalg.inv(to_strain) for p in lam.plies]
-
-        def far(k: int, z: float) -> np.ndarray:
-            """Classical in-plane stress [tt, nn, tn] in ply k at height z [Pa]."""
-            strain = e[:3] + z * e[3:]
-            if active is not None:
-                strain = strain - to_strain @ engine.free_strain_in_ply(lam, k, active, z)
-            return reduced[k] @ strain
-
+        abd, strain = self._edge_abd(self._laminate, given)
+        to_stress = stress_rotation_3d(self._angle)[np.ix_(_PLANE, _PLANE)]
+        free_load = np.zeros(6)
+        if active is not None:
+            free_load = np.kron(np.eye(2), to_stress) @ engine.resultant_vector(self._laminate, active)
+        e, resultants = _free_edge_strain(abd, strain, free_load)
+        far = self._classical(e, active, engine)
         # the edge face is free: the decaying forces cancel the classical tractions
-        load = np.zeros(len(self._F))
-        corner = np.zeros((lam.n_plies - 1, 3))
-        for i in range(len(self._nodes) - 1):
-            _, h, ix = self._element(i)
-            own = np.zeros(9)
-            for t, w in zip(*_GAUSS):
-                s = far(i // self._per_ply, (self._nodes[i] + 0.5 * h * (1.0 + t)) * self._h) / self._scale
-                own += 0.5 * h * w * np.kron(_shape(t)[0], [s[2], s[1], 0.0])
-            load[ix] += own
-            if (i + 1) % self._per_ply == 0 and i + 1 < len(self._nodes) - 1:
-                corner[i // self._per_ply] = own[6:]
+        load, corner = self._face_load(far)
         # four force resultants of every solution vanish, so the system is consistent but not square
         a = np.linalg.lstsq(self._F, -load.astype(complex), rcond=1e-13)[0]
         for k, (ix, k0, k1, _, _) in enumerate(self._top_rows):
