@@ -17,9 +17,6 @@ holds the live state; this page says why.
   `v0.10.0` ([D4](D4_releases.md)); [D1](D1_architecture.md) states what each
   consumer takes. 1d-fem uses none of 0.10.0 and moves only when it next needs new
   API.
-- **Remove the old package name.** `composite_laminate_model` has warned since 0.2.0
-  and says it goes "in the next minor release"; 0.4.0 kept it. Removing it needs only
-  a check that no consumer still imports it ([D1](D1_architecture.md)).
 
 ## Later
 

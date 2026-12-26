@@ -14,6 +14,10 @@ All notable changes to this project are listed here. The format follows
 
 - CI: moves the shared test workflow to guidelines 2df95cc (decision G-0030, samhughes-fea/repository-guidelines#78), which carries the geometry kernel's CI speed-ups: one maths thread per pytest worker, better balanced workers, Python 3.11 before a merge and the other versions nightly, coverage on full runs only. (#135)
 
+### Removed
+
+- **Breaking:** the old import name `composite_laminate_model`, deprecated since 0.2.0. Import from `laminate_constitutive_model`, and the finite elements from `shell_fem` (U6). AGENTS.md drops rule 18, and rule 19 takes its number (#48, #PRNUM).
+
 ## [0.12.0] - 2026-12-17
 
 ### Added

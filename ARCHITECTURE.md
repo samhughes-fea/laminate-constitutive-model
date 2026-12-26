@@ -78,7 +78,7 @@ in `_tsai_wu` so that the two failure modules do not import each other at load t
 
 ## Rules that keep it this way
 
-These are hard rules 16 to 18 in [AGENTS.md](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/AGENTS.md):
+These are hard rules 16 and 17 in [AGENTS.md](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/AGENTS.md):
 
 - **NumPy only.** `src/` needs NumPy and the standard library and nothing else.
   `tests/test_import_boundary.py` walks every import in the source tree, including
@@ -88,9 +88,6 @@ These are hard rules 16 to 18 in [AGENTS.md](https://github.com/samhughes-fea/la
 - **Imports point down the suite.** implicit-geometry-kernel, plybook, shell-fem,
   anisotropic-section-model and 1d-fem build on this package; it imports none of
   them. The same test fails on any import of theirs.
-- **The old name is a shim.** `composite_laminate_model` re-exports this package,
-  with a `DeprecationWarning`, for code written before the split (0.2.0). It holds no
-  code of its own and goes in the next minor release.
 
 ## Consumers and the hand-off
 

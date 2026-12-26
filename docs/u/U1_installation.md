@@ -43,6 +43,3 @@ pip install -e ".[examples]"
 ```bash
 python -c "import laminate_constitutive_model as lcm; print(lcm.__version__)"
 ```
-
-The old import name `composite_laminate_model` still works with a deprecation
-warning ([U6](U6_stability.md)).
