@@ -38,7 +38,11 @@ Each file tests one module and backs the R and V pages named beside it.
 | `test_materials.py` | constants, compliance, admissibility, strengths, the library, 3D rotations | R1 | V1 |
 | `test_mechanics.py` | Q̄ by both routes, transverse shear rotation, plies, laminates | R2 | V1 |
 | `test_kinematics.py` | ABD, offsets, CLPT, FSDT, RZT, layerwise, generalised sections | R3–R6 | V1, V2 |
+| `test_anisotropic_material.py` | general 6 × 6 stiffness, monoclinic and orthotropic checks | R1 | V1 |
+| `test_damping.py` | loss factors and the loss stiffness | R1 | V1 |
 | `test_hygrothermal.py` | expansion coefficients, resultants, offsets, free ply | R7 | V3 |
+| `test_hygrothermal_profile.py` | per-ply profiles and eigenstrains | R7 | V3 |
+| `test_layup_derivatives.py` | derivatives with ply angle and thickness | R12 | V8 |
 | `test_temperature.py` | temperature tables and their limits | R7 | V3 |
 | `test_ply_stress_strain.py` | ply recovery and its resultants | R8 | V6 |
 | `test_failure_criteria.py` | the single-state criteria and the registry | R9 | V4 |
@@ -76,7 +80,7 @@ annotates it, and never moves down.
 
 | Level | mypy settings | Modules |
 |-------|---------------|---------|
-| 3, strict | `disallow_untyped_defs`, `disallow_incomplete_defs`, `check_untyped_defs` | the package root, `_tsai_wu`, `laminate_elasticity_3d`, `laminate_hygrothermal`, `laminate_hygrothermal_profile`, `laminate_materials`, `laminate_materials_3d`, `laminate_navier`, `stage_log` |
+| 3, strict | `disallow_untyped_defs`, `disallow_incomplete_defs`, `check_untyped_defs` | the package root, `_max_strain`, `_tsai_wu`, `laminate_elasticity_3d`, `laminate_hygrothermal`, `laminate_hygrothermal_profile`, `laminate_materials`, `laminate_materials_3d`, `laminate_navier`, `stage_log` |
 | 2, checked bodies | `check_untyped_defs`, `warn_unused_ignores` | `laminate_analysis`, `laminate_failure_criteria`, `laminate_kinematics`, `laminate_mechanics`, `laminate_ply_exposure`, `laminate_temperature`, `laminate_theories` |
 | 1, default | annotated functions only | none |
 

@@ -24,20 +24,26 @@ graph TD
     M3[laminate_materials_3d<br/>constants, strengths, 3D rotations]
     HT[laminate_hygrothermal<br/>expansion, free strain, resultants]
     HTP[laminate_hygrothermal_profile<br/>per-ply profiles, eigenstrain]
+    DAMP[laminate_damping<br/>loss factors, loss stiffness]
     MAT[laminate_materials<br/>material cards, library]
     MECH[laminate_mechanics<br/>Ply, Laminate, Q̄, invariants]
     KIN[laminate_kinematics<br/>ABD, CLPT, FSDT, RZT, layerwise, recovery]
     THY[laminate_theories<br/>theory registry, hierarchy]
+    DER[laminate_derivatives<br/>layup derivatives]
+    AN[laminate_analysis<br/>compliance, load solve, first-ply failure]
     TEMP[laminate_temperature<br/>temperature tables]
     E3D[laminate_elasticity_3d<br/>Pagano's plate]
     IL[laminate_interlaminar<br/>interlaminar stress from equilibrium]
     NAV[laminate_navier<br/>the theories on Pagano's plate]
     TW[_tsai_wu<br/>Tsai–Wu tensors]
+    MS[_max_strain<br/>maximum strain equivalent stress]
     EXP[laminate_ply_exposure<br/>array exposures, gradients, Puck]
     FC[laminate_failure_criteria<br/>single-state criteria, registry]
     LOG[stage_log<br/>stage timing]
     HT --> M3
     HTP --> HT
+    DAMP --> M3
+    MAT --> DAMP
     MAT --> HT
     MAT --> M3
     MECH --> MAT
@@ -46,12 +52,20 @@ graph TD
     KIN --> LOG
     THY --> KIN
     TEMP --> MECH
+    DER --> MECH
+    DER -. shear stiffness, at call time .-> KIN
+    AN --> KIN
+    AN --> FC
     E3D --> MECH
     NAV --> KIN
     IL --> KIN
     TW --> M3
     EXP --> TW
     FC --> TW
+    MS --> M3
+    EXP --> MS
+    FC --> MS
+    FC --> MAT
     FC -. Puck, at call time .-> EXP
 ```
 
@@ -69,6 +83,7 @@ graph TD
 | `laminate_elasticity_3d` | `PaganoPlate`, `PaganoProfile` | [R10](docs/r/R10_pagano.md) |
 | `laminate_navier` | `NavierPlate`, the Navier solution of any section model | [R10](docs/r/R10_pagano.md) Section 3.6 |
 | `_tsai_wu` | the Tsai–Wu strength tensors, shared by the two failure modules (private) | [R9](docs/r/R9_failure.md) |
+| `_max_strain` | the equivalent stress of the maximum strain criterion, shared likewise (private) | [R9](docs/r/R9_failure.md) |
 | `laminate_ply_exposure` | array exposures, their gradients, Puck's action-plane search | [R9](docs/r/R9_failure.md) |
 | `laminate_failure_criteria` | `FailureCriterion` and its subclasses, the criteria registry | [R9](docs/r/R9_failure.md) |
 | `stage_log` | wall-clock stage reports on one shared logger | – |
@@ -81,7 +96,7 @@ in `_tsai_wu` so that the two failure modules do not import each other at load t
 
 ## Rules that keep it this way
 
-These are hard rules 16 to 18 in [AGENTS.md](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/AGENTS.md):
+These are hard rules 16 and 17 in [AGENTS.md](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/AGENTS.md):
 
 - **NumPy only.** `src/` needs NumPy and the standard library and nothing else.
   `tests/test_import_boundary.py` walks every import in the source tree, including
@@ -91,9 +106,6 @@ These are hard rules 16 to 18 in [AGENTS.md](https://github.com/samhughes-fea/la
 - **Imports point down the suite.** implicit-geometry-kernel, plybook, shell-fem,
   anisotropic-section-model and 1d-fem build on this package; it imports none of
   them. The same test fails on any import of theirs.
-- **The old name is a shim.** `composite_laminate_model` re-exports this package,
-  with a `DeprecationWarning`, for code written before the split (0.2.0). It holds no
-  code of its own and goes in the next minor release.
 
 ## Consumers and the hand-off
 

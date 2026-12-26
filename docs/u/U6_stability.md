@@ -26,7 +26,6 @@ and [versioning](https://github.com/samhughes-fea/repository-guidelines/blob/mai
 
 | Name | Since | Replacement | Removed in |
 |---|---|---|---|
-| The package name `composite_laminate_model` | 0.2.0 | `laminate_constitutive_model` | the next minor release |
 | `apply_operating_temperature` | 0.9.0 | `shell_fem.apply_operating_temperature`, or `laminate_at_temperature` per element | a later minor release |
 
 ## Migrating from composite_laminate_model
@@ -41,5 +40,5 @@ is this package; the finite elements, solver, meshing and blade models are
 | `composite_laminate_model.laminate_mechanics` | `laminate_constitutive_model` (import from the package) |
 | `FEAMesh`, `BladeBuilder` and the other finite-element names | `shell_fem` |
 
-The old name still imports and re-exports this package and its modules, with a
-`DeprecationWarning`; it holds no code of its own.
+The old name warned from 0.2.0 to 0.12.0 and was removed in 0.13.0;
+importing it now raises `ModuleNotFoundError`.

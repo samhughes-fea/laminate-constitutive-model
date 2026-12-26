@@ -30,6 +30,58 @@ positive definite raise `ValueError`. Strengths are positive magnitudes; the
 through-thickness strengths default to Zt = Yt, Zc = Yc and S13 = S23 = S12.
 Registering a name twice raises `DuplicateMaterialError` unless `overwrite=True`.
 
+## Give a ply a general 6 × 6 stiffness
+
+When nine constants are not enough (a homogenised block of plies, a skewed fabric, a
+measured stiffness), give the matrix itself, in material axes and Voigt order
+[11, 22, 33, 23, 13, 12]:
+
+```python
+C = rotate_stiffness_3d(card.elastic.stiffness_matrix(), 30.0)   # any symmetric positive-definite C
+law = AnisotropicProperties3D(C)                                 # or .from_compliance(S)
+is_orthotropic(C), is_monoclinic_z(C)                            # (False, True)
+general = MaterialCard("general", law, None)
+A = integrate_abd(Laminate([Ply(general, 1e-3, angle=15.0)]))[:3, :3]
+```
+
+- A `Ply` needs a stiffness that is monoclinic about the laminate normal, and raises
+  `ValueError` otherwise. `PaganoPlate` and `NavierPlate` need an orthotropic one.
+- Strengths are read in the axes of `C`. For an orthotropic ply at an angle, keep the
+  card in fibre axes and turn the `Ply`; a turned `C` with the fibre strengths gives
+  the right stiffness and the wrong failure load.
+
+See [example 15](../examples/15_general_stiffness.md) and [R1, Section 3.9](../r/R1_materials.md).
+
+## Add damping to a ply
+
+Put loss factors on the card, one per modulus in material axes. They do not depend on
+frequency.
+
+```python
+from dataclasses import replace
+
+damping = DampingProperties.transversely_isotropic(eta_fibre=0.0015, eta_transverse=0.010, eta_shear=0.014)
+damped = replace(card, damping=damping)
+damped.loss_stiffness()                                    # C'' (6 x 6), material axes
+Q_loss = damping.loss_reduced_stiffness(damped.elastic)    # Q'' (3 x 3), plane stress
+```
+
+`C''` and `Q''` turn with the ply angle as `C` and `Q` do. This package stops at the
+ply, so sum over the plies for a laminate. The loss factor for a curvature `kappa` is
+the ratio of the two energies:
+
+```python
+D_loss = sum(transform_reduced_stiffness(Q_loss, ply.angle) * (zt**3 - zb**3) / 3
+             for ply, (zb, zt) in zip(laminate.plies, laminate.ply_bounds()))
+D = integrate_abd(laminate)[3:, 3:]
+kappa = np.linalg.solve(D, [1.0, 0.0, 0.0])
+eta = (kappa @ D_loss @ kappa) / (kappa @ D @ kappa)
+```
+
+This form is for a symmetric laminate. A card with no `damping` is undamped and gives
+a zero loss stiffness. See [example 13](../examples/13_ply_damping.md) and
+[R1, Section 3.10](../r/R1_materials.md).
+
 ## Use temperature-dependent properties
 
 Tabulate cards at two or more temperatures; properties are interpolated linearly
@@ -58,6 +110,33 @@ resultants before solving for ε⁰ and κ, then pass `state=state` to
 `delta_moisture` is a change in moisture content (mass fraction), and the gradient
 fields give a linear variation through the thickness.
 
+## Describe a profile through the thickness, or cure shrinkage
+
+When the field is not linear through the laminate, give it ply by ply, bottom to top.
+A number is uniform in the ply. A sequence holds the coefficients of 1, ζ, ζ², …, with
+ζ from −1 at the bottom of the ply to +1 at its top.
+
+```python
+moisture = ThroughThicknessProfile.per_ply(moisture=[0.0, 0.001, [0.004, 0.002], [0.008, 0.002, -0.0005]])
+cool = ThroughThicknessProfile.per_ply(temperature=[-150.0] * 4)
+cure = ThroughThicknessProfile.per_ply(eigenstrain=[[0.0, -0.001, -0.001, 0.0, 0.0, 0.0]] * 4)
+profile = cool + cure + moisture
+eps0, kappa = solve_strains(laminate, state=profile)
+stress = ply_stress_strain(laminate, eps0, kappa, state=profile).stress_material
+```
+
+- An eigenstrain is any free strain that is not hygrothermal, as a 6-vector in material
+  axes with engineering shear.
+- A profile goes wherever a `HygrothermalState` goes, `first_ply_failure` included,
+  which holds it fixed while the load is scaled.
+- `ThroughThicknessProfile.from_state(state, laminate)` converts a linear state, so
+  that it can be added to a profile.
+- There is no callable form. Fit a polynomial in each ply; a least-squares (Legendre)
+  projection keeps the resultants of the original field exactly
+  ([example 11](../examples/11_through_thickness_profiles.md)).
+- The profile stretches with a ply whose thickness changes; a `HygrothermalState` stays
+  in place [R7, R12].
+
 ## Choose a through-thickness theory
 
 The four theories form one hierarchy: each can represent every displacement field of
@@ -83,6 +162,24 @@ Options go to the constructor: `create_section_model("rzt", condensed=True)` and
 `create_section_model("layerwise", condensed=True)` give a 6-field section with the
 richer theory's shear stiffness; `sublayers=n` splits each layerwise ply. Each class's
 `kinematics` attribute states its displacement field, shear strain and rank.
+
+## Get the shear stiffness of a sandwich right
+
+The default factor, k = 5/6, is for a solid section. With stiff faces on a soft core
+it can overstate the shear stiffness many times. Ask for the factor from equilibrium:
+
+```python
+foam = MaterialCard("foam", ElasticProperties3D.isotropic(105e6, 0.31), None)
+sandwich = Laminate([Ply(card, 1e-3), Ply(foam, 20e-3), Ply(card, 1e-3)])
+A_s = FSDTModel("equilibrium").transverse_shear_matrix(sandwich)     # order [yz, xz]
+k_yz, k_xz = equilibrium_shear_correction(sandwich)                  # 0.108, 0.058
+```
+
+By name it is `create_section_model("fsdt", shear_correction="equilibrium")`. For a
+solid section it gives 5/6 again, so it is safe for any stack. In
+[example 14](../examples/14_sandwich_shear.md) it brings the deflection of a sandwich
+plate from a fifth of the exact value to within 1 %, at a span of ten thicknesses. It
+corrects the stiffness, not the shear stress FSDT recovers [R4].
 
 ## Use a theory in a shell element
 
@@ -197,6 +294,19 @@ class FibreStrain(FailureCriterion):
 register_criterion("fibre_strain", FibreStrain)
 ```
 
+Maximum strain also needs the ply's elastic constants. `first_ply_failure(laminate, N,
+criterion="max_strain")` takes them from each ply; for one stress state, give them:
+
+```python
+criterion = MaximumStrainCriterion(card.elastic)
+criterion.evaluate([300e6, 20e6, 10e6], card.strength).mode
+```
+
+The allowable strains are strength / modulus. For measured ones, pass a
+`StrengthProperties3D` of modulus times allowable. A criterion of your own that needs
+more than the strengths overrides `for_material`, which receives each ply's
+`MaterialCard`; [example 10](../examples/10_plug_in_your_own.md) does so.
+
 ## Count the shear strength gained under a clamp
 
 Through-thickness compression makes an interface stronger in shear. The delamination
@@ -233,7 +343,8 @@ out["exposure"].shape     # (1000, 8)
 ```
 
 `max_stress_exposure`, `tsai_hill_exposure`, `tsai_wu_exposure`, `hashin_exposure` and
-`puck_exposure` give one criterion each. `max_stress_mode_exposures` and
+`puck_exposure` give one criterion each. `max_strain_exposure(stresses, card.strength,
+card.elastic)` needs the elastic constants too, so `ply_exposures` leaves it out. `max_stress_mode_exposures` and
 `hashin_mode_exposures` keep the modes apart, to report fibre and matrix failure separately. The exposure is 1 / strength ratio, so it scales linearly
 with the load.
 
@@ -261,3 +372,36 @@ angle by the envelope theorem, after refining that angle by Newton steps, so its
 exposure here can exceed `puck_exposure`'s by about 1e-8 relative.
 Every exposure is degree-one homogeneous, so
 `gradient · σ = exposure`; the gradient of a zero state is returned as zero.
+`max_strain_exposure_gradient` gives the maximum strain gradient on its own.
+
+## Differentiate the laminate with respect to its layup
+
+For a gradient-based optimiser or a tolerance study, the derivatives of the laminate
+matrices with respect to every ply angle and thickness come from one call each. The
+first axis is the ply.
+
+```python
+state = HygrothermalState(delta_temperature=-150.0)
+d_abd_angle, d_abd_thickness = abd_derivatives(laminate)                      # (4, 6, 6)
+d_R_angle, d_R_thickness = free_resultant_derivatives(laminate, state)        # (4, 6)
+d_As_angle, d_As_thickness = transverse_shear_derivatives(laminate, FSDTModel("equilibrium"))   # (4, 2, 2)
+```
+
+- **Angle derivatives are per degree.** Multiply by 180/π for a derivative per radian.
+- **A thickness derivative holds a surface fixed:** the mid-plane by default,
+  or `fixed_surface="bottom"` or `"top"` for a laminate built up from a tool face.
+- `transverse_shear_derivatives` covers `FSDTModel` and `CLPTModel` only.
+
+Chain them for any result. The strains and curvatures `x` under loads that do not
+change solve `ABD x = R`, so
+
+```python
+abd = integrate_abd(laminate)
+x = np.linalg.solve(abd, HygrothermalEngine().resultant_vector(laminate, state))
+d_x_angle = np.linalg.solve(abd, (d_R_angle - d_abd_angle @ x).T).T           # (4, 6), per degree
+```
+
+[Example 12](../examples/12_layup_tolerances.md) uses this to find the warp caused by
+each ply's misalignment. The ply-level derivatives (`rotate_stiffness_3d_derivative`,
+`transform_reduced_stiffness_derivative` and others) are listed in the
+[API reference](../api/derivatives.md) [R12].
