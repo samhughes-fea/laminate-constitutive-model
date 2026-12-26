@@ -46,9 +46,15 @@ The criteria, their registry and the array exposures [R9].
 
 .. autofunction:: max_stress_exposure
 
+.. autofunction:: max_stress_mode_exposures
+
+.. autofunction:: tsai_hill_exposure
+
 .. autofunction:: tsai_wu_exposure
 
 .. autofunction:: hashin_exposure
+
+.. autofunction:: hashin_mode_exposures
 
 .. autofunction:: puck_exposure
 

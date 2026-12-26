@@ -14,6 +14,7 @@ Stresses are in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, shap
 and ``S23`` for ``t23``.
 
 - **Maximum stress:** each stress against its strength.
+- **Tsai-Hill:** the square root of ``TsaiHillCriterion``'s index (not in ``ply_exposures``).
 - **Tsai-Wu:** the 3D tensor polynomial with the same interaction options as
   ``TsaiWuCriterion`` (``"tsai-wu"``, the default, ``"hoffman"`` or a number).
 - **Hashin (1980, 3D):** fibre and matrix tension and compression. Unlike
@@ -25,6 +26,9 @@ and ``S23`` for ``t23``.
 A material's criterion settings, its Tsai-Wu interaction and Puck parameters, travel
 with its strengths in ``MaterialStrength``; every function here takes one in place of
 a ``StrengthProperties3D``.
+
+``max_stress_mode_exposures`` and ``hashin_mode_exposures`` keep the modes apart, for a
+caller that reports fibre and matrix failure separately.
 
 The ``*_exposure_gradient`` functions and ``ply_exposure_gradients`` also return the
 gradient ``d f / d stress`` (``GRADIENT_CRITERIA``), the ply-level half of a design
@@ -47,13 +51,16 @@ __all__ = [
     "MaterialStrength",
     "PuckParameters",
     "hashin_exposure",
+    "hashin_mode_exposures",
     "hashin_exposure_gradient",
     "max_stress_exposure",
+    "max_stress_mode_exposures",
     "max_stress_exposure_gradient",
     "ply_exposure_gradients",
     "ply_exposures",
     "puck_exposure",
     "puck_exposure_gradient",
+    "tsai_hill_exposure",
     "tsai_wu_exposure",
     "tsai_wu_exposure_gradient",
 ]
@@ -252,6 +259,84 @@ def max_stress_exposure(stress, strength: StrengthProperties3D) -> Tuple[np.ndar
     return np.take_along_axis(terms, k[None], 0)[0], mode
 
 
+def max_stress_mode_exposures(stress, strength: StrengthProperties3D) -> Dict[str, np.ndarray]:
+    """Maximum-stress exposure of every component, each strength on its own.
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa.
+
+    Returns
+    -------
+    dict of str to numpy.ndarray, shape (...)
+        ``"s11t"``, ``"s11c"``, ``"s22t"``, ``"s22c"``, ``"s33t"``, ``"s33c"``, ``"t23"``,
+        ``"t13"`` and ``"t12"``, the modes ``max_stress_exposure`` names. A tensile mode is
+        0 under compression and the reverse; the largest is ``max_stress_exposure``.
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import StrengthProperties3D, max_stress_mode_exposures
+    >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+    >>> f = max_stress_mode_exposures([750e6, -50e6, 0, 0, 0, 0], s)
+    >>> float(f["s11t"]), float(f["s11c"]), float(f["s22c"])
+    (0.5, 0.0, 0.25)
+    """
+    strength, _, _ = _resolve(strength)
+    s = _stress(stress)
+    terms = _max_stress_terms(s, strength)
+    out: Dict[str, np.ndarray] = {}
+    for k, axis in enumerate(("s11", "s22", "s33")):
+        out[f"{axis}t"] = np.where(s[..., k] >= 0, terms[k], 0.0)
+        out[f"{axis}c"] = np.where(s[..., k] < 0, terms[k], 0.0)
+    out.update(zip(("t23", "t13", "t12"), terms[3:]))
+    return out
+
+
+def tsai_hill_exposure(stress, strength: StrengthProperties3D) -> np.ndarray:
+    """Tsai-Hill exposure, the square root of ``TsaiHillCriterion``'s index.
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa.
+
+    Returns
+    -------
+    numpy.ndarray, shape (...)
+        The exposure ``1 / strength_ratio``; 0 for a zero stress state. Dimensionless.
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import StrengthProperties3D, tsai_hill_exposure
+    >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+    >>> tsai_hill_exposure([[0, 25e6, 0, 0, 0, 0], [0, -50e6, 0, 0, 0, 0]], s)
+    array([0.5 , 0.25])
+    """
+    st, _, _ = _resolve(strength)
+    s1, s2, s3, t23, t13, t12 = np.moveaxis(_stress(stress), -1, 0)
+    X = np.where(s1 >= 0, st.Xt, st.Xc)
+    Y = np.where(s2 + s3 >= 0, st.Yt, st.Yc)
+    index = ((s1**2 - s1 * s2 - s1 * s3) / X**2 + (s2**2 + s3**2) / Y**2
+             - (2.0 / Y**2 - 1.0 / X**2) * s2 * s3
+             + (t23 / st.S23) ** 2 + (t13 / st.S13) ** 2 + (t12 / st.S12) ** 2)
+    return np.sqrt(np.maximum(index, 0.0))
+
+
 def tsai_wu_exposure(stress, strength: StrengthProperties3D,
                      interaction: Union[str, float] = "tsai-wu") -> np.ndarray:
     """Tsai-Wu exposure, with the interaction terms of ``TsaiWuCriterion(interaction)``.
@@ -318,22 +403,59 @@ def hashin_exposure(stress, strength: StrengthProperties3D) -> Tuple[np.ndarray,
     >>> float(f), str(mode)
     (0.5, 'MT')
     """
-    strength, _, _ = _resolve(strength)
+    modes = hashin_mode_exposures(stress, strength)
+    fibre = np.maximum(modes["FT"], modes["FC"])
+    matrix = np.maximum(modes["MT"], modes["MC"])
     s = _stress(stress)
-    s1, s2, s3, t23, t13, t12 = np.moveaxis(s, -1, 0)
-    st = strength
+    f = np.maximum(fibre, matrix)
+    mode = np.where(fibre >= matrix, np.where(s[..., 0] >= 0, "FT", "FC"),
+                    np.where(s[..., 1] + s[..., 2] >= 0, "MT", "MC"))
+    return f, mode
+
+
+def hashin_mode_exposures(stress, strength: StrengthProperties3D) -> Dict[str, np.ndarray]:
+    """Hashin (1980, 3D) exposure of each failure mode.
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa.
+
+    Returns
+    -------
+    dict of str to numpy.ndarray, shape (...)
+        ``"FT"``, ``"FC"``, ``"MT"`` and ``"MC"``, the modes ``hashin_exposure`` names. A
+        mode is 0 where the sign of its stress makes it inactive (``s1`` for the fibre
+        modes, ``s2 + s3`` for the matrix modes); the largest is ``hashin_exposure``.
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import StrengthProperties3D, hashin_mode_exposures
+    >>> s = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6)
+    >>> {k: float(v) for k, v in hashin_mode_exposures([-300e6, 25e6, 0, 0, 0, 0], s).items()}
+    {'FT': 0.0, 'FC': 0.25, 'MT': 0.5, 'MC': 0.0}
+    """
+    st, _, _ = _resolve(strength)
+    s1, s2, s3, t23, t13, t12 = np.moveaxis(_stress(stress), -1, 0)
     long_shear = (t12 / st.S12) ** 2 + (t13 / st.S13) ** 2
-    fibre = np.where(s1 >= 0, np.sqrt((s1 / st.Xt) ** 2 + long_shear), -s1 / st.Xc)
     sn = s2 + s3
     trans_shear = (t23**2 - s2 * s3) / st.S23**2
     tension = np.sqrt(np.maximum((sn / st.Yt) ** 2 + trans_shear + long_shear, 0.0))
     a_c = (sn / (2 * st.S23)) ** 2 + trans_shear + long_shear
     b_c = ((st.Yc / (2 * st.S23)) ** 2 - 1.0) * sn / st.Yc
-    compression = _quadratic_exposure(a_c, b_c)
-    matrix = np.where(sn >= 0, tension, compression)
-    f = np.maximum(fibre, matrix)
-    mode = np.where(fibre >= matrix, np.where(s1 >= 0, "FT", "FC"), np.where(sn >= 0, "MT", "MC"))
-    return f, mode
+    return {
+        "FT": np.where(s1 >= 0, np.sqrt((s1 / st.Xt) ** 2 + long_shear), 0.0),
+        "FC": np.where(s1 < 0, -s1 / st.Xc, 0.0),
+        "MT": np.where(sn >= 0, tension, 0.0),
+        "MC": np.where(sn < 0, _quadratic_exposure(a_c, b_c), 0.0),
+    }
 
 
 _THETA = np.radians(np.arange(-90.0, 90.0, 1.0))
