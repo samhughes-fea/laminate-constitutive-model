@@ -20,7 +20,9 @@ Failure         MaximumStressCriterion, MaximumStrainCriterion, TsaiHillCriterio
                 array exposures (ply_exposures) and their stress gradients
                 (ply_exposure_gradients)
 Free edges      FreeEdge (stresses next to a straight free edge, averaged over a distance,
-                and delamination onset at every interface)
+                and delamination onset at every interface); DelaminatedEdge (energy release
+                rate of an edge delamination and its modes); InterlaminarToughness and
+                benzeggagh_kenane (toughness under mixed modes)
 Derivatives     layup sensitivities per degree of ply angle and per metre of ply
                 thickness: rotate_stiffness_3d_derivative,
                 transform_reduced_stiffness_derivative, rotate_strain_3d_derivative,
@@ -97,7 +99,9 @@ from .laminate_derivatives import (
     transform_shear_stiffness_derivative,
     transverse_shear_derivatives,
 )
+from .laminate_edge_delamination import DelaminatedEdge, DelaminatedEdgeField, EnergyReleaseRate
 from .laminate_elasticity_3d import PaganoPlate, PaganoProfile
+from .laminate_fracture import InterlaminarToughness, benzeggagh_kenane
 from .laminate_free_edge import EdgeDelamination, FreeEdge, FreeEdgeField, InterfaceStress
 from .laminate_interlaminar import InterlaminarStress, interlaminar_stress, interlaminar_stress_from_resultants
 from .laminate_navier import NavierPlate

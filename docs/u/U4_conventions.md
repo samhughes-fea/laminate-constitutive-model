@@ -61,6 +61,7 @@ verification. Use certified allowables for design.
 | `PuckParameters` | `p_TL_t`, `p_TL_c`, `p_TT` | 0.30, 0.25, 0.25 | inclination parameters (glass/epoxy values; carbon/epoxy is about 0.35, 0.30, 0.25 to 0.30) |
 | `TemperatureDependentMaterial` | `extrapolate` | False | raise outside the table |
 | `FreeEdge` | `edge_angle`, `elements_per_ply` | 0.0, 4 | edge along x with the laminate at y > 0; elements through each ply |
+| `DelaminatedEdge` | `edge_angle`, `length`, `elements_per_ply` | 0.0, None, 4 | as `FreeEdge`; a delamination long against the laminate thickness |
 | `PaganoPlate` | `q0`, `m`, `n`, `sublayers` | 1.0, 1, 1, 8 | load amplitude, half-waves, transfer-matrix sub-layers |
 | failure results | `FAILURE_TOLERANCE` | 1e-9 | an index within this of 1 counts as failure |
 
@@ -95,5 +96,8 @@ Every error is raised when an object is built or a function is called, never lat
 | `ValueError` | `PaganoPlate`, `NavierPlate` | a ply that is not at 0° or 90°, or a stiffness that is not orthotropic |
 | `TypeError`, `ValueError`, `RuntimeError` | `FreeEdge` | not a `Laminate`; an odd `elements_per_ply`; stiffnesses too far apart to solve |
 | `ValueError` | `FreeEdgeField` | a negative distance, or zero for an average; no strengths, or a single ply, in `delamination` |
+| `TypeError`, `ValueError`, `RuntimeError` | `DelaminatedEdge` | those of `FreeEdge`; an interface that does not exist or is repeated; a length that is not positive |
+| `ValueError` | `DelaminatedEdgeField` | a closure length that is not positive or longer than the delamination; a distance beyond the edge |
+| `ValueError` | `InterlaminarToughness`, `benzeggagh_kenane` | a value that is not positive; a mode ratio outside 0 to 1 |
 | `ValueError` | the layup derivatives | a `fixed_surface` other than `"mid-plane"`, `"bottom"` or `"top"` |
 | `NotImplementedError` | `transverse_shear_derivatives` | a model other than `FSDTModel` or `CLPTModel` |

@@ -23,6 +23,7 @@ other manuals cite these documents by key, [R2], and their equations by number,
 | [R11](R11_theory_hierarchy.md) | The theory hierarchy and the section interface for shell elements | `SectionModel`, `laminate_theories` | Written |
 | [R12](R12_layup_derivatives.md) | Layup derivatives: ply angle and ply thickness | `laminate_derivatives` | Written |
 | [R13](R13_free_edge.md) | Interlaminar stresses at a straight free edge | `FreeEdge` | Written |
+| [R14](R14_edge_delamination.md) | Energy release rate of an edge delamination, mixed-mode toughness | `DelaminatedEdge`, `benzeggagh_kenane` | Written |
 
 ```{toctree}
 :maxdepth: 1
@@ -42,6 +43,7 @@ R10_pagano
 R11_theory_hierarchy
 R12_layup_derivatives
 R13_free_edge
+R14_edge_delamination
 ```
 
 ## Document template

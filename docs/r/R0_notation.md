@@ -107,6 +107,10 @@ table in the same change.
 | $\mathbf{K}_0, \mathbf{K}_1, \mathbf{K}_2$ | Through-thickness stiffness matrices of the edge field | N/m, Pa, Pa/m | (R13.4) |
 | $\ell$; $d$ | Length of the edge field; averaging distance | m | (R13.6), (R13.9) |
 | $\mathbf{q}, \bar{\mathbf{q}}$ | Interface traction $[\tau_{tz}, \tau_{nz}, \sigma_z]$ and its average (in R13) | Pa | (R13.8), (R13.9) |
+| $s$; $\ell_c$; $\boldsymbol\delta$ | Length of a delamination; closure length; opening of its faces (in R14) | m | (R14.2), (R14.8) |
+| $G_\mathrm{I}, G_\mathrm{II}, G_\mathrm{III}$; $G$ | Energy release rate in opening, shear and tearing; their sum | J/m² | (R14.8) |
+| $B$ | Shear share of the energy release rate | – | (R14.9) |
+| $G_c, G_{\mathrm{I}c}, G_{\mathrm{II}c}$; $\eta$ | Toughness, mixed and pure-mode; Benzeggagh–Kenane exponent | J/m²; – | (R14.10) |
 
 ## Bibliography
 

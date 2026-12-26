@@ -28,8 +28,11 @@
   [R8].
 - **Free edges** are straight, or curved with a radius much larger than the laminate
   thickness, and further than the boundary layer from anything else. The onset check needs
-  an averaging distance fitted to test data for the material. Energy release rates, holes and ply drops
+  an averaging distance fitted to test data for the material. Holes and ply drops
   are not covered yet [R13].
+- **Edge delaminations** have a straight front parallel to the edge and one length. The
+  split into modes depends on the closure length between unlike plies. Contact of the
+  faces, friction and fibre bridging are not modelled; nothing follows the growth [R14].
 - **Pagano's solution** covers simply supported cross-ply plates (plies at 0° and
   90°) under a sinusoidal load.
 - **Temperature dependence** is linear interpolation between tabulated cards, with
@@ -48,4 +51,4 @@ the per-criterion functions), which are vectorised over any leading shape, rathe
 than a Python loop over `FailureCriterion.evaluate`.
 
 `FreeEdge` is the exception: it takes about 0.1 s for 8 plies, 0.5 s for 16 and 5 s for 50,
-once for each laminate and edge direction.
+once for each laminate and edge direction. `DelaminatedEdge` takes about 1.5 times as long.

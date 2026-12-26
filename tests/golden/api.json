@@ -36,6 +36,26 @@
   },
   "signature": "(eta11: 'float' = 0.0, eta22: 'float' = 0.0, eta33: 'float' = 0.0, eta23: 'float' = 0.0, eta13: 'float' = 0.0, eta12: 'float' = 0.0) -> None"
  },
+ "laminate_constitutive_model.DelaminatedEdge": {
+  "kind": "class",
+  "members": {
+   "interfaces": "",
+   "laminate": "",
+   "length": "",
+   "solve": "(self, eps0: 'ArrayLike', kappa: 'ArrayLike' = (0.0, 0.0, 0.0), *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> \"'DelaminatedEdgeField'\""
+  },
+  "signature": "(laminate: 'Laminate', interfaces: 'Union[int, Sequence[int]]', edge_angle: 'float' = 0.0, *, length: 'Optional[float]' = None, elements_per_ply: 'int' = 4)"
+ },
+ "laminate_constitutive_model.DelaminatedEdgeField": {
+  "kind": "class",
+  "members": {
+   "classical_total": "",
+   "energy_release_rate": "(self, closure_length: 'float') -> 'EnergyReleaseRate'",
+   "opening": "(self, distance: 'ArrayLike') -> 'np.ndarray'",
+   "source": ""
+  },
+  "signature": "(source: 'DelaminatedEdge', x: 'np.ndarray', changes: 'List[np.ndarray]', tops: 'List[np.ndarray]', classical_total: 'Optional[float]')"
+ },
  "laminate_constitutive_model.DelaminationOnsetCriterion": {
   "kind": "class",
   "members": {
@@ -86,6 +106,15 @@
    "with_updates": "(self, **changes: 'float') -> \"'ElasticProperties3D'\""
   },
   "signature": "(E1: 'float', E2: 'float', E3: 'float', v12: 'float', v23: 'float', v13: 'float', G12: 'float', G23: 'float', G13: 'float') -> None"
+ },
+ "laminate_constitutive_model.EnergyReleaseRate": {
+  "kind": "class",
+  "members": {
+   "index": "(self, toughness: 'InterlaminarToughness') -> 'np.ndarray'",
+   "mode_ratio": "",
+   "total": ""
+  },
+  "signature": "(interfaces: 'Tuple[int, ...]', G_I: 'np.ndarray', G_II: 'np.ndarray', G_III: 'np.ndarray', closure_length: 'float', overlap: 'np.ndarray') -> None"
  },
  "laminate_constitutive_model.EngineeringConstants": {
   "kind": "class",
@@ -229,6 +258,11 @@
    "with_in_plane": "(self, stress_material) -> 'np.ndarray'"
   },
   "signature": "(ply_index: 'np.ndarray', z: 'np.ndarray', shear_global: 'np.ndarray', shear_material: 'np.ndarray', sigma_z: 'Optional[np.ndarray]', integrated_top: 'np.ndarray') -> None"
+ },
+ "laminate_constitutive_model.InterlaminarToughness": {
+  "kind": "class",
+  "members": {},
+  "signature": "(G_Ic: 'float', G_IIc: 'float', eta: 'float') -> None"
  },
  "laminate_constitutive_model.KinematicModel": {
   "kind": "class",
@@ -547,6 +581,10 @@
  "laminate_constitutive_model.bending_constants": {
   "kind": "function",
   "signature": "(laminate: 'Laminate') -> 'EngineeringConstants'"
+ },
+ "laminate_constitutive_model.benzeggagh_kenane": {
+  "kind": "function",
+  "signature": "(mode_ratio: 'ArrayLike', toughness: 'InterlaminarToughness') -> 'np.ndarray'"
  },
  "laminate_constitutive_model.bond_matrix_3d": {
   "kind": "function",
