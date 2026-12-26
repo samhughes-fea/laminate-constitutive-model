@@ -17,10 +17,13 @@ holds the live state; this page says why.
   coupled strength and energy criterion for onset ([R15](../r/R15_coupled_onset.md)) are in,
   and so are circular holes ([R16](../r/R16_hole.md)) and square ply drops
   ([R17](../r/R17_ply_drop.md)) ([0005](../decisions/0005-edge-stress-fields.md)).
-- **Move the other pins when they need 0.13.0.** It adds enriched and interlaminar ply
-  stresses ([R8](../r/R8_ply_recovery.md)), the maximum strain criterion and exposures
-  per failure mode ([R9](../r/R9_failure.md)). Removing the old import name affects no
-  consumer: none imports it.
+- **Move the other pins when they need 0.13.0 or 0.14.0.** 0.13.0 adds enriched and
+  interlaminar ply stresses ([R8](../r/R8_ply_recovery.md)), the maximum strain criterion
+  and exposures per failure mode ([R9](../r/R9_failure.md)). Removing the old import name
+  affects no consumer: none imports it. 0.14.0 adds the edge, hole and ply-drop stresses,
+  the delamination criteria and the cohesive law, and makes public the three names
+  shell-fem takes by module path (`NULL_STATE`, `generalized_hygrothermal`,
+  `strain_operators_at`).
 
 ## Later
 
