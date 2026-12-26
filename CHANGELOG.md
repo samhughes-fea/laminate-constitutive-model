@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- The features of 0.9.0 to 0.12.0 have how-tos, validation checks and worked examples. U3 gains recipes for per-ply profiles and cure shrinkage, layup derivatives, ply damping, the sandwich shear correction and a general 6 x 6 stiffness, and U4 their conventions, defaults and errors. The V manual gains 30 measured checks, with a new page V8 for the layup derivatives. Examples 11 to 15: moisture soaking into one face of a cured laminate, the warp caused by layup tolerances, the damping of a laminate from its plies, a foam-core sandwich plate against Pagano's solution, and a repeating block of plies smeared into one material. The bug log records EX-002, the shared plot style that no example applies (#136, #139).
+
 ### Changed
 
 - CI: moves the shared test workflow to guidelines 2df95cc (decision G-0030, samhughes-fea/repository-guidelines#78), which carries the geometry kernel's CI speed-ups: one maths thread per pytest worker, better balanced workers, Python 3.11 before a merge and the other versions nightly, coverage on full runs only. (#135)

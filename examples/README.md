@@ -16,6 +16,11 @@ walks through the model and how to read the results.
 | 08 | [Exposures at scale](08_exposures_at_scale/) | Every criterion on 40 000 stress states in one call, and exact gradients | `ply_exposures`, `ply_exposure_gradients` |
 | 09 | [Building a material card](09_material_card_3d/) | A card from ply constants, and its 3D stiffness turned about the normal and onto an inclined wall | `MaterialCard`, `from_ply_constants`, `ply_axes_3d`, `rotate_stiffness_to_axes` |
 | 10 | [Plug in your own criterion or theory](10_plug_in_your_own/) | A maximum strain criterion and a CLPT written from scratch, registered and used by name | `register_criterion`, `register_section_model`, `FailureCriterion`, `SectionModel` |
+| 11 | [Through-thickness profiles](11_through_thickness_profiles/) | Moisture soaking into one face, with cure shrinkage: a symmetric plate warps, then recovers | `ThroughThicknessProfile`, `solve_strains`, `ply_stress_strain` |
+| 12 | [Layup tolerances](12_layup_tolerances/) | The warp each ply's angle or thickness error causes, from the layup derivatives and by Monte Carlo | `abd_derivatives`, `free_resultant_derivatives` |
+| 13 | [Ply damping](13_ply_damping/) | The flexural loss factor of a laminate from the loss factors of its ply | `DampingProperties` |
+| 14 | [Sandwich shear](14_sandwich_shear/) | 5/6 against the equilibrium shear correction for a foam core, with Pagano's exact solution | `FSDTModel("equilibrium")`, `equilibrium_shear_correction`, `NavierPlate`, `PaganoPlate` |
+| 15 | [General stiffness](15_general_stiffness/) | A repeating block of plies smeared into one material with a monoclinic 6 × 6 stiffness | `AnisotropicProperties3D`, `is_monoclinic_z` |
 
 Examples that solve plates, shells and blades (kinematic models against Navier,
 through-thickness stresses, progressive damage, blade beam properties and more)

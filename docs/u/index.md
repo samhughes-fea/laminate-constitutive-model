@@ -13,7 +13,7 @@ error is listed. It says what to do; the derivations are in the
 | U0 | [Introduction](U0_introduction.md): purpose, scope, related packages, how to cite |
 | U1 | [Installation](U1_installation.md): requirements and optional extras |
 | U2 | [Tutorial](U2_tutorial.md): from a material card to ply stresses and failure |
-| U3 | [How-to guides](U3_how_to.md): materials, temperature, hygrothermal loads, theories, criteria, exposures |
+| U3 | [How-to guides](U3_how_to.md): materials, damping, temperature, hygrothermal loads and profiles, theories, sandwich shear, criteria, exposures, layup derivatives |
 | U4 | [Conventions, defaults and errors](U4_conventions.md) |
 | U5 | [API reference](../api/index.md), generated from the docstrings |
 | U6 | [Stability, deprecation and migration](U6_stability.md) |
