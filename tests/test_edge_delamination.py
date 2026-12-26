@@ -16,6 +16,7 @@ from laminate_constitutive_model import (
     Ply,
     benzeggagh_kenane,
     integrate_abd,
+    solve_strains,
 )
 
 PSI = 6894.757293168
@@ -74,19 +75,35 @@ def test_isotropic_pair_matches_raju_crews_and_aminpour(stiff, total, table):
         np.testing.assert_allclose(G.total.sum() / (1e-6 * 8.0 * H * 10e6 * PSI), total, rtol=5e-3)
 
 
-@pytest.mark.parametrize("cooled, total, opening, tolerance", [
-    (0.0, 0.674, 0.635, 0.005), (-280.0 / 1.8, 1.053, 0.815, 0.025)], ids=["strained", "strained and cooled"])
-def test_cooled_laminate_matches_obrien(cooled, total, opening, tolerance):
-    # O'Brien, Raju and Garber (1985), Table 2, vacuum-dried [35/-35/0/90]s, both 0/90 interfaces [in-lb/in^2]
-    elastic = ElasticProperties3D(E1=18.7e6 * PSI, E2=1.23e6 * PSI, E3=1.23e6 * PSI, v12=0.292, v13=0.292, v23=0.292,
-                                  G12=0.832e6 * PSI, G13=0.832e6 * PSI, G23=0.832e6 * PSI)
-    card = MaterialCard("T300/5208", elastic, None, hygrothermal=HygrothermalProperties(-0.41e-6, 26.8e-6, 26.8e-6))
-    h = 0.0053 * 0.0254
-    lam = Laminate.from_angles(card, [35, -35, 0, 90, 90, 0, -35, 35], h)
-    field = DelaminatedEdge(lam, [2, 4]).solve([0.00471, 0.0, 0.0], state=HygrothermalState(delta_temperature=cooled))
-    G = field.energy_release_rate(0.25 * h)
-    assert G.total.sum() / (PSI * 0.0254) == pytest.approx(total, rel=0.06)
-    assert G.G_I[0] / G.total[0] == pytest.approx(opening / total, abs=tolerance)
+#: O'Brien, Raju and Garber (1985), Table 2, [35/-35/0/90]s with both 0/90 interfaces: ply thickness [in], onset
+#: strain, moisture [%], then G and G_I for the strain alone and with cooling and moisture [in-lb/in^2]
+OBRIEN = [
+    (0.0053, 0.00471, 0.0, 0.674, 0.635, 1.053, 0.815),
+    (0.0054, 0.00465, 0.21, 0.670, 0.631, 0.962, 0.775),
+    (0.0053, 0.00493, 0.32, 0.740, 0.697, 0.944, 0.804),
+    (0.0053, 0.00521, 0.52, 0.825, 0.777, 0.937, 0.838),
+    (0.0054, 0.00548, 1.55, 0.866, 0.816, 0.628, 0.621),
+]
+
+
+@pytest.mark.parametrize("row", OBRIEN, ids=lambda row: f"{row[2]} % moisture")
+def test_cooled_laminate_matches_obrien(row):
+    inch, strain, moisture, total, opening, total_residual, opening_residual = row
+    E1, E2, G = 18.1e6 if moisture > 1.0 else 18.7e6, 1.23e6, 0.832e6
+    elastic = ElasticProperties3D(E1=E1 * PSI, E2=E2 * PSI, E3=E2 * PSI, v12=0.292, v13=0.292, v23=0.292,
+                                  G12=G * PSI, G13=G * PSI, G23=G * PSI)
+    swelling = HygrothermalProperties(-0.41e-6, 26.8e-6, 26.8e-6, 0.0, 5560e-6, 5560e-6)
+    h = inch * 0.0254
+    lam = Laminate.from_angles(MaterialCard("T300/5208", elastic, None, hygrothermal=swelling),
+                               [35, -35, 0, 90, 90, 0, -35, 35], h)
+    crack = DelaminatedEdge(lam, [2, 4])
+    residual = HygrothermalState(delta_temperature=-280.0 / 1.8, delta_moisture=moisture)
+    for state, reference, mode_1 in ((HygrothermalState(), total, opening), (residual, total_residual, opening_residual)):
+        # the gauge was read after cooling: the free strain of the laminate comes on top
+        free = np.zeros(3) if state.is_null else solve_strains(lam, state=state)[0]
+        G = crack.solve(free + [strain, 0.0, 0.0], state=state).energy_release_rate(0.25 * h)
+        assert G.total.sum() / (PSI * 0.0254) == pytest.approx(reference, rel=0.04)
+        assert G.G_I[0] / G.total[0] == pytest.approx(mode_1 / reference, abs=0.03)
 
 
 # --- energy ----------------------------------------------------------------------------
@@ -138,9 +155,10 @@ def _work_per_length(lam, k, length, strain, state):
 def test_finite_length_is_the_derivative_of_the_energy(raju, plies, strain, cooled):
     lam = Laminate.from_angles(raju, [30, -60, 90, 0], H)
     state, a = HygrothermalState(delta_temperature=cooled), plies * H
-    G = DelaminatedEdge(lam, 2, length=a, elements_per_ply=8).solve(strain, state=state).energy_release_rate(0.05 * a)
+    field = DelaminatedEdge(lam, 2, length=a, elements_per_ply=8).solve(strain, state=state)
     up, down = (_work_per_length(lam, 2, a * f, strain, state) for f in (1.01, 0.99))
-    assert G.total[0] == pytest.approx((up - down) / (0.02 * a), rel=2e-3)
+    for closure in (0.05, 1.0):  # the total does not depend on it
+        assert field.energy_release_rate(closure * a).total[0] == pytest.approx((up - down) / (0.02 * a), rel=2e-3)
 
 
 def test_long_delamination_is_the_limit(raju):

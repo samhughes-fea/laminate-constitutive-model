@@ -24,6 +24,8 @@ from .laminate_mechanics import Laminate
 #: Half a turn about z maps a laminate on itself and a decaying solution on a growing one (R14.3)
 _TURN_U = np.array([-1.0, -1.0, 1.0])
 _TURN_F = np.array([1.0, 1.0, -1.0])
+#: The total of a short delamination is the limit of the closure integral, taken at this part of the closure length (R14.8)
+_LIMIT = 1e-4
 #: The joined solution must meet its conditions to this, relative to its size
 _RESIDUAL = 1e-6
 _CLOSURE_GAUSS = np.polynomial.legendre.leggauss(32)
@@ -426,7 +428,16 @@ class DelaminatedEdgeField:
         D = _distance(closure_length, "closure_length", True)
         if s._length is not None and D > s._length:
             raise ValueError("closure_length must not be more than the length of the delamination")
-        whole = s._whole
+        G = self._closure_work(D)
+        if s._length is not None:
+            # closing a short crack also shortens it, which changes the total; the split keeps its closure length
+            total, found = self._closure_work(_LIMIT * D).sum(axis=1), G.sum(axis=1)
+            G *= np.divide(total, found, out=np.ones_like(found), where=found > 0.0)[:, None]
+        return EnergyReleaseRate(s.interfaces, G[:, 2], G[:, 1], G[:, 0], D, self.opening(D)[:, 0, 2] < 0.0)
+
+    def _closure_work(self, D: float) -> np.ndarray:
+        """Work per length that closes each crack over D, by component [t, n, z]: shape (m, 3) [J/m^2]."""
+        whole = self._source._whole
         # r = D c^3 gathers the points at the front, where the stress is singular
         c = 0.5 * (1.0 + _CLOSURE_GAUSS[0])
         r, weight = D * c**3, 1.5 * D * c**2 * _CLOSURE_GAUSS[1]
@@ -436,4 +447,4 @@ class DelaminatedEdgeField:
         for i, q in enumerate(self._traction):
             work = np.einsum("ij,ji,j->i", (q @ fade).real / whole._h, jump[i], weight) - self._tip[i] * end[i]
             G[i] = work * whole._scale / (2.0 * D)
-        return EnergyReleaseRate(s.interfaces, G[:, 2], G[:, 1], G[:, 0], D, end[:, 2] < 0.0)
+        return G

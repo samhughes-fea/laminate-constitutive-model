@@ -301,7 +301,8 @@ G.index(toughness), G.index(toughness)**-0.5               # growth at 1; factor
 ```
 
 Under tension G usually rises with the length to the value of a long delamination, but on
-cooling it can peak at a length of about one ply: give `length` for a few values to see. Delaminate two interfaces at
+cooling it can peak at a length of about one ply: give `length` for a few values to see. The strain is the total one: to a strain gauge reading taken after cooling, add the free
+strain `solve_strains(laminate, state=state)`. Delaminate two interfaces at
 once, `interfaces=[2, 4]`, for the mirror-image pair of a symmetric laminate. Between unlike
 plies the split into modes depends on the closure length, so state it with the result; a
 quarter to a half of a ply is the usual choice [R14]. Where `G.overlap` is true the faces

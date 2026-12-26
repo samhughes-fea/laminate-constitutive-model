@@ -1906,31 +1906,39 @@ for _name, _case in RAJU_MODES.items():
     _register_modes(_name, *_case)
 
 
-def _register_cooled(name, cooled, total, opening, tolerance):
-    def rate():
+# O'Brien, Raju and Garber (1985), Table 2: ply [in], onset strain, moisture [%], G and G_I [in-lb/in^2] for the strain
+# alone, then with cooling by 280 F and moisture
+OBRIEN_EDGE = [
+    (0.0053, 0.00471, 0.0, 0.674, 0.635, 1.053, 0.815), (0.0054, 0.00465, 0.21, 0.670, 0.631, 0.962, 0.775),
+    (0.0053, 0.00493, 0.32, 0.740, 0.697, 0.944, 0.804), (0.0053, 0.00521, 0.52, 0.825, 0.777, 0.937, 0.838),
+    (0.0054, 0.00548, 1.55, 0.866, 0.816, 0.628, 0.621)]
+
+
+def _obrien_errors(residual):
+    """Largest error of the total (relative) and of the share of mode I over the five moisture contents."""
+    errors = []
+    for inch, strain, moisture, *values in OBRIEN_EDGE:
+        E1, h = (18.1e6 if moisture > 1.0 else 18.7e6) * PSI, inch * 0.0254
         card = MaterialCard(
-            "T300/5208", ElasticProperties3D(E1=18.7e6 * PSI, E2=1.23e6 * PSI, E3=1.23e6 * PSI, v12=0.292, v13=0.292,
-                                             v23=0.292, G12=0.832e6 * PSI, G13=0.832e6 * PSI, G23=0.832e6 * PSI), None,
-            hygrothermal=HygrothermalProperties(-0.41e-6, 26.8e-6, 26.8e-6))
-        h = 0.0053 * 0.0254
+            "T300/5208", ElasticProperties3D(E1=E1, E2=1.23e6 * PSI, E3=1.23e6 * PSI, v12=0.292, v13=0.292, v23=0.292,
+                                             G12=0.832e6 * PSI, G13=0.832e6 * PSI, G23=0.832e6 * PSI), None,
+            hygrothermal=HygrothermalProperties(-0.41e-6, 26.8e-6, 26.8e-6, 0.0, 5560e-6, 5560e-6))
         lam = Laminate.from_angles(card, [35, -35, 0, 90, 90, 0, -35, 35], h)
-        field = DelaminatedEdge(lam, [2, 4]).solve([0.00471, 0.0, 0.0], state=HygrothermalState(delta_temperature=cooled))
-        return field.energy_release_rate(0.25 * h)
-
-    source, test = "O'Brien, Raju and Garber (1985)", "test_cooled_laminate_matches_obrien"
-
-    @check("V10", f"[35/-35/0/90]s, {name}: share of mode I, in fractions of G", source, tolerance, test)
-    def _():
-        G = rate()
-        return abs(G.G_I[0] / G.total[0] - opening / total)
-
-    @check("V10", f"[35/-35/0/90]s, {name}: total of both interfaces", source, 0.06, test)
-    def _():
-        return rel(rate().total.sum() / (PSI * 0.0254), total)
+        state = HygrothermalState(-280.0 / 1.8, moisture) if residual else HygrothermalState()
+        eps0 = np.array([strain, 0.0, 0.0]) + (solve_strains(lam, state=state)[0] if residual else 0.0)
+        G = DelaminatedEdge(lam, [2, 4]).solve(eps0, state=state).energy_release_rate(0.25 * h)
+        total, opening = values[2:] if residual else values[:2]
+        errors.append((rel(G.total.sum() / (PSI * 0.0254), total), abs(G.G_I[0] / G.total[0] - opening / total)))
+    return np.max(errors, axis=0)
 
 
-_register_cooled("strained by 0.471 %", 0.0, 0.674, 0.635, 0.005)
-_register_cooled("strained by 0.471 % and cooled by 156 K", -280.0 / 1.8, 1.053, 0.815, 0.025)
+for _residual, _name in ((False, "measured strain alone"), (True, "with cooling by 156 K and moisture")):
+    check("V10", f"[35/-35/0/90]s at five moisture contents, {_name}: total of both interfaces",
+          "O'Brien, Raju and Garber (1985)", 0.04, "test_cooled_laminate_matches_obrien")(
+              lambda r=_residual: _obrien_errors(r)[0])
+    check("V10", f"[35/-35/0/90]s at five moisture contents, {_name}: share of mode I, in fractions of G",
+          "O'Brien, Raju and Garber (1985)", 0.03, "test_cooled_laminate_matches_obrien")(
+              lambda r=_residual: _obrien_errors(r)[1])
 
 
 @check("V10", "[0/30/90/-45], offset, cooled with a gradient, edge at 20°: modes summed against the energy of laminate theory",

@@ -149,8 +149,16 @@ c_m\,\delta_m(\ell_c)\right),\qquad
 \tag{R14.8}
 \end{equation*}
 
-The sum $G = G_\mathrm{I} + G_\mathrm{II} + G_\mathrm{III}$ does not depend on $\ell_c$; with
-$\mathbf{c}$ included it equals (R14.6) to rounding, whatever the mesh.
+For a long delamination the sum $G = G_\mathrm{I} + G_\mathrm{II} + G_\mathrm{III}$ does not
+depend on $\ell_c$; with $\mathbf{c}$ included it equals (R14.6) to rounding, whatever the mesh.
+The field moves along with the front without changing, so the opening behind the present
+front is also the opening after growth.
+
+That is not so for a short one, whose opening changes as it grows. The sum then drifts with
+$\ell_c$: by under 1 % up to a quarter of the length $s$, but by 0.5 to 13 % at $\ell_c = s$ in the
+laminates tried. Its limit for $\ell_c \to 0$ exists and is $G$, so at a finite length the
+three parts are scaled by one factor to sum to the value at $10^{-4}\,\ell_c$. Only the split keeps
+the closure length.
 
 The parts do depend on $\ell_c$ when the plies on the two sides differ. The stress at the front
 then behaves as $x^{-1/2 \pm i\gamma}$, which turns opening into sliding and back ever faster as
@@ -214,7 +222,7 @@ included, so growth starts when they are multiplied by $\left(G/G_c\right)^{-1/2
    (R14.4) from (R14.2), and solve. Stop if the equations are not met.
 4. For a long delamination evaluate (R14.6).
 5. For a closure length evaluate (R14.8) by 32 Gauss points in $c$, with $x = \ell_c c^3$ to
-   gather them at the front.
+   gather them at the front. At a finite length, scale the parts to the limit of their sum.
 
 ## 5. Implementation
 
@@ -230,7 +238,9 @@ included, so growth starts when they are multiplied by $\left(G/G_c\right)^{-1/2
 
 ## 6. Limits
 
-1. **Fixed strain.** $G$ is for given $\varepsilon_t$, $\kappa_t$, $\kappa_{tn}$. Where the
+1. **Fixed strain.** $G$ is for given total $\varepsilon_t$, $\kappa_t$, $\kappa_{tn}$. A strain
+   measured on a specimen that has already cooled is mechanical only: add the laminate's free
+   contraction, `solve_strains(laminate, state=state)`. Where the
    delaminated strip is wide enough to soften the part, its strain rises as it grows; give
    the solver the strain of the softened part.
 2. **Contact.** Where the solution makes the faces pass through each other, they would
