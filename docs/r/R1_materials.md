@@ -469,8 +469,9 @@ eigenvalues of $\mathbf{S}$. Angles are converted from degrees on entry.
 2. **Plane stress discards $\sigma_{33}$.** $\mathbf{Q}$ uses $E_1$, $E_2$,
    $\nu_{12}$ and $G_{12}$ only; $E_3$, $\nu_{13}$ and $\nu_{23}$ enter only through
    the 3D matrices, which [R10](index.md) (Pagano's solution) uses.
-3. **Rotation about $z$ only.** Off-axis rotations of the 3 axis (A3) are not
-   provided.
+3. **Plies turn about $z$ only** (A3). A `Ply` takes one angle about the laminate
+   normal. Rotations that tilt the 3 axis are provided for a $6 \times 6$ stiffness or
+   a stress vector (Section 3.7), but a laminate cannot hold the tilted ply (limit 5).
 4. **Admissibility is checked, plausibility is not.** (R1.4) rejects constants with
    no positive strain energy, but not constants that are admissible and wrong.
 5. **A ply needs $\mathbf{C}$ monoclinic about $z$** (R1.25). A general
