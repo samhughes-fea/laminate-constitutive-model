@@ -31,11 +31,19 @@ holds the live state; this page says why.
   now have a published reference case ([V3](../v/V3_hygrothermal.md),
   [V4](../v/V4_failure_criteria.md)). Delamination onset has one for the shear strength
   under compression only.
+- **Cohesive law of a ply interface** ([0006](../decisions/0006-cohesive-law.md)). It
+  starts once the energy release rate at a free edge and its mixed-mode toughness are
+  merged. Checks: the enclosed energy equals the toughness at every mode ratio, the
+  tangent matches finite differences, damage never falls, and the pure modes match the
+  constants of Harper and Hallett (2015). Nothing uses it until shell-fem has cohesive
+  elements.
 
 ## Not planned
 
 Out of scope by decision; see [D5](../decisions/README.md):
 
-- Fatigue and constant-life diagrams ([0002](../decisions/0002-no-fatigue.md)).
-- Progressive damage and stiffness degradation ([0003](../decisions/0003-no-progressive-damage.md)).
+- Fatigue of any kind, constant-life diagrams included ([0002](../decisions/0002-no-fatigue.md)). Delamination
+  fatigue onset and growth rate belong in a separate fatigue repository
+  ([0006](../decisions/0006-cohesive-law.md)).
+- Progressive damage and stiffness degradation of plies ([0003](../decisions/0003-no-progressive-damage.md)).
 - A higher-order equivalent-single-layer theory such as Reddy's third-order ([0004](../decisions/0004-no-third-order-theory.md)).

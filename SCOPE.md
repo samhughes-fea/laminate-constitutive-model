@@ -32,8 +32,10 @@ and laminates, on its own.
 | Measured, fitted or published material cards of record | a materials or blade database, converted and passed in by the caller |
 | Cross-section stiffness of a whole section | [anisotropic-section-model](https://github.com/samhughes-fea/anisotropic-section-model) |
 | Beam solvers | [1d-fem](https://github.com/samhughes-fea/1d-fem) |
-| Fatigue and constant-life diagrams | Not in the suite ([decision 0002](docs/decisions/0002-no-fatigue.md)) |
-| Progressive damage and stiffness degradation | Not in the suite ([decision 0003](docs/decisions/0003-no-progressive-damage.md)) |
+| Cohesive elements and crack growth simulation | [shell-fem](https://github.com/samhughes-fea/shell-fem), once its own record allows them; the cohesive law they would use is planned here ([decision 0006](docs/decisions/0006-cohesive-law.md)) |
+| Delamination fatigue: onset and crack growth rate | a separate fatigue repository, which takes the energy release rates and toughness from here ([decision 0006](docs/decisions/0006-cohesive-law.md)) |
+| Ply fatigue and constant-life diagrams | Not in the suite ([decision 0002](docs/decisions/0002-no-fatigue.md)) |
+| Progressive damage and stiffness degradation of plies | Not in the suite ([decision 0003](docs/decisions/0003-no-progressive-damage.md)) |
 
 A feature that needs the geometry of a part, a mesh of it or its solver belongs
 downstream.

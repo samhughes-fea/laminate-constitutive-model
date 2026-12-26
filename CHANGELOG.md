@@ -11,6 +11,10 @@ All notable changes to this project are listed here. The format follows
 - `FreeEdge`: the interlaminar stresses next to a straight free edge of any laminate, under in-plane, bending, twist and hygrothermal loads (R13, V9). `FreeEdgeField` gives the stress at a point, at every ply interface and averaged over a distance, and `delamination` checks onset at each interface with that average; the distance has no default. It matches an independent two-dimensional section model to 0.5 % in tension and cooling and about 1 % in bending and torsion, and the published singular field of a [45/-45]s laminate to 1 %. Decision 0005 puts stress fields at edges, holes and square ply drops in scope. The API snapshot records `FreeEdge`, `FreeEdgeField`, `InterfaceStress` and `EdgeDelamination` (#149, #150).
 - `DelaminationOnsetCriterion(shear_enhancement=...)`: through-thickness compression raises both interlaminar shear strengths by a measured coefficient times the compression (R9 Section 3.6), for bolted and clamped regions. It is 0 by default, and results without it are unchanged. The strength ratio is solved exactly, and is infinite when the strength rises faster than the shear. With the coefficient fitted to two measured strengths, the three between are predicted within 4 % (V4). The API snapshot records the new argument (#153, #154).
 
+### Changed
+
+- Docs: decision 0006 puts a cohesive law for the interface between plies in scope, as a law at a point, superseding 0003 for that interface only. Delamination fatigue onset and crack growth rate belong in a separate repository, and ply stiffness degradation stays out. `SCOPE.md`, U7 and the D9 roadmap follow; nothing is built yet (#151, #152).
+
 ## [0.13.0] - 2026-12-26
 
 ### Added
