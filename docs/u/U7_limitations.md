@@ -15,8 +15,12 @@
   for those theories [R8].
 - **Plane stress in ply recovery.** `ply_stress_strain` returns the in-plane
   stress. Transverse shear stress through the thickness comes from each theory's
-  recovery (`transverse_shear_stress`) [R4 to R6]; through-thickness normal stress
-  σ33 comes only from Pagano's solution.
+  recovery (`transverse_shear_stress`) [R4 to R6]. For interlaminar shear and
+  through-thickness normal stress σz use `interlaminar_stress`.
+- **Interlaminar stress** needs the in-plane gradients of the strains or resultants, and
+  second gradients for σz. It does not hold within about one thickness of a free edge,
+  hole or ply drop, and leaves out the σz caused by the curvature of a curved laminate
+  [R8].
 - **Pagano's solution** covers simply supported cross-ply plates (plies at 0° and
   90°) under a sinusoidal load.
 - **Temperature dependence** is linear interpolation between tabulated cards, with
