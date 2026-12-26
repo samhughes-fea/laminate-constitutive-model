@@ -24,10 +24,13 @@ graph TD
     M3[laminate_materials_3d<br/>constants, strengths, 3D rotations]
     HT[laminate_hygrothermal<br/>expansion, free strain, resultants]
     HTP[laminate_hygrothermal_profile<br/>per-ply profiles, eigenstrain]
+    DAMP[laminate_damping<br/>loss factors, loss stiffness]
     MAT[laminate_materials<br/>material cards, library]
     MECH[laminate_mechanics<br/>Ply, Laminate, Q̄, invariants]
     KIN[laminate_kinematics<br/>ABD, CLPT, FSDT, RZT, layerwise, recovery]
     THY[laminate_theories<br/>theory registry, hierarchy]
+    DER[laminate_derivatives<br/>layup derivatives]
+    AN[laminate_analysis<br/>compliance, load solve, first-ply failure]
     TEMP[laminate_temperature<br/>temperature tables]
     E3D[laminate_elasticity_3d<br/>Pagano's plate]
     IL[laminate_interlaminar<br/>interlaminar stress from equilibrium]
@@ -39,6 +42,8 @@ graph TD
     LOG[stage_log<br/>stage timing]
     HT --> M3
     HTP --> HT
+    DAMP --> M3
+    MAT --> DAMP
     MAT --> HT
     MAT --> M3
     MECH --> MAT
@@ -47,6 +52,10 @@ graph TD
     KIN --> LOG
     THY --> KIN
     TEMP --> MECH
+    DER --> MECH
+    DER -. shear stiffness, at call time .-> KIN
+    AN --> KIN
+    AN --> FC
     E3D --> MECH
     NAV --> KIN
     IL --> KIN

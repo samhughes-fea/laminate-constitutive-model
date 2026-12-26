@@ -5,18 +5,13 @@ holds the live state; this page says why.
 
 ## Next
 
-- **Move the pins.** 0.12.0 adds the layup derivatives of the transverse shear
-  stiffness (R12 Section 3.6), which anisotropic-section-model's thin-walled Mindlin
-  GBT derivatives (its package B3.5) pin. 0.11.0 adds ply loss factors and the loss stiffness
-  (R1 Section 3.10), which anisotropic-section-model's section damping matrix (its
-  parity package A4) pins. 0.10.0 adds the general anisotropic ply stiffness, the full
+- **Move plybook's pin.** plybook still pins `v0.8.0`. Its release gate (P8) and design
+  map (P10) build on what 0.10.0 added: the general anisotropic ply stiffness, the full
   expansion tensor, per-ply through-thickness profiles with an eigenstrain and the
-  layup derivatives ([R12](../r/R12_layup_derivatives.md)), which plybook's release
-  gate (P8) and design map (P10) and anisotropic-section-model's generalised section
-  build on. plybook, anisotropic-section-model and shell-fem move their pins to
-  `v0.10.0` ([D4](D4_releases.md)); [D1](D1_architecture.md) states what each
-  consumer takes. 1d-fem uses none of 0.10.0 and moves only when it next needs new
-  API.
+  layup derivatives ([R12](../r/R12_layup_derivatives.md)). It should move to the
+  latest release ([D4](D4_releases.md)). shell-fem, anisotropic-section-model and
+  1d-fem already pin `v0.12.0`. [D1](D1_architecture.md) states what each consumer
+  takes.
 - **Remove the old package name.** `composite_laminate_model` has warned since 0.2.0
   and says it goes "in the next minor release"; 0.4.0 kept it. Removing it needs only
   a check that no consumer still imports it ([D1](D1_architecture.md)).
@@ -26,9 +21,8 @@ holds the live state; this page says why.
 - **One home for ply behaviour.** Other repositories of the suite still carry their
   own copies of parts of this package (ply stiffness, failure checks). Moving them onto
   this package's public API keeps one definition of each law in the suite.
-  Under way for anisotropic-section-model: `MaterialStrength`, `from_ply_constants`
-  and the general 3D rotation (#72) replace its `PlyStrength`, `card_from_constants`
-  and wall rotation; it moves onto them after the next release.
+  anisotropic-section-model now uses `MaterialStrength` and the general 3D rotation
+  (0.7.0) and has deprecated its own `PlyStrength`.
 - **More published checks in V.** Every strength criterion and the curvature after cure
   now have a published reference case ([V3](../v/V3_hygrothermal.md),
   [V4](../v/V4_failure_criteria.md)). Delamination onset still has closed forms only.
