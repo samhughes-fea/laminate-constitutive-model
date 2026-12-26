@@ -95,6 +95,7 @@ table in the same change.
 | $S_{12}, S_{13}, S_{23}$ | Shear strengths | Pa | R9 |
 | $I$; $R$; $f$ | Failure index; strength ratio; exposure $1/R$ | – | (R9.1) |
 | $F_i, F_{ij}$ | Tsai–Wu strength tensors | 1/Pa, 1/Pa² | (R9.6) |
+| $\tilde{\boldsymbol\sigma}$; $\mathbf{P}$ | Equivalent stress of the maximum strain criterion; its matrix $s_{ij}/s_{ii}$, from the entries $s_{ij}$ of $\mathbf{S}$ | Pa; – | (R9.19) |
 | $\theta$; $\sigma_n, \tau_{nt}, \tau_{n1}$ | Puck action-plane angle; stresses on that plane | rad; Pa | (R9.11) |
 | $p_{\perp\parallel}^\pm, p_{\perp\perp}$ | Puck inclination parameters | – | (R9.13) |
 | $a, b$; $q_0$; $m, n$ | Plate dimensions; load amplitude; half-wave numbers (in R10; $p$ and $q$ there are $m\pi/a$ and $n\pi/b$) | m; Pa; – | [R10](R10_pagano.md) |

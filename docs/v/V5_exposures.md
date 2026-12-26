@@ -16,12 +16,12 @@ governing, are evaluated with the strengths of V4's Puck checks.
   behaviour; it is not an independent check of correctness.
 - **Independent computations.** Each array function against the single-state
   criterion of V4: Tsai–Wu exposure against the inverse strength ratio for three
-  interactions, maximum stress against its index, and Hashin's tension modes
+  interactions, maximum stress and maximum strain against their indices, and Hashin's tension modes
   against the square root of their indices.
 - **Homogeneity.** Every exposure, scaled by 3 with the load (R9.1), and Euler's
   identity $\partial f/\partial\boldsymbol\sigma'\cdot\boldsymbol\sigma' = f$ (R9.14)
-  for all four gradients.
-- **Finite differences.** The Tsai–Wu and Puck gradients against central
+  for all four gradients, and for maximum strain.
+- **Finite differences.** The Tsai–Wu, maximum strain and Puck gradients against central
   differences of the exposure with a relative step of $10^{-6}$; for Puck, only the
   states at least 0.1 % from a mode switch.
 

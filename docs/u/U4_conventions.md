@@ -54,6 +54,7 @@ verification. Use certified allowables for design.
 | the same | second gradients | None | `sigma_z` is not recovered |
 | the same | `points_per_ply` | 3 | bottom, middle and top, the rows of `ply_stress_strain` |
 | `TsaiWuCriterion`, `tsai_wu_exposure`, `ply_exposures`, the exposure gradients | `interaction` | `"tsai-wu"` | F12 = −½ √(F11 F22), the textbook form; `"hoffman"` gives F12 = −1/(2 Xt Xc) ([decision 0001](../decisions/0001-tsai-wu-default.md)) |
+| `MaximumStrainCriterion`, `max_strain_exposure` and its gradient | `through_thickness` | False | ε33 is not checked, as in the usual lamina criterion (R9 Section 3.11) |
 | `HashinCriterion` | `variant` | `"3d"` | `"2d"` for the plane-stress form |
 | `DelaminationOnsetCriterion` | `compression_factor` | 0.0 | through-thickness compression does not help |
 | `PuckParameters` | `p_TL_t`, `p_TL_c`, `p_TT` | 0.30, 0.25, 0.25 | inclination parameters (glass/epoxy values; carbon/epoxy is about 0.35, 0.30, 0.25 to 0.30) |
@@ -86,7 +87,8 @@ Every error is raised when an object is built or a function is called, never lat
 | `ValueError` | `HygrothermalProperties` | a coefficient is not finite |
 | `TypeError`, `ValueError` | `PlyProfile`, `ThroughThicknessProfile` | a coefficient that is not finite, an eigenstrain without six components, per-ply lists of different lengths, no plies, or a laminate with another number of plies |
 | `ValueError` | `TemperatureDependentMaterial` | no cards, hygrothermal data or damping on some cards only, or a temperature outside the table |
-| `ValueError` | the criteria | a stress with other than 3 or 6 components; an unknown `interaction` or `variant`; a numeric interaction outside (−1, 1); a negative `compression_factor` |
+| `ValueError` | the criteria | a stress with other than 3 or 6 components; an unknown `interaction` or `variant`; a numeric interaction outside (−1, 1); a negative `compression_factor`; `MaximumStrainCriterion` evaluated without elastic constants |
+| `TypeError` | `MaximumStrainCriterion`, `max_strain_exposure` and its gradient | `elastic` has no compliance matrix |
 | `ValueError` | the exposures | stresses not of shape `(..., 6)`; a Puck parameter outside [0, 1); a criterion without a gradient in `ply_exposure_gradients` |
 | `KeyError`, `TypeError` | `register_criterion`, `create_criterion` | a name already taken, an unknown name, or a factory that is not callable or returns something other than a `FailureCriterion` |
 | `ValueError` | `PaganoPlate`, `NavierPlate` | a ply that is not at 0° or 90°, or a stiffness that is not orthotropic |

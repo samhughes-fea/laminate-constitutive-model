@@ -9,6 +9,12 @@ All notable changes to this project are listed here. The format follows
 ### Added
 
 - `FreeEdge`: the interlaminar stresses next to a straight free edge of any laminate, under in-plane, bending, twist and hygrothermal loads (R13, V9). `FreeEdgeField` gives the stress at a point, at every ply interface and averaged over a distance, and `delamination` checks onset at each interface with that average; the distance has no default. It matches an independent two-dimensional section model to 0.5 % in tension and cooling and about 1 % in bending and torsion, and the published singular field of a [45/-45]s laminate to 1 %. Decision 0005 puts stress fields at edges, holes and square ply drops in scope. The API snapshot records `FreeEdge`, `FreeEdgeField`, `InterfaceStress` and `EdgeDelamination` (#149, #150).
+
+## [0.13.0] - 2026-12-26
+
+### Added
+
+- `MaximumStrainCriterion`, registered as `"max_strain"`: each strain over its allowable, strength / modulus (R9 Section 3.11), with `max_strain_exposure` and `max_strain_exposure_gradient` for arrays of stress states. `first_ply_failure(..., criterion="max_strain")` takes the elastic constants of each ply, through the new `FailureCriterion.for_material(material)`, which any criterion can override and which returns the criterion itself by default. ε33 is checked only with `through_thickness=True`. Checked against Kaw's worked example (S = 21.66 MPa). Code that registers its own `"max_strain"` now needs `overwrite=True` or another name. Example 10 registers a design strain limit instead. The API snapshot records the new names (#37, #145).
 - `max_stress_mode_exposures` and `hashin_mode_exposures`: the exposure of each failure mode for an array of stress states, for a caller that reports fibre and matrix failure separately; `tsai_hill_exposure`: the array form of `TsaiHillCriterion`. `max_stress_exposure` and `hashin_exposure` return what they did. The API snapshot records the three functions (#140, #141).
 - `ply_stress_strain` recovers the full in-plane strain of the zig-zag and layerwise theories (R8 Section 3.6): pass the `section` (a `SectionModel` or `GeneralizedSection`) and `grad_a`, the gradients of its enrichment amplitudes. Before, it could only give eps0 + z kappa, which for these theories is 57-69 % off the exact ply stress on Pagano's plates at a/h = 4; it is now within 15 % (RZT) and 4 % (layerwise, 4 layers per ply), and within 4 % and 1 % at a/h = 10 (V6). Missing or mismatched gradients raise `ValueError`. Calls without `section` are unchanged. The API snapshot records the two new optional arguments (#39, #137).
 - `interlaminar_stress` and `interlaminar_stress_from_resultants`: transverse shear and through-thickness normal stress of any laminate from 3D equilibrium (R8 Section 3.7), from the in-plane gradients of the generalised strains or of N and M. They return an `InterlaminarStress`, continuous at every interface, whose `with_in_plane` builds the 3D stress vectors that `DelaminationOnsetCriterion` and the exposures take, and whose `integrated_top` shows how far the gradients are from plate equilibrium. From FSDT gradients at a/h = 10 they are within 10 % (shear) and 1 % (sigma_z) of Pagano's solution, and within 0.2 % and 0.01 % at a/h = 100; an angle-ply strip is checked against an exact 3D solution (V6). The API snapshot records the three new names (#38, #143).
@@ -16,10 +22,20 @@ All notable changes to this project are listed here. The format follows
 ### Documentation
 
 - The features of 0.9.0 to 0.12.0 have how-tos, validation checks and worked examples. U3 gains recipes for per-ply profiles and cure shrinkage, layup derivatives, ply damping, the sandwich shear correction and a general 6 x 6 stiffness, and U4 their conventions, defaults and errors. The V manual gains 30 measured checks, with a new page V8 for the layup derivatives. Examples 11 to 15: moisture soaking into one face of a cured laminate, the warp caused by layup tolerances, the damping of a laminate from its plies, a foam-core sandwich plate against Pagano's solution, and a repeating block of plies smeared into one material. The bug log records EX-002, the shared plot style that no example applies (#136, #139).
+- V3 and V4: published reference cases for maximum stress and Tsai–Hill (Kaw's 60° lamina), Hashin's matrix modes (the E-glass/LY556 envelope of NASA/TM-2003-212663), Puck (three 3D states of Wirawan et al. 2024) and the curvature of [0n/90n] laminates after cure (Hyer 1981), each with a test. No change to the code (#33, #34, #142).
 
 ### Changed
 
 - CI: moves the shared test workflow to guidelines 2df95cc (decision G-0030, samhughes-fea/repository-guidelines#78), which carries the geometry kernel's CI speed-ups: one maths thread per pytest worker, better balanced workers, Python 3.11 before a merge and the other versions nightly, coverage on full runs only. (#135)
+- Docs: the roadmap states the pins the consumers hold today, R1 Section 6 says which rotations of the 3 axis are provided, and the README file tree and the module graph list every module (#144, #146).
+
+### Fixed
+
+- The example figures are drawn in the shared plot style, which nothing applied before, and all of them are redrawn; the grid sits behind the bars (D6 EX-002, #138, #148).
+
+### Removed
+
+- **Breaking:** the old import name `composite_laminate_model`, deprecated since 0.2.0. Import from `laminate_constitutive_model`, and the finite elements from `shell_fem` (U6). AGENTS.md drops rule 18, and rule 19 takes its number (#48, #147).
 
 ## [0.12.0] - 2026-12-17
 

@@ -3,7 +3,7 @@
 ## Scope
 
 Checks the single-state failure criteria of [R9](../r/R9_failure.md): maximum
-stress, Tsai–Hill, Tsai–Wu with both closures, Hashin in plane stress and 3D,
+stress, maximum strain, Tsai–Hill, Tsai–Wu with both closures, Hashin in plane stress and 3D,
 delamination onset and Puck; and the first-ply failure load factor of a laminate
 (R9.17).
 
@@ -23,7 +23,29 @@ $S_{23} = 80$ MPa, Puck's $R_{\perp\perp}^A$ for the default parameters.
   Puck in plane stress, where his paper gives closed forms: mode B under shear and
   small compression, and mode C under pure transverse compression, which fails at
   $\sigma_2 = -Y_c$ on the plane $\theta = \arccos\sqrt{R_{\perp\perp}^A/Y_c}$.
-
+- **Maximum strain.** A stress that causes one strain alone, equal to one of the nine
+  allowables of (R9.18), must give an index of 1 (with $\varepsilon_3$ checked). The
+  elastic constants are $E_1, E_2, E_3 = 140, 10, 9$ GPa, $\nu_{12}, \nu_{23}, \nu_{13} =
+  0.3, 0.4, 0.28$ and $G_{12}, G_{23}, G_{13} = 5, 3.4, 4.5$ GPa, all different. The
+  published case is {cite:t}`kaw2006`, Section 2.8, in the worked example of his
+  [course notes](https://kaw.eng.usf.edu/compositesOCW/WorkedOutExamples/Section%202.8%20Strength%20Failure%20Theories%20of%20Angle%20Lamina/Section2_8_worked_out_example_max_strain_PPT/Section2_8_max_strain_PPT.pdf):
+  a 30° glass/epoxy lamina under $\sigma_x = 2S$, $\sigma_y = -3S$, $\tau_{xy} = 4S$
+  fails at $S = 21.66$ MPa, in transverse compression. Without the Poisson strain it
+  would be 22.63 MPa, so the case tells maximum strain from maximum stress.
+- **Published lamina.** {cite:t}`kaw2006` loads a 60° T300/5208 lamina by
+  $\sigma_x = 2S$, $\sigma_y = -3S$, $\tau_{xy} = 4S$ and prints the largest $S$: 16.33 MPa
+  for maximum stress, 10.94 MPa for Tsai–Hill with the tensile strengths throughout and
+  16.06 MPa with the strengths chosen by the sign of the stress, the form of (R9.5).
+  He also gives the lamina's shear strengths by maximum stress, 136.0 MPa for positive
+  and 46.19 MPa for negative shear.
+- **Published Hashin envelope.** {cite:t}`davila2003` draw the envelope of Hashin's 1980
+  matrix modes for E-glass/LY556 in the $\sigma_2$–$\tau_{12}$ plane (their Figure 11),
+  with $Y_c = 138$, $S_{12} = 61$ and $S_{23} = 0.378\,Y_c$ MPa. The matrix mode exposure
+  must be 1 at eight points read from the curve.
+- **Published Puck states.** {cite:t}`wirawan2024` tabulate the exposure and the fracture
+  plane of three 3D stress states of IM7/8552, one with two nearly equal maxima over
+  $\theta$ and one with its plane close to 90°. The check uses
+  $p_{\perp\parallel}^+ = 0.35$ and $p_{\perp\parallel}^- = p_{\perp\perp} = 0.30$.
 - **First-ply failure.** {cite:t}`kaw2006` finds the Tsai–Wu first-ply failure of
   a T300/5208 $[0/90/0]$ laminate with 5 mm plies, cooled by 75 K and then loaded
   by $N_x$: the 90° ply fails at $N_x = 4.278762324$ MN/m and the 0° plies would at
@@ -38,11 +60,25 @@ $S_{23} = 80$ MPa, Puck's $R_{\perp\perp}^A$ for the default parameters.
 
 The Puck mode C exposure and angle carry the error of the 1° search and its
 parabolic refinement (R9.13), and Kaw's first-ply failure loads the ten figures he
-prints; every other check agrees to round-off.
+prints. The other published values agree to the figures printed, or for Hashin to the
+reading of the plot; the remaining checks agree to round-off.
+
+Three points about the published cases:
+
+- The Hashin envelope is drawn to $Y_t = 40$ MPa, while the table beside it says 36 MPa.
+  The check uses 40 MPa, the value the curve shows; with 36 MPa the tension points
+  would not lie on it.
+- The published Hashin curve is of the matrix modes alone. The full criterion also has
+  the fibre tension mode, which at $\sigma_1 = 0$ fails at $\tau_{12} = S_{12}$ and so cuts
+  off the part of the curve above 61 MPa.
+- Wirawan et al. allow a different $p_{\perp\perp}$ in tension and compression; this package
+  has one. The exposure of their one state governed by tension on the plane does not
+  change in the three figures they print for $p_{\perp\parallel}^+$ from 0.25 to 0.35 or
+  $p_{\perp\perp}$ from 0.25 to 0.35.
 
 ## Limits
 
-These checks fix each criterion to its definition. They cannot say which
+These checks fix each criterion to its definition and to other authors' evaluations of it. They cannot say which
 criterion predicts failure best for a given material; that is a matter of test
 data, such as the World-Wide Failure Exercise, which this package does not
 reproduce.

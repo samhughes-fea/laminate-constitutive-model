@@ -475,8 +475,8 @@ class FreeEdgeField:
         check = criterion or DelaminationOnsetCriterion()
         index, ratio = np.zeros(len(plies) - 1), np.zeros(len(plies) - 1)
         for k in range(len(plies) - 1):
-            both = (check.evaluate(stress.below[k], plies[k].material.strength),
-                    check.evaluate(stress.above[k], plies[k + 1].material.strength))
+            both = [check.for_material(p.material).evaluate(s[k], p.material.strength)
+                    for p, s in ((plies[k], stress.below), (plies[k + 1], stress.above))]
             index[k] = max(r.index for r in both)
             ratio[k] = min(r.strength_ratio for r in both)
         return EdgeDelamination(float(averaging_distance), index, ratio, stress)

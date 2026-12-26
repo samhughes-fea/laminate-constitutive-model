@@ -11,6 +11,7 @@ from laminate_constitutive_model import (
     HygrothermalState,
     Laminate,
     MaterialCard,
+    MaximumStrainCriterion,
     MaximumStressCriterion,
     Ply,
     StrengthProperties3D,
@@ -247,6 +248,14 @@ def test_delamination_uses_the_averaged_stress(cfrp):
     assert onset.strength_ratio[onset.critical_interface] == pytest.approx(onset.strength_ratio.min(), rel=1e-9)
     other = field.delamination(0.125e-3, MaximumStressCriterion())
     assert other.index.shape == (3,) and not np.allclose(other.index, onset.index)
+
+
+def test_delamination_gives_a_criterion_each_plys_material(cfrp):
+    lam = Laminate.from_angles(cfrp, STACKS["cross-ply"], 0.125e-3)
+    field = FreeEdge(lam).solve([1e-3, 0.0, 0.0])
+    bound = MaximumStrainCriterion(cfrp.elastic, through_thickness=True)
+    np.testing.assert_allclose(field.delamination(0.125e-3, MaximumStrainCriterion(through_thickness=True)).index,
+                               field.delamination(0.125e-3, bound).index)
 
 
 def test_tied_interfaces_give_the_lowest(cfrp):

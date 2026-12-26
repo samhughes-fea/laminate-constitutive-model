@@ -17,7 +17,7 @@ tolerance. The same check runs in `scripts/validation.py`, so it appears in the
 | 07 | [Hot/wet knockdown](07_hot_wet_knockdown.md) | First-ply failure across the operating temperature, with the cure residual stress and moisture |
 | 08 | [Exposures at scale](08_exposures_at_scale.md) | Every criterion on 40 000 stress states in one call, and exact gradients |
 | 09 | [Building a material card](09_material_card_3d.md) | A card from ply constants, and its 3D stiffness turned about the normal and onto an inclined wall |
-| 10 | [Plug in your own criterion or theory](10_plug_in_your_own.md) | A maximum strain criterion and a CLPT written from scratch, registered and used by name |
+| 10 | [Plug in your own criterion or theory](10_plug_in_your_own.md) | A design strain limit and a CLPT written from scratch, registered and used by name |
 | 11 | [Through-thickness profiles](11_through_thickness_profiles.md) | Moisture soaking into one face, with cure shrinkage: a symmetric plate warps, then recovers |
 | 12 | [Layup tolerances](12_layup_tolerances.md) | The warp each ply's angle or thickness error causes, from the layup derivatives and by Monte Carlo |
 | 13 | [Ply damping](13_ply_damping.md) | The flexural loss factor of a laminate from the loss factors of its ply |

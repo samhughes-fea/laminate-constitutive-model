@@ -17,6 +17,9 @@ The criteria, their registry and the array exposures [R9].
 .. autoclass:: MaximumStressCriterion
    :members:
 
+.. autoclass:: MaximumStrainCriterion
+   :members:
+
 .. autoclass:: TsaiHillCriterion
    :members:
 
@@ -48,6 +51,8 @@ The criteria, their registry and the array exposures [R9].
 
 .. autofunction:: max_stress_mode_exposures
 
+.. autofunction:: max_strain_exposure
+
 .. autofunction:: tsai_hill_exposure
 
 .. autofunction:: tsai_wu_exposure
@@ -65,6 +70,8 @@ The criteria, their registry and the array exposures [R9].
 .. autodata:: GRADIENT_CRITERIA
 
 .. autofunction:: max_stress_exposure_gradient
+
+.. autofunction:: max_strain_exposure_gradient
 
 .. autofunction:: tsai_wu_exposure_gradient
 
