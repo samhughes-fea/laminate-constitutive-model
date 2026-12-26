@@ -10,6 +10,9 @@
 - **Failure is evaluated, not followed.** The criteria report an index, a strength
   ratio and a mode at one stress state; what happens after first-ply failure is the
   caller's choice.
+- **Delamination is checked at static onset only.** There is no crack growth, no fatigue
+  life and no cohesive law yet; laws at a point for all three are planned
+  ([0006](../decisions/0006-interface-laws.md)).
 - **Zig-zag and layerwise ply stresses** need the section and the gradients of its
   extra fields; from ε⁰ and κ alone `ply_stress_strain` gives ε⁰ + zκ, which is wrong
   for those theories [R8].

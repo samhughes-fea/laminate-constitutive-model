@@ -32,11 +32,22 @@ holds the live state; this page says why.
 - **More published checks in V.** Each criterion and theory should have a published
   reference case beside its closed-form checks, as AGENTS.md asks of new failure
   criteria.
+- **Delamination growth and fatigue laws** ([0006](../decisions/0006-interface-laws.md)).
+  They start once the energy release rate at a free edge and its mixed-mode toughness are
+  merged, one issue and one pull request each, in this order:
+  1. *Fatigue onset*, checked against the onset curves of Ratcliffe and Johnston (2014) at
+     five mode ratios.
+  2. *Growth rate*, checked against the Paris-law constants of Harper and Hallett (2015)
+     and the growth data of Ratcliffe and Johnston. A mixed-mode blend is the caller's
+     choice, with no default.
+  3. *Cohesive law*, checked for the enclosed energy at every mode ratio, its tangent and
+     damage that never falls. Last, because nothing uses it until shell-fem has cohesive
+     elements.
 
 ## Not planned
 
 Out of scope by decision; see [D5](../decisions/README.md):
 
-- Fatigue and constant-life diagrams ([0002](../decisions/0002-no-fatigue.md)).
-- Progressive damage and stiffness degradation ([0003](../decisions/0003-no-progressive-damage.md)).
+- Ply fatigue, constant-life diagrams, load spectra and damage sums ([0002](../decisions/0002-no-fatigue.md)).
+- Progressive damage and stiffness degradation of plies ([0003](../decisions/0003-no-progressive-damage.md)).
 - A higher-order equivalent-single-layer theory such as Reddy's third-order ([0004](../decisions/0004-no-third-order-theory.md)).
