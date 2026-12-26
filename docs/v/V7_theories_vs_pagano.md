@@ -72,10 +72,9 @@ solution here are on the same plate with the same normalisation.
 
 ## Limits
 
-Cross-ply plates under one sinusoidal load only (R10 limit 1). The ply recovery of
-`ply_stress_strain` does not yet include the enrichment strains
-([#39](https://github.com/samhughes-fea/laminate-constitutive-model/issues/39));
-`NavierPlate.in_plane_stress` does. Finite-element checks of complete plates are in
+Cross-ply plates under one sinusoidal load only (R10 limit 1). The in-plane
+stress in every ply, recovered by `ply_stress_strain` with the enrichment strains, is
+checked on the same plates in [V6](V6_pagano_recovery.md). Finite-element checks of complete plates are in
 [shell-fem](https://github.com/samhughes-fea/shell-fem).
 
 ## References

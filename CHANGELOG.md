@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `ply_stress_strain` recovers the full in-plane strain of the zig-zag and layerwise theories (R8 Section 3.6): pass the `section` (a `SectionModel` or `GeneralizedSection`) and `grad_a`, the gradients of its enrichment amplitudes. Before, it could only give eps0 + z kappa, which for these theories is 57-69 % off the exact ply stress on Pagano's plates at a/h = 4; it is now within 15 % (RZT) and 4 % (layerwise, 4 layers per ply), and within 4 % and 1 % at a/h = 10 (V6). Missing or mismatched gradients raise `ValueError`. Calls without `section` are unchanged. The API snapshot records the two new optional arguments (#39, #PRNUM).
+
 ### Changed
 
 - CI: moves the shared test workflow to guidelines 2df95cc (decision G-0030, samhughes-fea/repository-guidelines#78), which carries the geometry kernel's CI speed-ups: one maths thread per pytest worker, better balanced workers, Python 3.11 before a merge and the other versions nightly, coverage on full runs only. (#135)

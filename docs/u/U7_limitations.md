@@ -10,7 +10,10 @@
 - **Failure is evaluated, not followed.** The criteria report an index, a strength
   ratio and a mode at one stress state; what happens after first-ply failure is the
   caller's choice.
-- **Plane stress in CLPT recovery.** `ply_stress_strain` returns the in-plane
+- **Zig-zag and layerwise ply stresses** need the section and the gradients of its
+  extra fields; from ε⁰ and κ alone `ply_stress_strain` gives ε⁰ + zκ, which is wrong
+  for those theories [R8].
+- **Plane stress in ply recovery.** `ply_stress_strain` returns the in-plane
   stress. Transverse shear stress through the thickness comes from each theory's
   recovery (`transverse_shear_stress`) [R4 to R6]; through-thickness normal stress
   σ33 comes only from Pagano's solution.

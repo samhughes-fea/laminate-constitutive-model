@@ -26,6 +26,7 @@ the pull request.
 | FD-016 | Layup derivatives: rotated 6×6 C, Q̄, Q̄_s and free strain per degree of ply angle; ABD and free resultants per ply angle and thickness, with a stated fixed surface | [R12](../r/R12_layup_derivatives.md) | `tests/test_layup_derivatives.py` | #120 | 0.10.0 |
 | FD-017 | Material damping: `DampingProperties` (loss factors per Voigt component, complex compliance and stiffness, loss stiffness `C''`, `Q''`, `Q_s''`), `MaterialCard.damping` and `loss_stiffness()`, interpolated with temperature | [R1](../r/R1_materials.md) | `tests/test_damping.py` | #127 | 0.11.0 |
 | FD-018 | Layup derivatives of the transverse shear stiffness: `transverse_shear_derivatives` for FSDT (fixed and equilibrium factor) and the CLPT penalty, per ply angle and thickness | [R12](../r/R12_layup_derivatives.md) | `tests/test_layup_derivatives.py` | #131 | 0.12.0 |
+| FD-019 | Enrichment strains in the ply recovery: `ply_stress_strain` takes the full RZT or layerwise `section` and its amplitude gradients `grad_a` (#39) | [R8](../r/R8_ply_recovery.md) | [V6](../v/V6_pagano_recovery.md) | #PRNUM | – |
 
 Earlier features, from before the split, are in the
 [changelog](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/CHANGELOG.md)
