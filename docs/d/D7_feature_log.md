@@ -32,7 +32,7 @@ the pull request.
 | FD-022 | Maximum strain criterion: `MaximumStrainCriterion`, registered as `"max_strain"`, `max_strain_exposure` and its gradient, and `FailureCriterion.for_material`, which gives a criterion each ply's material | [R9](../r/R9_failure.md) | [V4](../v/V4_failure_criteria.md), [V5](../v/V5_exposures.md) | #145 | 0.13.0 |
 | FD-023 | `FreeEdge`: interlaminar stresses next to a straight free edge for in-plane, bending, twist and hygrothermal loads, their averages, and delamination onset at every interface | [R13](../r/R13_free_edge.md) | [V9](../v/V9_free_edge.md) | #150 | next |
 | FD-024 | Interlaminar shear strength that rises under through-thickness compression: `shear_enhancement` on `DelaminationOnsetCriterion`, off by default (#153) | [R9](../r/R9_failure.md) | [V4](../v/V4_failure_criteria.md) | #154 | next |
-| FD-025 | `DelaminatedEdge`: energy release rate of an edge delamination, long or of a given length, by mode; `InterlaminarToughness` and `benzeggagh_kenane`: toughness under mixed modes | [R14](../r/R14_edge_delamination.md) | [V10](../v/V10_edge_delamination.md) | #155 | next |
+| FD-025 | `DelaminatedEdge`: energy release rate of an edge delamination, long or of a given length, by mode; `InterlaminarToughness` and `benzeggagh_kenane`: toughness under mixed modes | [R14](../r/R14_edge_delamination.md) | [V10](../v/V10_edge_delamination.md) | #159 | next |
 
 Earlier features, from before the split, are in the
 [changelog](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/CHANGELOG.md)
