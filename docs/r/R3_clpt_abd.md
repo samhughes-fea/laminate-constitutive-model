@@ -310,7 +310,8 @@ constants (R3.16), (R3.17) invert the ABD of a copy of the laminate with zero of
    shear stiffness; R4 to R6 relax it, and R10 gives the exact solution against
    which they are compared.
 2. **No free-edge or interlaminar stresses.** Plane stress (A2) excludes
-   $\sigma_{33}$, and (R3.12) is not the interlaminar shear of a laminate.
+   $\sigma_{33}$, and (R3.12) is not the interlaminar shear of a laminate. R8 Section 3.7 recovers
+   both from equilibrium, away from free edges.
 3. **Penalty conditioning.** A large $p$ in (R3.11) enforces the Kirchhoff
    constraint more closely but worsens the conditioning of the element stiffness;
    the default is a compromise, not a converged value.

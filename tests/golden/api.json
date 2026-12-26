@@ -222,6 +222,13 @@
   "members": {},
   "signature": "(z: 'np.ndarray', traction: 'np.ndarray', below: 'np.ndarray', above: 'np.ndarray') -> None"
  },
+ "laminate_constitutive_model.InterlaminarStress": {
+  "kind": "class",
+  "members": {
+   "with_in_plane": "(self, stress_material) -> 'np.ndarray'"
+  },
+  "signature": "(ply_index: 'np.ndarray', z: 'np.ndarray', shear_global: 'np.ndarray', shear_material: 'np.ndarray', sigma_z: 'Optional[np.ndarray]', integrated_top: 'np.ndarray') -> None"
+ },
  "laminate_constitutive_model.KinematicModel": {
   "kind": "class",
   "members": {},
@@ -579,6 +586,14 @@
  "laminate_constitutive_model.interface_derivatives": {
   "kind": "function",
   "signature": "(laminate: \"'Laminate'\", fixed_surface: 'str' = 'mid-plane') -> 'np.ndarray'"
+ },
+ "laminate_constitutive_model.interlaminar_stress": {
+  "kind": "function",
+  "signature": "(laminate: 'Laminate', de_dx, de_dy, *, d2e_dx2=None, d2e_dxdy=None, d2e_dy2=None, section: 'Optional[SectionModel | GeneralizedSection]' = None, bottom=(0.0, 0.0, 0.0), top=None, points_per_ply: 'int' = 3) -> 'InterlaminarStress'"
+ },
+ "laminate_constitutive_model.interlaminar_stress_from_resultants": {
+  "kind": "function",
+  "signature": "(laminate: 'Laminate', dR_dx, dR_dy, *, d2R_dx2=None, d2R_dxdy=None, d2R_dy2=None, bottom=(0.0, 0.0, 0.0), top=None, points_per_ply: 'int' = 3) -> 'InterlaminarStress'"
  },
  "laminate_constitutive_model.is_monoclinic_z": {
   "kind": "function",

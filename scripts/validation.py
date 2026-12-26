@@ -57,6 +57,8 @@ from laminate_constitutive_model import (  # noqa: E402
     first_ply_failure,
     hashin_exposure,
     integrate_abd,
+    interlaminar_stress,
+    interlaminar_stress_from_resultants,
     laminate_at_temperature,
     laminate_compliance,
     max_stress_exposure,
@@ -76,7 +78,8 @@ from laminate_constitutive_model import (  # noqa: E402
     transform_reduced_stiffness,
     tsai_wu_exposure,
 )
-from laminate_constitutive_model.laminate_kinematics import strain_operators_at
+from laminate_constitutive_model.laminate_elasticity_3d import _expm  # noqa: E402
+from laminate_constitutive_model.laminate_kinematics import strain_operators_at  # noqa: E402
 
 OUT = ROOT / "docs" / "v" / "measured"
 trapezoid = getattr(np, "trapezoid", None) or np.trapz  # type: ignore[attr-defined]
@@ -1001,6 +1004,123 @@ for _name, _model, _S, _tol in (("RZT", RefinedZigZagModel(), 4, 0.16), ("RZT", 
            "test_enriched_ply_stress_against_pagano")
     def _(model=_model, S=_S):
         return enriched_plate_error(model, S)
+
+
+@check("V6", "interlaminar stress of one ply: parabolic τxz and cubic σz", "closed form", 1e-9,
+       "test_homogeneous_ply_gives_the_closed_forms")
+def _():
+    h, Q, q, o = 2e-3, 3.0e3, 1.0e4, np.zeros(6)
+    out = interlaminar_stress_from_resultants(Laminate.from_angles(CFRP, [0], h, offset=0.7e-3), [0, 0, 0, Q, 0, 0], o,
+                                              d2R_dx2=[0, 0, 0, -q, 0, 0], d2R_dxdy=o, d2R_dy2=o, points_per_ply=11)
+    s = 2.0 * (out.z - 0.7e-3) / h
+    return max(rel(out.shear_global[:, 1], 1.5 * Q / h * (1 - s**2)),
+               rel(out.sigma_z, q * (0.5 + 0.75 * s - 0.25 * s**3)))
+
+
+STRIP_ANGLES = [30, -45, 60, 0]
+
+
+@check("V6", "interlaminar shear integrates to the shear forces, offset [30/-45/60/0]",
+       "moment equilibrium", 1e-10, "test_shear_stress_integrates_to_the_shear_forces")
+def _():
+    lam = Laminate.from_angles(CFRP, STRIP_ANGLES, 0.25e-3, offset=0.4e-3)
+    dRx = np.array([2e4, -1e4, 3e4, 700.0, -300.0, 150.0])
+    dRy = np.array([5e4, -3e4, -2e4, 90.0, 400.0, -250.0])
+    out = interlaminar_stress_from_resultants(lam, dRx, dRy)
+    simpson = np.tile([1.0, 4.0, 1.0], lam.n_plies) * 0.25e-3 / 6.0
+    return rel(simpson @ out.shear_global, [dRx[5] + dRy[4], dRx[3] + dRy[5]])
+
+
+def interlaminar_plate_errors(model, S: float) -> tuple[float, float]:
+    """Largest errors of the shear stresses and of sigma_z against Pagano's plate, both stacks.
+
+    For a cross-ply plate the parts of the gradients that tau_yz, tau_xz and sigma_z need, each at the
+    point where it peaks, do not mix, so one call recovers all three amplitudes.
+    """
+    shear = normal = 0.0
+    for angles in ([0, 90, 90, 0], [0, 90, 0]):
+        lam = Laminate.from_angles(PAGANO_CARD, angles, 1.0 / len(angles))
+        plate, exact = NavierPlate(model, lam, S, S), PaganoPlate(lam, S, S).profile(11)
+        p, q, e = plate.p, plate.q, plate._Be @ plate.amplitudes
+        ss = np.array([1, 1, 0, 1, 1, 0] + [1, 0, 0, 1] * plate.n_functions, dtype=float)
+        cc = 1.0 - ss
+        out = interlaminar_stress(lam, p * (ss - cc) * e, q * (ss - cc) * e, d2e_dx2=-p * p * ss * e,
+                                  d2e_dxdy=p * q * cc * e, d2e_dy2=-q * q * ss * e, section=plate.section,
+                                  points_per_ply=11)
+        shear = max(shear, rel(out.shear_global[:, 0], exact.tau_yz), rel(out.shear_global[:, 1], exact.tau_xz))
+        normal = max(normal, rel(out.sigma_z, exact.sigma_z))
+    return shear, normal
+
+
+for _name, _model, _S, _shear, _normal in (
+        ("FSDT", FSDTModel(), 4, 0.30, 0.05), ("FSDT", FSDTModel(), 10, 0.10, 0.01),
+        ("FSDT", FSDTModel(), 100, 0.0025, 1.5e-4), ("RZT", RefinedZigZagModel(), 4, 0.06, 0.01),
+        ("layerwise, 4 per ply", LayerwiseModel(sublayers=4), 4, 0.055, 0.01),
+        ("layerwise, 4 per ply", LayerwiseModel(sublayers=4), 10, 0.02, 0.001)):
+    @check("V6", f"{_name}: interlaminar τyz, τxz at a/h = {_S}, both V7 stacks", "Pagano (exact 3D)", _shear,
+           "test_plate_recovery_against_pagano")
+    def _(model=_model, S=_S):
+        return interlaminar_plate_errors(model, S)[0]
+
+    @check("V6", f"{_name}: σz at a/h = {_S}, both V7 stacks", "Pagano (exact 3D)", _normal,
+           "test_plate_recovery_against_pagano")
+    def _(model=_model, S=_S):
+        return interlaminar_plate_errors(model, S)[1]
+
+
+def exact_strip(lam: Laminate, length: float, points: int) -> np.ndarray:
+    """Exact 3D [sigma_z, tau_yz, tau_xz] of an angle-ply strip under sigma_z = sin(pi x / length) on top.
+
+    Generalised plane strain, u = U cos, v = V cos, w = W sin: the state-space method of R10 for
+    X = [U, V, W, Txz, Tyz, Z] with the C16, C26, C36 and C45 terms kept.
+    """
+    p, systems = np.pi / length, []
+    for ply in lam.plies:
+        C = rotate_stiffness_3d(ply.material.elastic.stiffness_matrix(), ply.angle)
+        A = np.zeros((6, 6))
+        A[:2, 3:5] = np.linalg.inv(C[np.ix_([4, 3], [4, 3])])
+        A[0, 2] = -p
+        A[2, 0], A[2, 1], A[2, 5] = p * C[0, 2] / C[2, 2], p * C[2, 5] / C[2, 2], 1.0 / C[2, 2]
+        for row, i in ((3, 0), (4, 5)):
+            A[row, 0], A[row, 1] = p * p * C[i, 0], p * p * C[i, 5]
+            A[row] -= p * C[i, 2] * A[2]
+        A[5, 3] = p
+        systems.append(A)
+    P = np.eye(6)
+    for A, ply in zip(systems, lam.plies):
+        P = _expm(A * ply.thickness) @ P
+    X, rows = np.concatenate([np.linalg.solve(P[3:, :3], [0.0, 0.0, 1.0]), np.zeros(3)]), []
+    for A, ply in zip(systems, lam.plies):
+        rows += [(_expm(A * t) @ X)[[5, 4, 3]] for t in np.linspace(0.0, ply.thickness, points)]
+        X = _expm(A * ply.thickness) @ X
+    return np.array(rows)
+
+
+for _S, _tol in ((10, 0.07), (50, 0.003)):
+    @check("V6", f"angle-ply strip [30/-45/60/0]: τyz, τxz and σz from CLPT gradients at a/h = {_S}",
+           "exact 3D solution of the strip", _tol, "test_angle_ply_strip_against_exact_3d_solution")
+    def _(S=_S):
+        lam, p, free, o = Laminate.from_angles(PAGANO_CARD, STRIP_ANGLES, 0.25), np.pi / S, [0, 2, 3], np.zeros(6)
+        e = np.zeros(6)
+        e[free] = np.linalg.solve(integrate_abd(lam)[np.ix_(free, free)], [0.0, 0.0, 1.0 / p**2])
+        out = interlaminar_stress(lam, p * e, o, d2e_dx2=-p * p * e, d2e_dxdy=o, d2e_dy2=o, points_per_ply=9)
+        exact = exact_strip(lam, S, 9)
+        return max(rel(out.sigma_z, exact[:, 0]), rel(out.shear_global[:, 0], exact[:, 1]),
+                   rel(out.shear_global[:, 1], exact[:, 2]))
+
+
+@check("V6", "shear forces only (R8.11): τyz, τxz at a/h = 100, both V7 stacks", "Pagano (exact 3D)", 0.25,
+       "test_shear_forces_alone_are_an_approximation")
+def _():
+    worst = 0.0
+    for angles in ([0, 90, 90, 0], [0, 90, 0]):
+        lam = Laminate.from_angles(PAGANO_CARD, angles, 1.0 / len(angles))
+        exact = PaganoPlate(lam, 100, 100).profile(11)
+        w = np.tile([1, 4, 2, 4, 2, 4, 2, 4, 2, 4, 1], len(angles)) / (30.0 * len(angles))  # Simpson in each ply
+        out = interlaminar_stress_from_resultants(lam, [0, 0, 0, w @ exact.tau_xz, 0, 0],
+                                                  [0, 0, 0, 0, w @ exact.tau_yz, 0], points_per_ply=11)
+        worst = max(worst, rel(out.shear_global[:, 0], exact.tau_yz), rel(out.shear_global[:, 1], exact.tau_xz))
+    return worst
 
 
 # --- V7 Plate theories against Pagano's exact solution --------------------------------

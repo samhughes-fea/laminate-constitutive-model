@@ -123,6 +123,40 @@ plies = ply_stress_strain(laminate, eps0, kappa, section=general, grad_a=grad_a)
 and κ. Leaving it out raises `ValueError`. CLPT, FSDT and the condensed theories have
 no extra fields and need neither argument.
 
+## Check for delamination between plies
+
+Interlaminar stresses come from 3D equilibrium, so they need the in-plane gradients of
+the solution [R8]. From a plate or shell solution, give the gradients of
+R = [Nx, Ny, Nxy, Mx, My, Mxy], and the second gradients if you need σz:
+
+```python
+dR_dx = np.array([0.0, 0.0, 0.0, 2.0e3, 0.0, 0.0])       # Mx,x = 2 kN/m
+dR_dy = np.zeros(6)
+d2R_dx2 = np.array([0.0, 0.0, 0.0, -50e3, 0.0, 0.0])     # Mx,xx = -50 kPa
+out = interlaminar_stress_from_resultants(laminate, dR_dx, dR_dy, d2R_dx2=d2R_dx2,
+                                          d2R_dxdy=np.zeros(6), d2R_dy2=np.zeros(6))
+out.integrated_top                                       # [50e3, 0, 0]: the load on the top face
+
+eps0, kappa = solve_strains(laminate, M=[20.0, 0.0, 0.0])
+stress = out.with_in_plane(ply_stress_strain(laminate, eps0, kappa).stress_material)
+delamination = DelaminationOnsetCriterion()
+worst = max(delamination.evaluate(s, card.strength).index for s in stress)
+```
+
+- **Check `integrated_top` first.** The integration starts from the bottom face and does
+  not know the load. If the top values are far from the applied `[σz, τyz, τxz]`, the
+  gradients are not in equilibrium. Passing `top=` closes a small gap; it does not repair
+  poor gradients.
+- **Strain gradients** go to `interlaminar_stress`, which also takes the `section` of the
+  full zig-zag and layerwise theories. For thick laminates those are more accurate.
+- **Only the shear forces are known:** use `dR_dx = [0, 0, 0, Qx, 0, 0]` and
+  `dR_dy = [0, 0, 0, 0, Qy, 0]`. This is an approximation, up to about 24 % out on the
+  plates of [V6](../v/V6_pagano_recovery.md), thin ones included.
+- **Without second gradients** `sigma_z` is `None`, and `with_in_plane` raises rather than
+  let a missing peel stress pass as zero.
+- Do not use it within about one thickness of a free edge, a hole or a ply drop. At a free
+  edge, use `FreeEdge` (below).
+
 ## Find the first-ply failure load of a laminate
 
 ```python

@@ -30,6 +30,7 @@ graph TD
     THY[laminate_theories<br/>theory registry, hierarchy]
     TEMP[laminate_temperature<br/>temperature tables]
     E3D[laminate_elasticity_3d<br/>Pagano's plate]
+    IL[laminate_interlaminar<br/>interlaminar stress from equilibrium]
     NAV[laminate_navier<br/>the theories on Pagano's plate]
     EDGE[laminate_free_edge<br/>stresses at a free edge]
     TW[_tsai_wu<br/>Tsai–Wu tensors]
@@ -48,6 +49,7 @@ graph TD
     TEMP --> MECH
     E3D --> MECH
     NAV --> KIN
+    IL --> KIN
     EDGE --> KIN
     EDGE --> FC
     TW --> M3
@@ -65,6 +67,7 @@ graph TD
 | `laminate_mechanics` | `Ply`, `Laminate`, $\bar{\mathbf{Q}}$ by the Reuter matrix and by the invariants | [R2](docs/r/R2_ply_stiffness.md) |
 | `laminate_theories` | the registry that creates a theory by name and lists the theories in hierarchy order | [R11](docs/r/R11_theory_hierarchy.md) |
 | `laminate_kinematics` | `integrate_abd`, the kinematic models and their generalised sections, `ply_stress_strain` | [R3](docs/r/R3_clpt_abd.md)–[R6](docs/r/R6_layerwise.md), [R8](docs/r/R8_ply_recovery.md) |
+| `laminate_interlaminar` | `interlaminar_stress`, `interlaminar_stress_from_resultants`: transverse shear and σz from 3D equilibrium | [R8](docs/r/R8_ply_recovery.md) |
 | `laminate_temperature` | `TemperatureDependentMaterial`, `laminate_at_temperature` | [R7](docs/r/R7_hygrothermal.md) |
 | `laminate_elasticity_3d` | `PaganoPlate`, `PaganoProfile` | [R10](docs/r/R10_pagano.md) |
 | `laminate_navier` | `NavierPlate`, the Navier solution of any section model | [R10](docs/r/R10_pagano.md) Section 3.6 |

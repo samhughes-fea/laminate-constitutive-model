@@ -39,6 +39,21 @@ recovery of [R8](../r/R8_ply_recovery.md).
   the centre and $\tau_{xy}$ at a corner, at the bottom, middle and top of every ply;
   each is compared with the exact profile, relative to its largest value through the
   thickness. The tolerances record what each theory gives, as in V7.
+- **Interlaminar stress.** (R8.7) for $\tau_{yz}$, $\tau_{xz}$ and $\sigma_z$.
+  - *Closed form and statics.* One ply must give the parabola $3Q/2h\,(1 - 4\zeta^2/h^2)$
+    and the cubic $q(\tfrac12 + \tfrac32\zeta/h - 2\zeta^3/h^3)$; through an offset
+    $[30/{-45}/60/0]$ stack with arbitrary resultant gradients, $\boldsymbol\tau$ must
+    integrate to $M_{x,x} + M_{xy,y}$ and $M_{xy,x} + M_{y,y}$.
+  - *Cross-ply plates.* The strain gradients of the Navier solution on the two plates
+    above, against the exact profile at 11 heights in each ply. Each stress is relative
+    to its largest value through the thickness.
+  - *Angle plies.* Pagano's solution covers only cross-ply laminates, so a long
+    $[30/{-45}/60/0]$ strip of the same material under $\sigma_z = \sin(\pi x/a)$ is solved exactly in the
+    test: with nothing varying along $y$, the displacements $u, v \propto \cos$ and
+    $w \propto \sin$ separate for any ply angle, and the method of R10 applies with
+    $\bar C_{16}, \bar C_{26}, \bar C_{36}, \bar C_{45}$ kept. The recovery takes the
+    strain gradients of the CLPT strip.
+  - *Shear forces only.* (R8.11) with the exact shear forces of the two plates.
 
 ## Results
 
@@ -53,6 +68,13 @@ The enriched recovery differs from the exact plate by the error of the theory it
 Leaving the enrichment strains out of the same solutions gives 57–69 % at $a/h = 4$
 and 19–20 % at $a/h = 10$, which `test_enriched_ply_stress_against_pagano` also
 asserts as lower bounds of 50 % and 15 %.
+
+The interlaminar stress is exact for the gradients it is given, so its error is that of
+the theory's gradients: it tends to fall as $1/S^2$ for thin plates, and $\sigma_z$ is several times
+more accurate than the shear stress because its value is fixed on both faces. The
+shear-forces-only form does not converge: its error at $a/h = 100$ is that of its
+cylindrical-bending assumption, on plates that bend in both directions. For
+$\tau_{xz}$ alone, along the stiff direction, it is under 1 % there.
 
 ## The four-layer deflection
 

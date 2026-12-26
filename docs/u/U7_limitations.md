@@ -15,8 +15,12 @@
   for those theories [R8].
 - **Plane stress in ply recovery.** `ply_stress_strain` returns the in-plane
   stress. Transverse shear stress through the thickness comes from each theory's
-  recovery (`transverse_shear_stress`) [R4 to R6]; through-thickness normal stress
-  σ33 comes only from Pagano's solution and, next to a free edge, from `FreeEdge`.
+  recovery (`transverse_shear_stress`) [R4 to R6]. For interlaminar shear and
+  through-thickness normal stress σz use `interlaminar_stress`.
+- **Interlaminar stress** needs the in-plane gradients of the strains or resultants, and
+  second gradients for σz. It does not hold within about one thickness of a free edge,
+  hole or ply drop (use `FreeEdge` at a free edge), and leaves out the σz caused by the curvature of a curved laminate
+  [R8].
 - **Free edges** are straight, or curved with a radius much larger than the laminate
   thickness, and further than the boundary layer from anything else. The onset check needs
   an averaging distance fitted to test data for the material. Energy release rates, holes and ply drops

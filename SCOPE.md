@@ -16,7 +16,7 @@ and laminates, on its own.
 - Plies and laminates: Q, Q̄, stiffness invariants, ABD and offsets.
 - Section stiffness of the through-thickness theories (CLPT, FSDT, refined
   zig-zag, layerwise) as generalised section matrices.
-- Ply stress and strain recovery, failure criteria and array exposures.
+- Ply stress and strain recovery, interlaminar stress from equilibrium, failure criteria and array exposures.
 - Stress fields near a laminate's edge that depend only on the laminates, the
   distance and the loads: a straight free edge, and later the energy release rate
   there, holes and ply drops ([decision 0005](docs/decisions/0005-edge-stress-fields.md)).

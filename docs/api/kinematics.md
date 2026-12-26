@@ -1,6 +1,6 @@
 # Section stiffness and ply recovery
 
-The ABD matrix, the through-thickness theories and ply stress and strain recovery [R3 to R6, R8], and the theory hierarchy and registry [R11].
+The ABD matrix, the through-thickness theories, ply stress and strain recovery and interlaminar stress [R3 to R6, R8], and the theory hierarchy and registry [R11].
 
 ```{eval-rst}
 .. currentmodule:: laminate_constitutive_model
@@ -22,6 +22,13 @@ The ABD matrix, the through-thickness theories and ply stress and strain recover
    :members:
 
 .. autofunction:: ply_stress_strain
+
+.. autoclass:: InterlaminarStress
+   :members:
+
+.. autofunction:: interlaminar_stress
+
+.. autofunction:: interlaminar_stress_from_resultants
 
 .. autoclass:: SectionModel
    :members:
