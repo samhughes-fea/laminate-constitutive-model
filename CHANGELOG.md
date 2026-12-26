@@ -12,7 +12,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Documentation
 
-- V3 and V4: published reference cases for maximum stress and Tsai–Hill (Kaw's 60° lamina), Hashin's matrix modes (the E-glass/LY556 envelope of NASA/TM-2003-212663), Puck (three 3D states of Wirawan et al. 2024) and the curvature of [0n/90n] laminates after cure (Hyer 1981), each with a test. No change to the code (#33, #34, #PRNUM).
+- V3 and V4: published reference cases for maximum stress and Tsai–Hill (Kaw's 60° lamina), Hashin's matrix modes (the E-glass/LY556 envelope of NASA/TM-2003-212663), Puck (three 3D states of Wirawan et al. 2024) and the curvature of [0n/90n] laminates after cure (Hyer 1981), each with a test. No change to the code (#33, #34, #142).
 
 ### Changed
 
