@@ -14,6 +14,8 @@ Stresses are in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, shap
 and ``S23`` for ``t23``.
 
 - **Maximum stress:** each stress against its strength.
+- **Maximum strain:** each strain ``S s`` against strength / modulus. It needs the ply's
+  elastic constants as well as its strengths, so it is not in ``ply_exposures``.
 - **Tsai-Hill:** the square root of ``TsaiHillCriterion``'s index (not in ``ply_exposures``).
 - **Tsai-Wu:** the 3D tensor polynomial with the same interaction options as
   ``TsaiWuCriterion`` (``"tsai-wu"``, the default, ``"hoffman"`` or a number).
@@ -42,8 +44,9 @@ from typing import Dict, Tuple, Union
 
 import numpy as np
 
+from ._max_strain import equivalent_stress_matrix
 from ._tsai_wu import tsai_wu_coefficients
-from .laminate_materials_3d import StrengthProperties3D
+from .laminate_materials_3d import ElasticMaterial3D, StrengthProperties3D
 
 __all__ = [
     "EXPOSURE_CRITERIA",
@@ -53,6 +56,8 @@ __all__ = [
     "hashin_exposure",
     "hashin_mode_exposures",
     "hashin_exposure_gradient",
+    "max_strain_exposure",
+    "max_strain_exposure_gradient",
     "max_stress_exposure",
     "max_stress_mode_exposures",
     "max_stress_exposure_gradient",
@@ -298,6 +303,59 @@ def max_stress_mode_exposures(stress, strength: StrengthProperties3D) -> Dict[st
         out[f"{axis}c"] = np.where(s[..., k] < 0, terms[k], 0.0)
     out.update(zip(("t23", "t13", "t12"), terms[3:]))
     return out
+
+
+def max_strain_exposure(stress, strength: StrengthProperties3D, elastic: ElasticMaterial3D,
+                        through_thickness: bool = False) -> Tuple[np.ndarray, np.ndarray]:
+    """Maximum-strain exposure and the governing strain component.
+
+    Each strain of ``e = S s`` is divided by its allowable, strength / modulus, and the
+    largest ratio is the exposure, as in ``MaximumStrainCriterion``.
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa.
+    elastic : ElasticMaterial3D
+        The ply's elastic law, such as ``MaterialCard.elastic``.
+    through_thickness : bool, optional
+        Also check e33. Default False: only the in-plane and shear strains are checked, and
+        s33 counts only through the Poisson strains it causes.
+
+    Returns
+    -------
+    exposure : numpy.ndarray, shape (...)
+        ``1 / strength_ratio``; 1 is on the failure surface. Dimensionless.
+    mode : numpy.ndarray of str, shape (...)
+        The governing component, such as ``"e11t"``, ``"e22c"`` or ``"g12"``.
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+    TypeError
+        If ``elastic`` has no compliance matrix.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import create_default_library, max_strain_exposure
+    >>> card = create_default_library().get("T300/5208")
+    >>> f, mode = max_strain_exposure([0, 20e6, 0, 0, 0, 0], card.strength, card.elastic)
+    >>> float(f), str(mode)
+    (0.5, 'e22t')
+    """
+    M = equivalent_stress_matrix(elastic, through_thickness)
+    f, mode = max_stress_exposure(_stress(stress) @ M.T, strength)
+    return f, _strain_mode(mode)
+
+
+def _strain_mode(mode: np.ndarray) -> np.ndarray:
+    """Maximum-stress mode names as strain ones: ``"s11t"`` to ``"e11t"``, ``"t12"`` to ``"g12"``."""
+    names = np.array(["e11t", "e11c", "e22t", "e22c", "e33t", "e33c", "g23", "g13", "g12"])
+    stress_names = np.array(["s11t", "s11c", "s22t", "s22c", "s33t", "s33c", "t23", "t13", "t12"])
+    return names[np.argmax(np.asarray(mode)[..., None] == stress_names, axis=-1)]
 
 
 def tsai_hill_exposure(stress, strength: StrengthProperties3D) -> np.ndarray:
@@ -680,6 +738,54 @@ def max_stress_exposure_gradient(stress, strength: StrengthProperties3D
     g = np.zeros(s.shape)
     np.put_along_axis(g, k[..., None], np.where(f > 0, slope, 0.0)[..., None], -1)
     return f, g, mode
+
+
+def max_strain_exposure_gradient(stress, strength: StrengthProperties3D, elastic: ElasticMaterial3D,
+                                 through_thickness: bool = False) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Maximum-strain exposure, its gradient with respect to the stress, and the mode.
+
+    The gradient is that of the governing strain ratio: its row of the compliance over
+    the allowable strain. Through the Poisson terms it has more than one non-zero
+    component. It jumps where the governing strain or its sign changes.
+
+    Parameters
+    ----------
+    stress : array_like, shape (..., 6)
+        Stresses in material axes, Voigt order ``[s1, s2, s3, t23, t13, t12]``, in Pa.
+    strength : StrengthProperties3D or MaterialStrength
+        Ply strengths in Pa.
+    elastic : ElasticMaterial3D
+        The ply's elastic law, such as ``MaterialCard.elastic``.
+    through_thickness : bool, optional
+        As in ``max_strain_exposure``. Default False.
+
+    Returns
+    -------
+    exposure : numpy.ndarray, shape (...)
+        As ``max_strain_exposure``. Dimensionless.
+    gradient : numpy.ndarray, shape (..., 6)
+        ``d exposure / d stress`` in 1/Pa; zero for a zero stress state.
+    mode : numpy.ndarray of str, shape (...)
+        As ``max_strain_exposure``.
+
+    Raises
+    ------
+    ValueError
+        If the last axis of ``stress`` does not have 6 components.
+    TypeError
+        If ``elastic`` has no compliance matrix.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import create_default_library, max_strain_exposure_gradient
+    >>> card = create_default_library().get("T300/5208")
+    >>> f, g, mode = max_strain_exposure_gradient([0, 0, 0, 0, 0, -34e6], card.strength, card.elastic)
+    >>> float(f), float(g[5] * 68e6), str(mode)
+    (0.5, -1.0, 'g12')
+    """
+    M = equivalent_stress_matrix(elastic, through_thickness)
+    f, g, mode = max_stress_exposure_gradient(_stress(stress) @ M.T, strength)
+    return f, g @ M, _strain_mode(mode)
 
 
 def _max_stress_terms(s: np.ndarray, st: StrengthProperties3D) -> np.ndarray:

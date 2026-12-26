@@ -23,9 +23,9 @@ holds the live state; this page says why.
   this package's public API keeps one definition of each law in the suite.
   anisotropic-section-model now uses `MaterialStrength` and the general 3D rotation
   (0.7.0) and has deprecated its own `PlyStrength`.
-- **More published checks in V.** Each criterion and theory should have a published
-  reference case beside its closed-form checks, as AGENTS.md asks of new failure
-  criteria.
+- **More published checks in V.** Every strength criterion and the curvature after cure
+  now have a published reference case ([V3](../v/V3_hygrothermal.md),
+  [V4](../v/V4_failure_criteria.md)). Delamination onset still has closed forms only.
 
 ## Not planned
 

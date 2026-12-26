@@ -2,18 +2,25 @@ import numpy as np
 import pytest
 
 from laminate_constitutive_model import (
+    AnisotropicProperties3D,
     DelaminationOnsetCriterion,
+    ElasticProperties3D,
     FailureMode,
     HashinCriterion,
+    MaximumStrainCriterion,
     MaximumStressCriterion,
     StrengthProperties3D,
     TsaiHillCriterion,
     TsaiWuCriterion,
     create_criterion,
+    hashin_mode_exposures,
+    stress_rotation_3d,
 )
 
 S = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=40e6, Yc=200e6, S12=70e6, Zt=45e6, Zc=210e6, S13=75e6, S23=50e6)
-ALL = [MaximumStressCriterion(), TsaiHillCriterion(), TsaiWuCriterion(), HashinCriterion("2d"), HashinCriterion("3d")]
+# different constants in every direction, so that a swapped modulus shows
+E = ElasticProperties3D(E1=140e9, E2=10e9, E3=9e9, v12=0.3, v23=0.4, v13=0.28, G12=5e9, G23=3.4e9, G13=4.5e9)
+ALL = [MaximumStressCriterion(), MaximumStrainCriterion(E), TsaiHillCriterion(), TsaiWuCriterion(), HashinCriterion("2d"), HashinCriterion("3d")]
 
 
 def voigt(s1=0.0, s2=0.0, s3=0.0, t23=0.0, t13=0.0, t12=0.0):
@@ -116,3 +123,114 @@ def test_hashin_strength_ratio_under_transverse_compression_below_yc(variant):
     for s2 in (-1e6, -100e6):
         result = HashinCriterion(variant).evaluate(voigt(s2=s2), S)
         assert result.strength_ratio == pytest.approx(S.Yc / abs(s2), rel=1e-9)
+
+
+@pytest.mark.parametrize("component, sign, modulus, strength, mode", [
+    (0, 1, "E1", "Xt", FailureMode.FIBER_TENSION),
+    (0, -1, "E1", "Xc", FailureMode.FIBER_COMPRESSION),
+    (1, 1, "E2", "Yt", FailureMode.MATRIX_TENSION),
+    (1, -1, "E2", "Yc", FailureMode.MATRIX_COMPRESSION),
+    (2, 1, "E3", "Zt", FailureMode.TRANSVERSE_NORMAL),
+    (2, -1, "E3", "Zc", FailureMode.TRANSVERSE_NORMAL),
+    (3, 1, "G23", "S23", FailureMode.DELAMINATION),
+    (4, -1, "G13", "S13", FailureMode.DELAMINATION),
+    (5, -1, "G12", "S12", FailureMode.IN_PLANE_SHEAR),
+])
+def test_max_strain_gives_unit_index_at_each_strain_allowable(component, sign, modulus, strength, mode):
+    """The stress that causes one strain alone, at its allowable strength / modulus."""
+    strain = np.zeros(6)
+    strain[component] = sign * getattr(S, strength) / getattr(E, modulus)
+    result = MaximumStrainCriterion(E, through_thickness=True).evaluate(E.stiffness_matrix() @ strain, S)
+    assert result.index == pytest.approx(1.0, rel=1e-12)
+    assert result.mode is mode
+    assert result.active_modes() == {mode}
+    assert result.criterion == "MaxStrain"
+    if component == 2:  # e33 is not checked by default
+        assert MaximumStrainCriterion(E).evaluate(E.stiffness_matrix() @ strain, S).index < 1e-9
+
+
+def test_max_strain_matches_kaw_example(library):
+    """Kaw, Mechanics of Composite Materials, section 2.8: 30 degree glass/epoxy lamina under
+    sx = 2S, sy = -3S, txy = 4S fails at S = 21.66 MPa, in transverse compression."""
+    card = library.get("E-glass/epoxy")
+    stress = stress_rotation_3d(30.0) @ voigt(s1=2e6, s2=-3e6, t12=4e6)
+    result = MaximumStrainCriterion(card.elastic).evaluate(stress, card.strength)
+    assert result.strength_ratio == pytest.approx(21.66, abs=0.005)
+    assert result.mode is FailureMode.MATRIX_COMPRESSION
+    # the other two limits he prints: fibre tension at 190.6 MPa and shear at 436.2 MPa
+    assert 1.0 / result.mode_indices["fiber_tension"] == pytest.approx(190.6, rel=1e-3)
+    assert 1.0 / result.mode_indices["in_plane_shear"] == pytest.approx(436.2, rel=2e-3)
+    # without the Poisson strain the answer would be 22.63 MPa
+    assert MaximumStressCriterion().evaluate(stress, card.strength).strength_ratio == pytest.approx(22.63, abs=0.005)
+
+
+def test_max_strain_leaves_out_the_poisson_strain_through_the_thickness():
+    """Under s2 = -Yc / 2, e33 is a Poisson strain past Zt / E3, but the ply has not failed."""
+    stress = voigt(s2=-0.5 * S.Yc)
+    assert MaximumStrainCriterion(E).evaluate(stress, S).index == pytest.approx(0.5)
+    checked = MaximumStrainCriterion(E, through_thickness=True).evaluate(stress, S)
+    assert checked.mode is FailureMode.TRANSVERSE_NORMAL
+    # e33 = -v23 s2 / E2 over Zt / E3
+    assert checked.index == pytest.approx(E.v23 * 0.5 * S.Yc / E.E2 * E.E3 / S.Zt)
+
+
+def test_max_strain_takes_a_general_elastic_law():
+    general = AnisotropicProperties3D(E.stiffness_matrix())
+    stress = voigt(300e6, 12e6, -5e6, 4e6, 5e6, -25e6)
+    assert (MaximumStrainCriterion(general).evaluate(stress, S).index
+            == pytest.approx(MaximumStrainCriterion(E).evaluate(stress, S).index, rel=1e-12))
+
+
+def test_max_strain_needs_elastic_constants(cfrp):
+    unbound = create_criterion("max_strain")
+    with pytest.raises(ValueError, match="elastic constants"):
+        unbound.evaluate([1e6, 0.0, 0.0], cfrp.strength)
+    assert unbound.for_material(cfrp).elastic is cfrp.elastic
+    own = MaximumStrainCriterion(E)
+    assert own.for_material(cfrp) is own
+    with pytest.raises(TypeError, match="elastic constants"):
+        MaximumStrainCriterion(cfrp.strength)
+
+
+# Kaw, Mechanics of Composite Materials (2006), section 2.8: a 60 degree T300/5208 lamina.
+KAW = StrengthProperties3D(Xt=1500e6, Xc=1500e6, Yt=40e6, Yc=246e6, S12=68e6)
+
+
+def kaw_lamina_stress(sx, sy, txy):
+    """Material-axis stress of the 60 degree lamina under a global plane stress [MPa]."""
+    return stress_rotation_3d(60.0) @ (1e6 * voigt(s1=sx, s2=sy, t12=txy))
+
+
+@pytest.mark.parametrize(
+    "applied, published",
+    [((2.0, -3.0, 4.0), 16.33), ((0.0, 0.0, 1.0), 136.0), ((0.0, 0.0, -1.0), 46.19)],
+    ids=["biaxial", "positive-shear", "negative-shear"],
+)
+def test_max_stress_matches_kaw_lamina(applied, published):
+    """Kaw's largest load on the lamina, printed to four figures."""
+    result = MaximumStressCriterion().evaluate(kaw_lamina_stress(*applied), KAW)
+    assert result.strength_ratio == pytest.approx(published, rel=5e-4)
+
+
+def test_tsai_hill_matches_kaw_lamina():
+    """Kaw prints S = 16.06 MPa with the strengths chosen by stress sign, 10.94 MPa with Yt throughout."""
+    stress = kaw_lamina_stress(2.0, -3.0, 4.0)
+    assert TsaiHillCriterion().evaluate(stress, KAW).strength_ratio == pytest.approx(16.06, rel=5e-4)
+    tension_only = StrengthProperties3D(Xt=KAW.Xt, Xc=KAW.Xt, Yt=KAW.Yt, Yc=KAW.Yt, S12=KAW.S12)
+    assert TsaiHillCriterion().evaluate(stress, tension_only).strength_ratio == pytest.approx(10.94, rel=5e-4)
+
+
+# Davila and Camanho, NASA/TM-2003-212663, figure 11: points (s2, t12) in MPa on the "Hashin '80"
+# envelope of E-glass/LY556, read from the vector drawing against its axis ticks.
+HASHIN_1980_ENVELOPE = [
+    (-121.28, 33.71), (-99.84, 48.49), (-79.16, 56.79), (-50.25, 62.43), (-20.06, 63.73),
+    (15.82, 56.34), (26.37, 46.12), (33.67, 33.79),
+]
+
+
+@pytest.mark.parametrize("s2, t12", HASHIN_1980_ENVELOPE)
+def test_hashin_matrix_modes_match_nasa_envelope(s2, t12):
+    """The curve uses S23 = 0.378 Yc (its equation 10) and is drawn to Yt = 40 MPa, though its table 2 says 36."""
+    strength = StrengthProperties3D(Xt=1140e6, Xc=570e6, Yt=40e6, Yc=138e6, S12=61e6, S23=0.378 * 138e6)
+    modes = hashin_mode_exposures(1e6 * voigt(s2=s2, t12=t12), strength)
+    assert modes["MT" if s2 > 0 else "MC"] == pytest.approx(1.0, abs=0.015)

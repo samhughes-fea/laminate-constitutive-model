@@ -33,8 +33,10 @@ graph TD
     AN[laminate_analysis<br/>compliance, load solve, first-ply failure]
     TEMP[laminate_temperature<br/>temperature tables]
     E3D[laminate_elasticity_3d<br/>Pagano's plate]
+    IL[laminate_interlaminar<br/>interlaminar stress from equilibrium]
     NAV[laminate_navier<br/>the theories on Pagano's plate]
     TW[_tsai_wu<br/>Tsai–Wu tensors]
+    MS[_max_strain<br/>maximum strain equivalent stress]
     EXP[laminate_ply_exposure<br/>array exposures, gradients, Puck]
     FC[laminate_failure_criteria<br/>single-state criteria, registry]
     LOG[stage_log<br/>stage timing]
@@ -56,9 +58,14 @@ graph TD
     AN --> FC
     E3D --> MECH
     NAV --> KIN
+    IL --> KIN
     TW --> M3
     EXP --> TW
     FC --> TW
+    MS --> M3
+    EXP --> MS
+    FC --> MS
+    FC --> MAT
     FC -. Puck, at call time .-> EXP
 ```
 
@@ -71,10 +78,12 @@ graph TD
 | `laminate_mechanics` | `Ply`, `Laminate`, $\bar{\mathbf{Q}}$ by the Reuter matrix and by the invariants | [R2](docs/r/R2_ply_stiffness.md) |
 | `laminate_theories` | the registry that creates a theory by name and lists the theories in hierarchy order | [R11](docs/r/R11_theory_hierarchy.md) |
 | `laminate_kinematics` | `integrate_abd`, the kinematic models and their generalised sections, `ply_stress_strain` | [R3](docs/r/R3_clpt_abd.md)–[R6](docs/r/R6_layerwise.md), [R8](docs/r/R8_ply_recovery.md) |
+| `laminate_interlaminar` | `interlaminar_stress`, `interlaminar_stress_from_resultants`: transverse shear and σz from 3D equilibrium | [R8](docs/r/R8_ply_recovery.md) |
 | `laminate_temperature` | `TemperatureDependentMaterial`, `laminate_at_temperature` | [R7](docs/r/R7_hygrothermal.md) |
 | `laminate_elasticity_3d` | `PaganoPlate`, `PaganoProfile` | [R10](docs/r/R10_pagano.md) |
 | `laminate_navier` | `NavierPlate`, the Navier solution of any section model | [R10](docs/r/R10_pagano.md) Section 3.6 |
 | `_tsai_wu` | the Tsai–Wu strength tensors, shared by the two failure modules (private) | [R9](docs/r/R9_failure.md) |
+| `_max_strain` | the equivalent stress of the maximum strain criterion, shared likewise (private) | [R9](docs/r/R9_failure.md) |
 | `laminate_ply_exposure` | array exposures, their gradients, Puck's action-plane search | [R9](docs/r/R9_failure.md) |
 | `laminate_failure_criteria` | `FailureCriterion` and its subclasses, the criteria registry | [R9](docs/r/R9_failure.md) |
 | `stage_log` | wall-clock stage reports on one shared logger | – |

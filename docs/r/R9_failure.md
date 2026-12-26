@@ -74,7 +74,7 @@ I = \max\!\left(\frac{\langle\sigma_1\rangle_+}{X_t}, \frac{\langle-\sigma_1\ran
 \end{equation*}
 
 with $\langle x\rangle_+ = \max(x, 0)$. The index is linear, so $f = I$, and the
-governing term names the mode.
+governing term names the mode. The same comparison in strains is Section 3.11.
 
 ### 3.3 Tsai–Hill
 
@@ -288,6 +288,7 @@ governing mode:
 
 - **Maximum stress.** The gradient of the governing ratio in (R9.3): $1/X_t$,
   $-1/X_c$ and so on in the governing component, zero elsewhere.
+- **Maximum strain.** The gradient of the governing strain ratio, (R9.20).
 - **Hashin.** For a mode with $f = \sqrt{I}$, $\partial f/\partial\boldsymbol\sigma'
   = (\partial I/\partial\boldsymbol\sigma')/(2f)$; matrix compression, of the form
   (R9.2), is differentiated implicitly as in (R9.15), with $\mathbf{F}_1$ and
@@ -301,7 +302,7 @@ governing mode:
 Each of these jumps where the governing mode, the sign of a stress or (Puck) the
 fracture plane changes. The code returns, with each gradient, the relative gap in
 exposure to the nearest such switch, so a caller can tell when a finite step would
-cross one. A design sensitivity is then $\mathrm{d}f/\mathrm{d}p =
+cross one; maximum strain, which is not in `ply_exposure_gradients`, has no gap. A design sensitivity is then $\mathrm{d}f/\mathrm{d}p =
 (\partial f/\partial\boldsymbol\sigma')\cdot(\mathrm{d}\boldsymbol\sigma'/\mathrm{d}p)$,
 with the second factor from the section or shell model.
 
@@ -345,10 +346,59 @@ built-in failure envelope bounds a convex set of stresses, so along the line
 converges to its end. A state that already fails at $\lambda = 0$ gives
 $\lambda_{FPF} = 0$.
 
-In a CLPT laminate the stress is linear in $z$ within a ply. For maximum stress the
+In a CLPT laminate the stress is linear in $z$ within a ply. For maximum stress and maximum strain the
 largest exposure in a ply is therefore at a face; the quadratic criteria can peak
 inside a ply only when the linear terms dominate, so the faces and the mid-plane of
 each ply are sampled.
+
+### 3.11 Maximum strain
+
+Each strain component is compared with its own allowable. The strain that counts is
+the one the stress causes, $\boldsymbol\varepsilon^{m\prime} = \mathbf{S}\boldsymbol\sigma'$
+with $\mathbf{S}$ the ply's compliance (R1.2): a free thermal or moisture strain
+loads nothing. Taking the ply as linear elastic to failure, the allowable strain is
+the strength over the modulus, and since the modulus in component $i$ is $1/s_{ii}$, with
+$s_{ij}$ the entries of $\mathbf{S}$ ($S_{12}$, $S_{13}$ and $S_{23}$ stay the shear strengths),
+
+\begin{equation*}
+\varepsilon^{u}_{1t} = \frac{X_t}{E_1},\quad
+\varepsilon^{u}_{1c} = \frac{X_c}{E_1},\quad
+\varepsilon^{u}_{2t} = \frac{Y_t}{E_2},\quad \ldots,\quad
+\gamma^{u}_{12} = \frac{S_{12}}{G_{12}} .
+\tag{R9.18}
+\end{equation*}
+
+Dividing each strain by its allowable gives the maximum stress index of an
+equivalent stress:
+
+\begin{equation*}
+I = I_{\text{max stress}}(\tilde{\boldsymbol\sigma}),\qquad
+\tilde{\boldsymbol\sigma} = \mathbf{P}\,\boldsymbol\sigma',\qquad
+P_{ij} = \frac{s_{ij}}{s_{ii}},
+\tag{R9.19}
+\end{equation*}
+
+with $I_{\text{max stress}}$ of (R9.3). For an orthotropic ply the in-plane terms are
+$\tilde\sigma_1 = \sigma_1 - \nu_{12}\sigma_2 - \nu_{13}\sigma_3$ and $\tilde\sigma_2 =
+\sigma_2 - \nu_{21}\sigma_1 - \nu_{23}\sigma_3$, and the shear terms are the shear
+stresses themselves. The criterion therefore differs from maximum stress only by the
+Poisson terms. The index is linear, so $f = I$, and the governing term names the
+mode. The envelope is an intersection of half-spaces, so it is convex. By the
+chain rule the gradient is
+
+\begin{equation*}
+\frac{\partial f}{\partial\boldsymbol\sigma'} = \mathbf{P}^\mathsf{T}\,
+\frac{\partial f_{\text{max stress}}}{\partial\tilde{\boldsymbol\sigma}} .
+\tag{R9.20}
+\end{equation*}
+
+**The through-thickness strain.** In plane stress $\varepsilon_3$ is not zero but the
+Poisson strain $s_{31}\sigma_1 + s_{32}\sigma_2$. Under $\sigma_2 = -Y_c$ alone it is
+$\nu_{23}Y_c/E_2$, which exceeds $Z_t/E_3$ for a typical ply because $Y_c$ is several
+times $Z_t$, so checking it would fail the ply well below its measured strength $Y_c$.
+By default the criterion therefore leaves $\varepsilon_3$ out (the third row of
+$\mathbf{P}$ is zero), as the usual lamina form does {cite:p}`kaw2006`. With
+`through_thickness=True` it is checked against $Z_t/E_3$ and $Z_c/E_3$.
 
 ## 4. Algorithm
 
@@ -394,12 +444,15 @@ position, criterion and the mode at the failure stress are returned.
 | Section 3.8 | {py:func}`~laminate_constitutive_model.ply_exposures`, {py:class}`~laminate_constitutive_model.MaterialStrength` |
 | (R9.14), (R9.15), Section 3.9 | {py:func}`~laminate_constitutive_model.max_stress_exposure_gradient`, {py:func}`~laminate_constitutive_model.tsai_wu_exposure_gradient`, {py:func}`~laminate_constitutive_model.hashin_exposure_gradient`, {py:func}`~laminate_constitutive_model.puck_exposure_gradient`, and all four with their mode gaps in {py:func}`~laminate_constitutive_model.ply_exposure_gradients` |
 | (R9.16), (R9.17) | {py:func}`~laminate_constitutive_model.first_ply_failure`, returning a {py:class}`~laminate_constitutive_model.FirstPlyFailure` (`load_factor`, `margin`, `ply_index`, `position`, `mode`) |
+| (R9.18), (R9.19) | {py:class}`~laminate_constitutive_model.MaximumStrainCriterion`, {py:func}`~laminate_constitutive_model.max_strain_exposure` |
+| (R9.20) | {py:func}`~laminate_constitutive_model.max_strain_exposure_gradient` |
+| A ply's constants for a criterion | {py:meth}`~laminate_constitutive_model.FailureCriterion.for_material`, called for each ply by {py:func}`~laminate_constitutive_model.first_ply_failure` |
 | Registry | {py:func}`~laminate_constitutive_model.create_criterion`, {py:func}`~laminate_constitutive_model.register_criterion`, {py:func}`~laminate_constitutive_model.available_criteria` |
 
 ## 6. Limits
 
 1. **Index scales differ.** `FailureResult.index` is the criterion's own $I$:
-   linear for maximum stress and Puck, quadratic for Tsai–Hill, Hashin and
+   linear for maximum stress, maximum strain and Puck, quadratic for Tsai–Hill, Hashin and
    delamination onset, and neither for Tsai–Wu. Compare criteria by
    `strength_ratio` or by exposure, not by index.
 2. **Two Hashin forms.** `HashinCriterion("3d")` has the interlaminar mode (R9.10)
@@ -416,15 +469,25 @@ position, criterion and the mode at the failure stress are returned.
    The other exposures are not differentiable where the governing mode, a stress
    sign or the Puck fracture plane changes; there the gradient is that of one side,
    and the mode gap is zero.
-7. **Through-thickness stresses.** The shell recovery of R8 gives no $\sigma_3$, and
-   its transverse shear stresses are those of the kinematic theory. For
-   delamination onset the through-thickness stresses should come from an
-   equilibrium recovery or from R10.
+7. **Through-thickness stresses.** `ply_stress_strain` (R8) gives no $\sigma_3$, and
+   the transverse shear stresses of R8 Section 3.5 are those of the kinematic theory. For
+   delamination onset take the through-thickness stresses from the equilibrium
+   recovery of R8 Section 3.7 (`interlaminar_stress`) or from R10.
 8. **First-ply failure is in plane stress.** `first_ply_failure` uses the CLPT ply
    stresses of R8, so 3D criteria see $\sigma_3 = \tau_{23} = \tau_{13} = 0$ and
    delamination onset never governs. It predicts the first ply to fail, not the
    ultimate load; progressive failure is out of scope
    ([decision 0003](../decisions/0003-no-progressive-damage.md)).
+9. **Maximum strain and $\sigma_3$.** By default $\varepsilon_3$ is not checked, so
+   $\sigma_3$ enters only through its Poisson strains: a ply pulled apart through the
+   thickness does not register at $Z_t$. For a 3D stress state set
+   `through_thickness=True`, or add delamination onset. With it set, transverse
+   compression below $Y_c$ fails the ply through its Poisson strain (Section 3.11).
+10. **Linear to failure.** (R9.18) derives the strain allowables. A measured
+   allowable, such as a shear strain of a ply that softens in shear, is used by
+   giving a strength of modulus times allowable. `ply_exposures` and
+   `ply_exposure_gradients` do not include maximum strain, because it needs the
+   elastic constants too.
 
 ## 7. Verification
 
@@ -445,6 +508,9 @@ These results are checked by `tests/test_failure_criteria.py`,
 | (R9.9) | the Hashin modes, the plane stress compression mode, and the array form | `test_hashin_mode_identification`, `test_hashin_2d_matrix_compression_formula`, `test_hashin_tension_modes_match_the_3d_criterion` |
 | (R9.10) | compression is ignored by default and weighted by $c$ | `test_delamination_onset_ignores_compression_by_default` |
 | (R9.12), (R9.13) | Puck at the uniaxial strengths, mode B in plane stress, and mode C with its fracture angle under transverse compression | `test_puck_uniaxial_strengths`, `test_puck_plane_stress_mode_b_and_c` |
+| (R9.3), (R9.5) | Kaw's published loads on a 60° lamina, by maximum stress and Tsai–Hill | `test_max_stress_matches_kaw_lamina`, `test_tsai_hill_matches_kaw_lamina` |
+| (R9.9) | the matrix modes on a published envelope of E-glass/LY556 | `test_hashin_matrix_modes_match_nasa_envelope` |
+| (R9.11)–(R9.13) | published exposures and fracture planes of three 3D states | `test_puck_matches_published_3d_states` |
 | Section 3.1 | every exposure scales linearly with the load | `test_exposures_scale_linearly_with_load` |
 | Section 3.8 | regression against stored exposures, modes and fracture angles of eight 3D states (from 1d-fem's ply failure module) | `test_matches_onedfem_reference` |
 | (R9.14) | Euler's identity for every gradient | `test_euler_identity`, `test_euler_identity_hashin_puck` |
@@ -454,11 +520,17 @@ These results are checked by `tests/test_failure_criteria.py`,
 | (R9.17) | a unidirectional laminate fails at $X_t h$ in tension and $X h^2/6$ in bending | `test_first_ply_failure_of_unidirectional_ply_is_fibre_strength`, `test_first_ply_failure_under_bending` |
 | Section 3.9 | the Puck gradient at a fixed angle is exact; the gaps flag a switch | `test_puck_iff_gradient_at_fixed_angle_is_exact`, `test_mode_gap_detects_a_tie`, `test_hashin_gap_flags_the_fibre_sign_switch` |
 
+| (R9.18), (R9.19) | each strain allowable, applied as a pure strain, gives $I = 1$ and its own mode | `test_max_strain_gives_unit_index_at_each_strain_allowable` |
+| (R9.19) | Kaw's 30° glass/epoxy lamina fails at $S = 21.66$ MPa in transverse compression | `test_max_strain_matches_kaw_example` |
+| (R9.19) | $\varepsilon_3$ is left out by default; the array form equals the index | `test_max_strain_leaves_out_the_poisson_strain_through_the_thickness`, `test_max_strain_matches_the_criterion_index` |
+| (R9.17), (R9.19) | first-ply $N_x$ of $[0/45/-45/90]_s$ against the invariants; a carbon/glass hybrid uses each ply's constants; a free thermal strain does not count | `test_first_ply_failure_under_max_strain_matches_hand_calculation`, `test_max_strain_uses_each_plys_own_constants`, `test_max_strain_ignores_the_free_thermal_strain` |
+| (R9.20) | the gradient against central differences, and Euler's identity | `test_max_strain_gradient_matches_central_differences` |
+
 ## 8. References
 
 Cited above: {cite:t}`hill1948` and {cite:t}`azzi1965` for Tsai–Hill;
 {cite:t}`tsai1971` for the tensor polynomial; {cite:t}`hoffman1967` for its
 interaction terms; {cite:t}`hashin1980`; {cite:t}`brewer1988` for delamination
-onset; {cite:t}`puck2002` for the action-plane criterion; {cite:t}`kaw2006` for the
-first-ply failure of a thermally loaded laminate. Full entries are in the
+onset; {cite:t}`puck2002` for the action-plane criterion; {cite:t}`kaw2006` for maximum
+strain and for the first-ply failure of a thermally loaded laminate. Full entries are in the
 [bibliography](R0_notation.md#bibliography).
