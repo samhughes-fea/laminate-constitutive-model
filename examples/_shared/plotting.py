@@ -34,6 +34,7 @@ DIVERGING = LinearSegmentedColormap.from_list("div_blue_red", ["#184f95", "#6da7
 
 
 def apply_style() -> None:
+    """Set the shared figure style; importing this module calls it."""
     plt.rcParams.update(
         {
             "figure.facecolor": SURFACE,
@@ -48,6 +49,7 @@ def apply_style() -> None:
             "axes.labelsize": 9.5,
             "axes.spines.top": False,
             "axes.spines.right": False,
+            "axes.axisbelow": True,
             "axes.grid": True,
             "grid.color": GRID,
             "grid.linewidth": 0.6,
@@ -63,6 +65,9 @@ def apply_style() -> None:
             "figure.dpi": 110,
         }
     )
+
+
+apply_style()
 
 
 def save(fig, script: str, name: str) -> Path:
