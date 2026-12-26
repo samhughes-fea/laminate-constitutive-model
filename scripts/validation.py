@@ -821,6 +821,29 @@ def _():
     return max(rel(a, 0.25 + shear), rel(b, 0.125 + shear))
 
 
+@check("V4", "shear strength raised by compression: index at R σ is 1, and R = S13 / (τ13 - η p) for one shear",
+       "closed form (R9.21)", 1e-12, "test_shear_enhancement_strength_ratio")
+def _():
+    criterion = DelaminationOnsetCriterion(shear_enhancement=0.3)
+    single = criterion.evaluate(_voigt(s3=-50e6, t13=60e6), S9).strength_ratio
+    both = _voigt(s3=-20e6, t13=60e6, t23=-35e6)
+    at_failure = criterion.evaluate(criterion.evaluate(both, S9).strength_ratio * both, S9).index
+    return max(rel(single, 75 / 45), rel(at_failure, 1.0))
+
+
+@check("V4", "shear strength raised by compression: three measured strengths, with S13 and η from the two end points",
+       "Li et al. (2020), Table 4", 5e-2, "test_shear_enhancement_matches_measured_strengths")
+def _():
+    compression = np.array([0.8575, 5.928, 13.5426, 20.6275, 26.3866])
+    shear = np.array([35.4505, 37.4642, 41.0625, 44.6023, 49.4291])
+    eta = (shear[-1] - shear[0]) / (compression[-1] - compression[0])
+    s13 = (shear[0] - eta * compression[0]) * 1e6
+    strength = StrengthProperties3D(1500e6, 1200e6, 40e6, 200e6, 70e6, S13=s13, S23=s13)
+    criterion = DelaminationOnsetCriterion(shear_enhancement=eta)
+    states = [_voigt(s3=-p * 1e6, t13=t * 1e6) for p, t in zip(compression[1:-1], shear[1:-1], strict=True)]
+    return max(abs(criterion.evaluate(s, strength).index ** 0.5 - 1) for s in states)
+
+
 P_STRENGTH = StrengthProperties3D(Xt=1500e6, Xc=1200e6, Yt=50e6, Yc=200e6, S12=70e6, S23=80e6)
 
 

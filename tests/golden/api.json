@@ -41,7 +41,7 @@
   "members": {
    "evaluate": "(self, stress, strength)"
   },
-  "signature": "(compression_factor: 'float' = 0.0)"
+  "signature": "(compression_factor: 'float' = 0.0, shear_enhancement: 'float' = 0.0)"
  },
  "laminate_constitutive_model.DuplicateMaterialError": {
   "kind": "class",

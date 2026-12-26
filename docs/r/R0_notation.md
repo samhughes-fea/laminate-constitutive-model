@@ -93,6 +93,7 @@ table in the same change.
 | $\mathbf{d}$; $g$ | Divergence of the in-plane stress; its own divergence (in R8; in R10 $\mathbf{d}$ holds the amplitudes) | Pa/m; Pa/m² | (R8.6), (R8.7) |
 | $X_t, X_c, Y_t, Y_c, Z_t, Z_c$ | Tensile and compressive strengths along 1, 2 and 3 | Pa | R9 |
 | $S_{12}, S_{13}, S_{23}$ | Shear strengths | Pa | R9 |
+| $p$; $\eta$ | Through-thickness compression $\langle-\sigma_3\rangle_+$; rise in interlaminar shear strength per unit of it | Pa; – | (R9.21) |
 | $I$; $R$; $f$ | Failure index; strength ratio; exposure $1/R$ | – | (R9.1) |
 | $F_i, F_{ij}$ | Tsai–Wu strength tensors | 1/Pa, 1/Pa² | (R9.6) |
 | $\tilde{\boldsymbol\sigma}$; $\mathbf{P}$ | Equivalent stress of the maximum strain criterion; its matrix $s_{ij}/s_{ii}$, from the entries $s_{ij}$ of $\mathbf{S}$ | Pa; – | (R9.19) |

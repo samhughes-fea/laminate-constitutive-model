@@ -29,7 +29,8 @@ holds the live state; this page says why.
   (0.7.0) and has deprecated its own `PlyStrength`.
 - **More published checks in V.** Every strength criterion and the curvature after cure
   now have a published reference case ([V3](../v/V3_hygrothermal.md),
-  [V4](../v/V4_failure_criteria.md)). Delamination onset still has closed forms only.
+  [V4](../v/V4_failure_criteria.md)). Delamination onset has one for the shear strength
+  under compression only.
 
 ## Not planned
 
