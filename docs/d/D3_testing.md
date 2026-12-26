@@ -38,7 +38,11 @@ Each file tests one module and backs the R and V pages named beside it.
 | `test_materials.py` | constants, compliance, admissibility, strengths, the library, 3D rotations | R1 | V1 |
 | `test_mechanics.py` | Q̄ by both routes, transverse shear rotation, plies, laminates | R2 | V1 |
 | `test_kinematics.py` | ABD, offsets, CLPT, FSDT, RZT, layerwise, generalised sections | R3–R6 | V1, V2 |
+| `test_anisotropic_material.py` | general 6 × 6 stiffness, monoclinic and orthotropic checks | R1 | V1 |
+| `test_damping.py` | loss factors and the loss stiffness | R1 | V1 |
 | `test_hygrothermal.py` | expansion coefficients, resultants, offsets, free ply | R7 | V3 |
+| `test_hygrothermal_profile.py` | per-ply profiles and eigenstrains | R7 | V3 |
+| `test_layup_derivatives.py` | derivatives with ply angle and thickness | R12 | V8 |
 | `test_temperature.py` | temperature tables and their limits | R7 | V3 |
 | `test_ply_stress_strain.py` | ply recovery and its resultants | R8 | V6 |
 | `test_failure_criteria.py` | the single-state criteria and the registry | R9 | V4 |
@@ -47,7 +51,7 @@ Each file tests one module and backs the R and V pages named beside it.
 | `test_exposure_gradients.py` | exposure gradients, Euler's identity, mode gaps | R9 | V5 |
 | `test_pagano.py` | Pagano's plate: published values, tractions, continuity, thin limit | R10 | V6 |
 | `test_navier.py` | the theories' Navier solutions and their errors against Pagano's plate | R10 | V7 |
-| `test_free_edge.py` | free-edge stresses: a section mesh, a published fit, equilibrium, invariance, onset | R13 | V8 |
+| `test_free_edge.py` | free-edge stresses: a section mesh, a published fit, equilibrium, invariance, onset | R13 | V9 |
 | `test_import_boundary.py` | NumPy only, no suite imports, the old package name | [D1](D1_architecture.md) | – |
 | `test_api_snapshot.py` | public names and signatures against `tests/golden/api.json` | – | – |
 | `test_stage_log.py` | stage timing and its public contract | – | – |

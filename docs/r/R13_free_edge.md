@@ -229,7 +229,7 @@ Steps 1 to 3 are done once for a laminate and an edge direction.
    thickness for carbon/epoxy; a sandwich with a soft core has a longer one. A strip
    narrower than a few $\ell$ has edges that interact. The strain of a narrow strip also
    differs from classical theory, because its edges carry less: in the [45/−45]s strip of
-   [V8](../v/V8_free_edge.md), 4 thicknesses wide, by 2 % in tension and 28 % on cooling.
+   [V9](../v/V9_free_edge.md), 4 thicknesses wide, by 2 % in tension and 28 % on cooling.
    Give the solver the strip's own strain.
 2. **Curved edges.** A hole or a curved edge can be treated point by point with the local
    strain while its radius is much larger than the laminate thickness.
@@ -256,7 +256,7 @@ Steps 1 to 3 are done once for a laminate and an edge direction.
 
 ## 7. Verification
 
-The measured errors are in [V8](../v/V8_free_edge.md); the tests are in
+The measured errors are in [V9](../v/V9_free_edge.md); the tests are in
 `tests/test_free_edge.py`.
 
 | Result | Check | Test |

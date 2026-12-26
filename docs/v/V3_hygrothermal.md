@@ -2,7 +2,7 @@
 
 ## Scope
 
-Checks the free strains, resultants and temperature interpolation of
+Checks the free strains, resultants, per-ply profiles and temperature interpolation of
 [R7](../r/R7_hygrothermal.md).
 
 ## Method
@@ -20,6 +20,14 @@ Checks the free strains, resultants and temperature interpolation of
   $[0/45/{-60}/90]$ laminate of the rotated tensor must give the
   $\mathbf{N}^{ht}$ and $\mathbf{M}^{ht}$ of the orthotropic plies turned by 30°
   (R7.3).
+- **Per-ply profiles (R7.13).** On a $[0/45/90/{-30}]$ laminate with an offset of
+  0.8 mm: a linear state written as a profile against the state itself, a quadratic
+  $\Delta T$ in each ply against its integrals by hand, and an eigenstrain
+  $\boldsymbol\alpha\Delta T$ against the temperature change $\Delta T$. In
+  [example 11](../examples/11_through_thickness_profiles.md) moisture enters a cross-ply
+  from one face; the resultants of a quadratic fitted in each ply are compared with
+  Fick's series integrated term by term at 10, 40 and 150 days. The fit is a Legendre
+  projection, which keeps the two integrals the resultants need, so it adds no error.
 - **Numerical integration.** $\mathbf{N}^{ht}$ and $\mathbf{M}^{ht}$ of a
   $[0/45/90/{-30}]$ laminate with temperature and moisture gradients, from the
   closed-form sums (R7.7), against the trapezoidal rule on 401 points per ply of
@@ -39,4 +47,7 @@ closed form has no truncation error.
 
 ## Limits
 
-The checks use fields linear through the thickness, the only ones R7 covers.
+The checks cover fields that are polynomial in each ply, the only ones R7 takes. How well
+a polynomial represents some other field at a point is up to the caller's fit; example 11
+checks its resultants, not its pointwise values. There is no comparison with a published
+result for a profile.

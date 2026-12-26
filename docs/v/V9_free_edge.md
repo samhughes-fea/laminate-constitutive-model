@@ -1,4 +1,4 @@
-# V8 · Stresses at a straight free edge
+# V9 · Stresses at a straight free edge
 
 ## Scope
 
@@ -27,7 +27,7 @@ must meet, as derived in [R13](../r/R13_free_edge.md).
 
 ## Results
 
-```{include} measured/V8.md
+```{include} measured/V9.md
 ```
 
 ## Reading the results
