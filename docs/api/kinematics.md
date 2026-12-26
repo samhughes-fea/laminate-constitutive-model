@@ -14,6 +14,8 @@ The ABD matrix, the through-thickness theories, ply stress and strain recovery a
 .. autoclass:: GeneralizedSection
    :members:
 
+.. autofunction:: strain_operators_at
+
 .. autofunction:: integrate_abd
 
 .. autofunction:: equilibrium_shear_correction

@@ -1,0 +1,3 @@
+# Door problems still to fix (the development standard, api-stability). This list only shrinks.
+long-file laminate_kinematics.py
+long-file laminate_ply_exposure.py

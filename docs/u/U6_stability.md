@@ -2,9 +2,8 @@
 
 ## What is public
 
-The public API is the names in `laminate_constitutive_model.__all__`, which are the
-names the package's `__init__.py` imports and the names in the
-[API reference](../api/index.md). A module path such as
+The public API is the names in `laminate_constitutive_model.__all__`, a list
+written out by hand; the [API reference](../api/index.md) documents them. A module path such as
 `laminate_constitutive_model.laminate_kinematics` and any name that starts with an
 underscore are internal and may change without notice. Import from the package:
 

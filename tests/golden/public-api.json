@@ -1,0 +1,1328 @@
+{
+ "public": {
+  "laminate_constitutive_model.AnisotropicProperties3D": {
+   "kind": "class",
+   "signature": "(C: 'np.ndarray') -> None",
+   "members": {
+    "compliance_matrix": "(self) -> 'np.ndarray'",
+    "from_compliance": "classmethod (cls, S: 'ArrayLike') -> \"'AnisotropicProperties3D'\"",
+    "reduced_stiffness": "(self) -> 'np.ndarray'",
+    "rotated_to_axes": "(self, R: 'ArrayLike') -> \"'AnisotropicProperties3D'\"",
+    "stiffness_matrix": "(self) -> 'np.ndarray'",
+    "transverse_shear_stiffness": "(self) -> 'np.ndarray'"
+   },
+   "attributes": [
+    "C"
+   ]
+  },
+  "laminate_constitutive_model.CLPTModel": {
+   "kind": "class",
+   "bases": [
+    "laminate_constitutive_model.KinematicModel",
+    "laminate_constitutive_model.SectionModel",
+    "laminate_constitutive_model.ThroughThicknessRecovery",
+    "abc.ABC"
+   ],
+   "signature": "(penalty: 'float' = 1000.0)",
+   "members": {
+    "abd_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "dofs_per_node": "(self, laminate: 'Laminate') -> 'int'",
+    "enrichment": "(self, laminate: 'Laminate') -> 'Optional[ThroughThicknessBasis]'",
+    "generalized_section": "(self, laminate: 'Laminate') -> 'GeneralizedSection'",
+    "section_stiffness": "(self, laminate: 'Laminate') -> 'SectionStiffness'",
+    "shear_strain_operator": "(self, laminate: 'Laminate', z: 'float', side: 'str' = 'above') -> 'np.ndarray'",
+    "transverse_shear_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "transverse_shear_stress": "(self, laminate, z, gamma0, side='above')"
+   },
+   "attributes": [
+    "kinematics",
+    "name",
+    "penalty"
+   ]
+  },
+  "laminate_constitutive_model.CircularHole": {
+   "kind": "class",
+   "signature": "(laminate: 'Laminate', radius: 'float', *, elements_per_ply: 'int' = 4)",
+   "members": {
+    "delamination": "(self, N: 'ArrayLike', averaging_distance: 'float', *, angles: 'Optional[ArrayLike]' = None, criterion: 'Optional[FailureCriterion]' = None, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'HoleDelamination'",
+    "edge_angle": "staticmethod (angle: 'float') -> 'float'",
+    "edge_field": "(self, angle: 'float', N: 'ArrayLike', *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'FreeEdgeField'",
+    "edge_strain": "(self, angle: 'float', N: 'ArrayLike', *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'np.ndarray'",
+    "laminate": "property",
+    "radius": "property",
+    "resultants": "(self, distance: 'float', angle: 'float', N: 'ArrayLike') -> 'np.ndarray'"
+   }
+  },
+  "laminate_constitutive_model.CohesiveLaw": {
+   "kind": "class",
+   "signature": "(toughness: 'InterlaminarToughness', Zt: 'float', S: 'float', stiffness: 'float') -> None",
+   "members": {
+    "evaluate": "(self, separation: 'ArrayLike', damage: 'ArrayLike' = 0.0) -> 'CohesiveResponse'",
+    "separations": "(self, mode_ratio: 'ArrayLike') -> 'Tuple[np.ndarray, np.ndarray]'",
+    "shear_stiffness": "property -> float"
+   },
+   "attributes": [
+    "S",
+    "Zt",
+    "stiffness",
+    "toughness"
+   ]
+  },
+  "laminate_constitutive_model.CohesiveResponse": {
+   "kind": "class",
+   "signature": "(traction: 'np.ndarray', damage: 'np.ndarray', tangent: 'np.ndarray', mode_ratio: 'np.ndarray') -> None",
+   "attributes": [
+    "damage",
+    "mode_ratio",
+    "tangent",
+    "traction"
+   ]
+  },
+  "laminate_constitutive_model.CoupledOnset": {
+   "kind": "class",
+   "signature": "(interfaces: 'Tuple[int, ...]', strength_ratio: 'float', length: 'float', mode_ratio: 'float', overlap: 'bool', lengths: 'np.ndarray', stress_ratio: 'np.ndarray', energy_ratio: 'np.ndarray') -> None",
+   "attributes": [
+    "energy_ratio",
+    "interfaces",
+    "length",
+    "lengths",
+    "mode_ratio",
+    "overlap",
+    "strength_ratio",
+    "stress_ratio"
+   ]
+  },
+  "laminate_constitutive_model.DampingProperties": {
+   "kind": "class",
+   "signature": "(eta11: 'float' = 0.0, eta22: 'float' = 0.0, eta33: 'float' = 0.0, eta23: 'float' = 0.0, eta13: 'float' = 0.0, eta12: 'float' = 0.0) -> None",
+   "members": {
+    "complex_compliance": "(self, elastic: 'ElasticMaterial3D') -> 'np.ndarray'",
+    "complex_stiffness": "(self, elastic: 'ElasticMaterial3D') -> 'np.ndarray'",
+    "from_vector": "classmethod (cls, eta: 'ArrayLike') -> \"'DampingProperties'\"",
+    "is_uniform": "property -> bool",
+    "loss_reduced_stiffness": "(self, elastic: 'ElasticMaterial3D') -> 'np.ndarray'",
+    "loss_stiffness": "(self, elastic: 'ElasticMaterial3D') -> 'np.ndarray'",
+    "loss_transverse_shear_stiffness": "(self, elastic: 'ElasticMaterial3D') -> 'np.ndarray'",
+    "loss_vector": "(self) -> 'np.ndarray'",
+    "transversely_isotropic": "classmethod (cls, eta_fibre: 'float', eta_transverse: 'float', eta_shear: 'float', eta_transverse_shear: 'Optional[float]' = None) -> \"'DampingProperties'\"",
+    "uniform": "classmethod (cls, eta: 'float') -> \"'DampingProperties'\""
+   },
+   "attributes": [
+    "eta11",
+    "eta12",
+    "eta13",
+    "eta22",
+    "eta23",
+    "eta33"
+   ]
+  },
+  "laminate_constitutive_model.DelaminatedEdge": {
+   "kind": "class",
+   "signature": "(laminate: 'Laminate', interfaces: 'Union[int, Sequence[int]]', edge_angle: 'float' = 0.0, *, length: 'Optional[float]' = None, elements_per_ply: 'int' = 4)",
+   "members": {
+    "interfaces": "property",
+    "laminate": "property",
+    "length": "property",
+    "solve": "(self, eps0: 'ArrayLike', kappa: 'ArrayLike' = (0.0, 0.0, 0.0), *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> \"'DelaminatedEdgeField'\""
+   }
+  },
+  "laminate_constitutive_model.DelaminatedEdgeField": {
+   "kind": "class",
+   "signature": "(source: 'DelaminatedEdge', x: 'np.ndarray', changes: 'List[np.ndarray]', tops: 'List[np.ndarray]', classical_total: 'Optional[float]')",
+   "members": {
+    "classical_total": "property",
+    "energy_release_rate": "(self, closure_length: 'float') -> 'EnergyReleaseRate'",
+    "opening": "(self, distance: 'ArrayLike') -> 'np.ndarray'",
+    "source": "property"
+   }
+  },
+  "laminate_constitutive_model.DelaminationOnsetCriterion": {
+   "kind": "class",
+   "bases": [
+    "laminate_constitutive_model.FailureCriterion",
+    "abc.ABC"
+   ],
+   "signature": "(compression_factor: 'float' = 0.0, shear_enhancement: 'float' = 0.0)",
+   "members": {
+    "evaluate": "(self, stress, strength)",
+    "for_material": "(self, material: 'MaterialCard') -> 'FailureCriterion'"
+   },
+   "attributes": [
+    "compression_factor",
+    "name",
+    "shear_enhancement"
+   ]
+  },
+  "laminate_constitutive_model.DuplicateMaterialError": {
+   "kind": "class",
+   "bases": [
+    "ValueError",
+    "Exception",
+    "BaseException"
+   ],
+   "signature": ""
+  },
+  "laminate_constitutive_model.EXPOSURE_CRITERIA": {
+   "kind": "constant",
+   "value": "('max_stress', 'tsai_wu', 'hashin', 'puck')"
+  },
+  "laminate_constitutive_model.EdgeDelamination": {
+   "kind": "class",
+   "signature": "(distance: 'float', index: 'np.ndarray', strength_ratio: 'np.ndarray', stress: 'InterfaceStress') -> None",
+   "members": {
+    "critical_interface": "property -> int"
+   },
+   "attributes": [
+    "distance",
+    "index",
+    "strength_ratio",
+    "stress"
+   ]
+  },
+  "laminate_constitutive_model.ElasticMaterial3D": {
+   "kind": "class",
+   "bases": [
+    "typing.Protocol",
+    "typing.Generic"
+   ],
+   "signature": "(*args, **kwargs)",
+   "members": {
+    "compliance_matrix": "(self) -> 'np.ndarray'",
+    "reduced_stiffness": "(self) -> 'np.ndarray'",
+    "stiffness_matrix": "(self) -> 'np.ndarray'",
+    "transverse_shear_stiffness": "(self) -> 'np.ndarray'"
+   }
+  },
+  "laminate_constitutive_model.ElasticProperties3D": {
+   "kind": "class",
+   "signature": "(E1: 'float', E2: 'float', E3: 'float', v12: 'float', v23: 'float', v13: 'float', G12: 'float', G23: 'float', G13: 'float') -> None",
+   "members": {
+    "as_dict": "(self) -> 'dict'",
+    "compliance_matrix": "(self) -> 'np.ndarray'",
+    "from_ply_constants": "classmethod (cls, E1: 'float', E2: 'float', v12: 'float', G12: 'float', G13: 'float | None' = None, G23: 'float | None' = None) -> \"'ElasticProperties3D'\"",
+    "isotropic": "classmethod (cls, E: 'float', nu: 'float') -> \"'ElasticProperties3D'\"",
+    "reduced_stiffness": "(self) -> 'np.ndarray'",
+    "stiffness_matrix": "(self) -> 'np.ndarray'",
+    "transverse_shear_stiffness": "(self) -> 'np.ndarray'",
+    "transversely_isotropic": "classmethod (cls, E1: 'float', E2: 'float', v12: 'float', G12: 'float', v23: 'float') -> \"'ElasticProperties3D'\"",
+    "v21": "property -> float",
+    "v31": "property -> float",
+    "v32": "property -> float",
+    "with_updates": "(self, **changes: 'float') -> \"'ElasticProperties3D'\""
+   },
+   "attributes": [
+    "E1",
+    "E2",
+    "E3",
+    "G12",
+    "G13",
+    "G23",
+    "v12",
+    "v13",
+    "v23"
+   ]
+  },
+  "laminate_constitutive_model.EnergyReleaseRate": {
+   "kind": "class",
+   "signature": "(interfaces: 'Tuple[int, ...]', G_I: 'np.ndarray', G_II: 'np.ndarray', G_III: 'np.ndarray', closure_length: 'float', overlap: 'np.ndarray') -> None",
+   "members": {
+    "index": "(self, toughness: 'InterlaminarToughness') -> 'np.ndarray'",
+    "mode_ratio": "property -> np.ndarray",
+    "total": "property -> np.ndarray"
+   },
+   "attributes": [
+    "G_I",
+    "G_II",
+    "G_III",
+    "closure_length",
+    "interfaces",
+    "overlap"
+   ]
+  },
+  "laminate_constitutive_model.EngineeringConstants": {
+   "kind": "class",
+   "signature": "(Ex: 'float', Ey: 'float', Gxy: 'float', nu_xy: 'float', nu_yx: 'float', eta_xy_x: 'float', eta_xy_y: 'float', eta_x_xy: 'float', eta_y_xy: 'float') -> None",
+   "members": {
+    "from_compliance": "classmethod (cls, a: 'np.ndarray', scale: 'float') -> \"'EngineeringConstants'\""
+   },
+   "attributes": [
+    "Ex",
+    "Ey",
+    "Gxy",
+    "eta_x_xy",
+    "eta_xy_x",
+    "eta_xy_y",
+    "eta_y_xy",
+    "nu_xy",
+    "nu_yx"
+   ]
+  },
+  "laminate_constitutive_model.FIXED_SURFACES": {
+   "kind": "constant",
+   "value": "{'mid-plane': -0.5, 'bottom': 0.0, 'top': -1.0}"
+  },
+  "laminate_constitutive_model.FSDTModel": {
+   "kind": "class",
+   "bases": [
+    "laminate_constitutive_model.KinematicModel",
+    "laminate_constitutive_model.SectionModel",
+    "laminate_constitutive_model.ThroughThicknessRecovery",
+    "abc.ABC"
+   ],
+   "signature": "(shear_correction: 'float | str' = 0.8333333333333334)",
+   "members": {
+    "abd_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "dofs_per_node": "(self, laminate: 'Laminate') -> 'int'",
+    "enrichment": "(self, laminate: 'Laminate') -> 'Optional[ThroughThicknessBasis]'",
+    "generalized_section": "(self, laminate: 'Laminate') -> 'GeneralizedSection'",
+    "section_stiffness": "(self, laminate: 'Laminate') -> 'SectionStiffness'",
+    "shear_strain_operator": "(self, laminate: 'Laminate', z: 'float', side: 'str' = 'above') -> 'np.ndarray'",
+    "transverse_shear_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "transverse_shear_stress": "(self, laminate: 'Laminate', z: 'float', gamma0: 'np.ndarray', side: 'str' = 'above') -> 'np.ndarray'"
+   },
+   "attributes": [
+    "kinematics",
+    "name",
+    "shear_correction"
+   ]
+  },
+  "laminate_constitutive_model.FailureCriterion": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "evaluate": "(self, stress, strength: 'StrengthProperties3D') -> 'FailureResult'",
+    "for_material": "(self, material: 'MaterialCard') -> 'FailureCriterion'"
+   },
+   "attributes": [
+    "name"
+   ]
+  },
+  "laminate_constitutive_model.FailureMode": {
+   "kind": "class",
+   "bases": [
+    "enum.Enum"
+   ],
+   "values": {
+    "NONE": "'none'",
+    "FIBER_TENSION": "'fiber_tension'",
+    "FIBER_COMPRESSION": "'fiber_compression'",
+    "MATRIX_TENSION": "'matrix_tension'",
+    "MATRIX_COMPRESSION": "'matrix_compression'",
+    "IN_PLANE_SHEAR": "'in_plane_shear'",
+    "TRANSVERSE_NORMAL": "'transverse_normal'",
+    "DELAMINATION": "'delamination'",
+    "INTERACTIVE": "'interactive'"
+   }
+  },
+  "laminate_constitutive_model.FailureResult": {
+   "kind": "class",
+   "signature": "(criterion: 'str', index: 'float', strength_ratio: 'float', mode: 'FailureMode', mode_indices: 'Dict[str, float]' = <factory>) -> None",
+   "members": {
+    "active_modes": "(self) -> 'set'",
+    "failed": "property -> bool"
+   },
+   "attributes": [
+    "criterion",
+    "index",
+    "mode",
+    "mode_indices",
+    "strength_ratio"
+   ]
+  },
+  "laminate_constitutive_model.FirstPlyFailure": {
+   "kind": "class",
+   "signature": "(load_factor: 'float', margin: 'float', ply_index: 'int', position: 'str', z: 'float', criterion: 'str', mode: 'FailureMode', result: 'FailureResult', stress_material: 'np.ndarray', load_factors: 'np.ndarray', sample_ply_index: 'np.ndarray', sample_position: 'np.ndarray') -> None",
+   "members": {
+    "fails": "property -> bool"
+   },
+   "attributes": [
+    "criterion",
+    "load_factor",
+    "load_factors",
+    "margin",
+    "mode",
+    "ply_index",
+    "position",
+    "result",
+    "sample_ply_index",
+    "sample_position",
+    "stress_material",
+    "z"
+   ]
+  },
+  "laminate_constitutive_model.FreeEdge": {
+   "kind": "class",
+   "signature": "(laminate: 'Laminate', edge_angle: 'float' = 0.0, *, elements_per_ply: 'int' = 4)",
+   "members": {
+    "decay_length": "property -> float",
+    "edge_angle": "property",
+    "laminate": "property",
+    "solve": "(self, eps0: 'ArrayLike', kappa: 'ArrayLike' = (0.0, 0.0, 0.0), *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> \"'FreeEdgeField'\""
+   }
+  },
+  "laminate_constitutive_model.FreeEdgeField": {
+   "kind": "class",
+   "signature": "(edge: 'FreeEdge', amplitudes: 'np.ndarray', strain: 'np.ndarray', resultants: 'np.ndarray', far: 'Callable[[int, float], np.ndarray]', corner: 'np.ndarray')",
+   "members": {
+    "delamination": "(self, averaging_distance: 'float', criterion: 'Optional[FailureCriterion]' = None) -> 'EdgeDelamination'",
+    "edge": "property",
+    "edge_resultants": "property",
+    "interface_stress": "(self, distance: 'float', *, average: 'bool' = False) -> 'InterfaceStress'",
+    "strain": "property",
+    "stress": "(self, distance: 'float', z: 'float', side: 'str' = 'above', *, average: 'bool' = False) -> 'np.ndarray'"
+   }
+  },
+  "laminate_constitutive_model.GRADIENT_CRITERIA": {
+   "kind": "constant",
+   "value": "('max_stress', 'tsai_wu', 'hashin', 'puck')"
+  },
+  "laminate_constitutive_model.GeneralizedSection": {
+   "kind": "class",
+   "signature": "(C_ee: 'np.ndarray', C_ss: 'np.ndarray', basis: 'Optional[ThroughThicknessBasis]', condensed: 'SectionStiffness') -> None",
+   "members": {
+    "A": "property",
+    "B": "property",
+    "D": "property",
+    "abd": "property",
+    "model_name": "property",
+    "n_extra_dofs": "property -> int",
+    "n_functions": "property -> int",
+    "shear": "property"
+   },
+   "attributes": [
+    "C_ee",
+    "C_ss",
+    "basis",
+    "condensed"
+   ]
+  },
+  "laminate_constitutive_model.HashinCriterion": {
+   "kind": "class",
+   "bases": [
+    "laminate_constitutive_model.FailureCriterion",
+    "abc.ABC"
+   ],
+   "signature": "(variant: 'str' = '3d')",
+   "members": {
+    "evaluate": "(self, stress, strength)",
+    "for_material": "(self, material: 'MaterialCard') -> 'FailureCriterion'"
+   },
+   "attributes": [
+    "name",
+    "variant"
+   ]
+  },
+  "laminate_constitutive_model.HoleDelamination": {
+   "kind": "class",
+   "signature": "(angles: 'np.ndarray', distance: 'float', index: 'np.ndarray', strength_ratio: 'np.ndarray') -> None",
+   "members": {
+    "critical": "property -> Tuple[float, int]"
+   },
+   "attributes": [
+    "angles",
+    "distance",
+    "index",
+    "strength_ratio"
+   ]
+  },
+  "laminate_constitutive_model.HygrothermalEngine": {
+   "kind": "class",
+   "signature": "()",
+   "members": {
+    "free_strain_in_ply": "(self, laminate: \"'Laminate'\", k: 'int', state: 'ThroughThicknessState', z: 'float') -> 'np.ndarray'",
+    "free_strain_polynomial": "(self, laminate: \"'Laminate'\", k: 'int', state: 'ThroughThicknessState') -> 'np.ndarray'",
+    "global_expansion_coefficients": "(self, ply: \"'Ply'\") -> 'Tuple[np.ndarray, np.ndarray]'",
+    "global_free_strain": "(self, ply: \"'Ply'\", state: 'HygrothermalState', z: 'float', mid_plane: 'float' = 0.0) -> 'np.ndarray'",
+    "global_free_strain_3d": "(self, ply: \"'Ply'\", state: 'HygrothermalState', z: 'float', mid_plane: 'float' = 0.0) -> 'np.ndarray'",
+    "material_free_strain": "staticmethod (props: 'HygrothermalProperties', delta_temperature: 'float', delta_moisture: 'float') -> 'np.ndarray'",
+    "properties_of": "staticmethod (ply: \"'Ply'\") -> 'HygrothermalProperties'",
+    "resultant_vector": "(self, laminate: \"'Laminate'\", state: 'ThroughThicknessState') -> 'np.ndarray'",
+    "resultants": "(self, laminate: \"'Laminate'\", state: 'ThroughThicknessState') -> 'Tuple[np.ndarray, np.ndarray]'"
+   }
+  },
+  "laminate_constitutive_model.HygrothermalProperties": {
+   "kind": "class",
+   "signature": "(alpha1: 'float', alpha2: 'float', alpha3: 'Optional[float]' = None, beta1: 'float' = 0.0, beta2: 'float' = 0.0, beta3: 'Optional[float]' = None, reference_temperature: 'float' = 0.0, alpha23: 'float' = 0.0, alpha13: 'float' = 0.0, alpha12: 'float' = 0.0, beta23: 'float' = 0.0, beta13: 'float' = 0.0, beta12: 'float' = 0.0) -> None",
+   "members": {
+    "alpha_vector": "(self) -> 'np.ndarray'",
+    "beta_vector": "(self) -> 'np.ndarray'",
+    "from_vectors": "classmethod (cls, alpha: 'ArrayLike', beta: 'Optional[ArrayLike]' = None, reference_temperature: 'float' = 0.0) -> \"'HygrothermalProperties'\"",
+    "is_monoclinic_about_z": "property -> bool"
+   },
+   "attributes": [
+    "alpha1",
+    "alpha12",
+    "alpha13",
+    "alpha2",
+    "alpha23",
+    "alpha3",
+    "beta1",
+    "beta12",
+    "beta13",
+    "beta2",
+    "beta23",
+    "beta3",
+    "reference_temperature"
+   ]
+  },
+  "laminate_constitutive_model.HygrothermalState": {
+   "kind": "class",
+   "signature": "(delta_temperature: 'float' = 0.0, delta_moisture: 'float' = 0.0, temperature_gradient: 'float' = 0.0, moisture_gradient: 'float' = 0.0) -> None",
+   "members": {
+    "is_null": "property -> bool",
+    "is_uniform": "property -> bool",
+    "moisture_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'float'",
+    "ply_polynomials": "(self, laminate: \"'Laminate'\", k: 'int') -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'",
+    "scaled": "(self, factor: 'float') -> \"'HygrothermalState'\"",
+    "temperature_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'float'"
+   },
+   "attributes": [
+    "delta_moisture",
+    "delta_temperature",
+    "moisture_gradient",
+    "temperature_gradient"
+   ]
+  },
+  "laminate_constitutive_model.InterfaceStress": {
+   "kind": "class",
+   "signature": "(z: 'np.ndarray', traction: 'np.ndarray', below: 'np.ndarray', above: 'np.ndarray') -> None",
+   "attributes": [
+    "above",
+    "below",
+    "traction",
+    "z"
+   ]
+  },
+  "laminate_constitutive_model.InterlaminarStress": {
+   "kind": "class",
+   "signature": "(ply_index: 'np.ndarray', z: 'np.ndarray', shear_global: 'np.ndarray', shear_material: 'np.ndarray', sigma_z: 'Optional[np.ndarray]', integrated_top: 'np.ndarray') -> None",
+   "members": {
+    "with_in_plane": "(self, stress_material) -> 'np.ndarray'"
+   },
+   "attributes": [
+    "integrated_top",
+    "ply_index",
+    "shear_global",
+    "shear_material",
+    "sigma_z",
+    "z"
+   ]
+  },
+  "laminate_constitutive_model.InterlaminarToughness": {
+   "kind": "class",
+   "signature": "(G_Ic: 'float', G_IIc: 'float', eta: 'float') -> None",
+   "attributes": [
+    "G_IIc",
+    "G_Ic",
+    "eta"
+   ]
+  },
+  "laminate_constitutive_model.KinematicModel": {
+   "kind": "class",
+   "bases": [
+    "laminate_constitutive_model.SectionModel",
+    "laminate_constitutive_model.ThroughThicknessRecovery",
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "abd_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "dofs_per_node": "(self, laminate: 'Laminate') -> 'int'",
+    "enrichment": "(self, laminate: 'Laminate') -> 'Optional[ThroughThicknessBasis]'",
+    "generalized_section": "(self, laminate: 'Laminate') -> 'GeneralizedSection'",
+    "section_stiffness": "(self, laminate: 'Laminate') -> 'SectionStiffness'",
+    "shear_strain_operator": "(self, laminate: 'Laminate', z: 'float', side: 'str' = 'above') -> 'np.ndarray'",
+    "transverse_shear_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "transverse_shear_stress": "(self, laminate: 'Laminate', z: 'float', gamma0: 'np.ndarray', side: 'str' = 'above') -> 'np.ndarray'"
+   },
+   "attributes": [
+    "kinematics",
+    "name"
+   ]
+  },
+  "laminate_constitutive_model.Laminate": {
+   "kind": "class",
+   "signature": "(plies: 'Sequence[Ply]', name: 'str' = '', offset: 'float' = 0.0)",
+   "members": {
+    "areal_density": "(self) -> 'float'",
+    "from_angles": "classmethod (cls, material: 'MaterialCard', angles: 'Iterable[float]', ply_thickness: 'float', name: 'str' = '', offset: 'float' = 0.0) -> \"'Laminate'\"",
+    "is_balanced": "(self, tol: 'float' = 1e-06) -> 'bool'",
+    "is_symmetric": "(self, tol: 'float' = 1e-09) -> 'bool'",
+    "mid_plane": "property -> float",
+    "n_plies": "property -> int",
+    "name": "property",
+    "offset": "property",
+    "plies": "property",
+    "ply_bounds": "(self) -> 'List[Tuple[float, float]]'",
+    "ply_index_at": "(self, z: 'float', side: 'str' = 'above') -> 'int'",
+    "ply_midplanes": "(self) -> 'np.ndarray'",
+    "replace_ply": "(self, index: 'int', ply: 'Ply') -> \"'Laminate'\"",
+    "stacking_sequence": "property -> str",
+    "thickness": "property -> float",
+    "with_offset": "(self, offset: 'float') -> \"'Laminate'\"",
+    "with_plies": "(self, plies: 'Sequence[Ply]') -> \"'Laminate'\"",
+    "z_interfaces": "property -> np.ndarray"
+   }
+  },
+  "laminate_constitutive_model.LayerwiseModel": {
+   "kind": "class",
+   "bases": [
+    "laminate_constitutive_model.KinematicModel",
+    "laminate_constitutive_model.SectionModel",
+    "laminate_constitutive_model.ThroughThicknessRecovery",
+    "abc.ABC"
+   ],
+   "signature": "(condensed: 'bool' = False, sublayers: 'int' = 1)",
+   "members": {
+    "abd_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "dofs_per_node": "(self, laminate: 'Laminate') -> 'int'",
+    "enrichment": "(self, laminate: 'Laminate') -> 'Optional[ThroughThicknessBasis]'",
+    "generalized_section": "(self, laminate: 'Laminate') -> 'GeneralizedSection'",
+    "layer_heights": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "section_stiffness": "(self, laminate: 'Laminate') -> 'SectionStiffness'",
+    "shear_strain_operator": "(self, laminate, z, side='above')",
+    "thickness_matrices": "(self, laminate: 'Laminate') -> 'LayerwiseThicknessMatrices'",
+    "transverse_shear_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "transverse_shear_stress": "(self, laminate: 'Laminate', z: 'float', gamma0: 'np.ndarray', side: 'str' = 'above') -> 'np.ndarray'"
+   },
+   "attributes": [
+    "condensed",
+    "kinematics",
+    "name",
+    "sublayers"
+   ]
+  },
+  "laminate_constitutive_model.LayerwiseThicknessMatrices": {
+   "kind": "class",
+   "signature": "(membrane: 'np.ndarray', shear: 'np.ndarray', projection: 'np.ndarray', z_interfaces: 'np.ndarray') -> None",
+   "attributes": [
+    "membrane",
+    "projection",
+    "shear",
+    "z_interfaces"
+   ]
+  },
+  "laminate_constitutive_model.MaterialCard": {
+   "kind": "class",
+   "signature": "(name: 'str', elastic: 'ElasticMaterial3D', strength: 'Optional[StrengthProperties3D]', hygrothermal: 'Optional[HygrothermalProperties]' = None, density: 'float' = 0.0, description: 'str' = '', damping: 'Optional[DampingProperties]' = None) -> None",
+   "members": {
+    "has_strength": "property -> bool",
+    "loss_stiffness": "(self) -> 'np.ndarray'",
+    "require_strength": "(self) -> 'StrengthProperties3D'",
+    "with_elastic": "(self, elastic: 'ElasticMaterial3D', suffix: 'str' = '') -> \"'MaterialCard'\""
+   },
+   "attributes": [
+    "damping",
+    "density",
+    "description",
+    "elastic",
+    "hygrothermal",
+    "name",
+    "strength"
+   ]
+  },
+  "laminate_constitutive_model.MaterialLibrary": {
+   "kind": "class",
+   "bases": [
+    "laminate_constitutive_model.MaterialRepository",
+    "abc.ABC"
+   ],
+   "signature": "(cards: 'Optional[List[MaterialCard]]' = None) -> 'None'",
+   "members": {
+    "contains": "(self, name: 'str') -> 'bool'",
+    "get": "(self, name: 'str') -> 'MaterialCard'",
+    "names": "(self) -> 'List[str]'",
+    "register": "(self, card: 'MaterialCard', overwrite: 'bool' = False) -> 'None'",
+    "remove": "(self, name: 'str') -> 'None'"
+   }
+  },
+  "laminate_constitutive_model.MaterialNotFoundError": {
+   "kind": "class",
+   "bases": [
+    "KeyError",
+    "LookupError",
+    "Exception",
+    "BaseException"
+   ],
+   "signature": ""
+  },
+  "laminate_constitutive_model.MaterialRepository": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "contains": "(self, name: 'str') -> 'bool'",
+    "get": "(self, name: 'str') -> 'MaterialCard'",
+    "names": "(self) -> 'List[str]'",
+    "register": "(self, card: 'MaterialCard', overwrite: 'bool' = False) -> 'None'",
+    "remove": "(self, name: 'str') -> 'None'"
+   }
+  },
+  "laminate_constitutive_model.MaterialStrength": {
+   "kind": "class",
+   "signature": "(strength: 'StrengthProperties3D', tsai_wu_interaction: 'Union[str, float]' = 'tsai-wu', puck: 'PuckParameters' = PuckParameters(p_TL_t=0.3, p_TL_c=0.25, p_TT=0.25)) -> None",
+   "attributes": [
+    "puck",
+    "strength",
+    "tsai_wu_interaction"
+   ]
+  },
+  "laminate_constitutive_model.MaximumStrainCriterion": {
+   "kind": "class",
+   "bases": [
+    "laminate_constitutive_model.FailureCriterion",
+    "abc.ABC"
+   ],
+   "signature": "(elastic: 'Optional[ElasticMaterial3D]' = None, through_thickness: 'bool' = False)",
+   "members": {
+    "evaluate": "(self, stress, strength)",
+    "for_material": "(self, material: 'MaterialCard') -> 'FailureCriterion'"
+   },
+   "attributes": [
+    "elastic",
+    "name",
+    "through_thickness"
+   ]
+  },
+  "laminate_constitutive_model.MaximumStressCriterion": {
+   "kind": "class",
+   "bases": [
+    "laminate_constitutive_model.FailureCriterion",
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "evaluate": "(self, stress, strength)",
+    "for_material": "(self, material: 'MaterialCard') -> 'FailureCriterion'"
+   },
+   "attributes": [
+    "name"
+   ]
+  },
+  "laminate_constitutive_model.NULL_STATE": {
+   "kind": "constant",
+   "value": "laminate_constitutive_model.HygrothermalState"
+  },
+  "laminate_constitutive_model.NavierPlate": {
+   "kind": "class",
+   "signature": "(model: 'SectionModel', laminate: 'Laminate', a: 'float', b: 'float', q0: 'float' = 1.0, m: 'int' = 1, n: 'int' = 1)",
+   "members": {
+    "centre_deflection": "(self) -> 'float'",
+    "equilibrium_shear_stress": "(self, z: 'float') -> 'np.ndarray'",
+    "in_plane_stress": "(self, z: 'float', side: 'str' = 'above') -> 'np.ndarray'",
+    "nondimensional": "(self) -> 'Dict[str, float]'",
+    "transverse_shear_stress": "(self, z: 'float', side: 'str' = 'above') -> 'np.ndarray'"
+   },
+   "attributes": [
+    "a",
+    "amplitudes",
+    "b",
+    "basis",
+    "laminate",
+    "model",
+    "n_functions",
+    "p",
+    "q",
+    "q0",
+    "section"
+   ]
+  },
+  "laminate_constitutive_model.PaganoPlate": {
+   "kind": "class",
+   "signature": "(laminate: 'Laminate', a: 'float', b: 'float', q0: 'float' = 1.0, m: 'int' = 1, n: 'int' = 1, sublayers: 'int' = 8)",
+   "members": {
+    "centre_deflection": "(self) -> 'float'",
+    "nondimensional": "(self) -> 'Dict[str, float]'",
+    "profile": "(self, points_per_ply: 'int' = 21) -> 'PaganoProfile'",
+    "state_at": "(self, z: 'float') -> 'Tuple[np.ndarray, int]'"
+   },
+   "attributes": [
+    "a",
+    "b",
+    "laminate",
+    "p",
+    "q",
+    "q0",
+    "sublayers"
+   ]
+  },
+  "laminate_constitutive_model.PaganoProfile": {
+   "kind": "class",
+   "signature": "(z: 'np.ndarray', u: 'np.ndarray', v: 'np.ndarray', w: 'np.ndarray', sigma_x: 'np.ndarray', sigma_y: 'np.ndarray', sigma_z: 'np.ndarray', tau_xz: 'np.ndarray', tau_yz: 'np.ndarray', tau_xy: 'np.ndarray', ply_index: 'np.ndarray') -> None",
+   "attributes": [
+    "ply_index",
+    "sigma_x",
+    "sigma_y",
+    "sigma_z",
+    "tau_xy",
+    "tau_xz",
+    "tau_yz",
+    "u",
+    "v",
+    "w",
+    "z"
+   ]
+  },
+  "laminate_constitutive_model.Ply": {
+   "kind": "class",
+   "signature": "(material: 'MaterialCard', thickness: 'float', angle: 'float' = 0.0, name: 'Optional[str]' = None)",
+   "members": {
+    "Q": "property",
+    "Q_bar": "property",
+    "Q_bar_s": "property",
+    "Q_s": "property",
+    "T": "property",
+    "T_s": "property",
+    "T_strain": "property -> np.ndarray",
+    "angle": "property",
+    "material": "property",
+    "name": "property",
+    "thickness": "property",
+    "to_material_shear": "(self, tau_global: 'np.ndarray') -> 'np.ndarray'",
+    "to_material_strain": "(self, eps_global: 'np.ndarray') -> 'np.ndarray'",
+    "to_material_stress": "(self, sigma_global: 'np.ndarray') -> 'np.ndarray'",
+    "with_material": "(self, material: 'MaterialCard') -> \"'Ply'\""
+   }
+  },
+  "laminate_constitutive_model.PlyDrop": {
+   "kind": "class",
+   "signature": "(laminate: 'Laminate', dropped: 'Union[int, Sequence[int]]', front_angle: 'float' = 0.0, *, filler: 'Optional[MaterialCard]' = None, elements_per_ply: 'int' = 4)",
+   "members": {
+    "dropped": "property",
+    "front_angle": "property",
+    "laminate": "property",
+    "solve": "(self, eps0: 'ArrayLike', kappa: 'ArrayLike' = (0.0, 0.0, 0.0), *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> \"'PlyDropField'\"",
+    "thin_laminate": "property"
+   }
+  },
+  "laminate_constitutive_model.PlyDropField": {
+   "kind": "class",
+   "signature": "(source: 'PlyDrop', thick: 'FreeEdgeField', thin: 'FreeEdgeField', given: 'np.ndarray', state: 'Optional[ThroughThicknessState]', engine: 'HygrothermalEngine')",
+   "members": {
+    "long_delamination": "(self) -> 'DelaminatedEdgeField'",
+    "source": "property",
+    "thick": "property",
+    "thin": "property"
+   }
+  },
+  "laminate_constitutive_model.PlyProfile": {
+   "kind": "class",
+   "signature": "(temperature: 'Tuple[float, ...]' = (), moisture: 'Tuple[float, ...]' = (), eigenstrain: 'Tuple[Tuple[float, ...], ...]' = ()) -> None",
+   "members": {
+    "degree": "property -> int",
+    "eigenstrain_at": "(self, zeta: 'float') -> 'np.ndarray'",
+    "is_null": "property -> bool",
+    "moisture_at": "(self, zeta: 'float') -> 'float'",
+    "polynomials": "(self) -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'",
+    "scaled": "(self, factor: 'float') -> \"'PlyProfile'\"",
+    "temperature_at": "(self, zeta: 'float') -> 'float'"
+   },
+   "attributes": [
+    "eigenstrain",
+    "moisture",
+    "temperature"
+   ]
+  },
+  "laminate_constitutive_model.PlyStressStrain": {
+   "kind": "class",
+   "signature": "(ply_index: 'np.ndarray', position: 'np.ndarray', z: 'np.ndarray', strain_global: 'np.ndarray', strain_mechanical: 'np.ndarray', strain_material: 'np.ndarray', stress_global: 'np.ndarray', stress_material: 'np.ndarray') -> None",
+   "attributes": [
+    "ply_index",
+    "position",
+    "strain_global",
+    "strain_material",
+    "strain_mechanical",
+    "stress_global",
+    "stress_material",
+    "z"
+   ]
+  },
+  "laminate_constitutive_model.PuckCriterion": {
+   "kind": "class",
+   "bases": [
+    "laminate_constitutive_model.FailureCriterion",
+    "abc.ABC"
+   ],
+   "signature": "(parameters=None)",
+   "members": {
+    "evaluate": "(self, stress, strength)",
+    "for_material": "(self, material: 'MaterialCard') -> 'FailureCriterion'"
+   },
+   "attributes": [
+    "name",
+    "parameters"
+   ]
+  },
+  "laminate_constitutive_model.PuckParameters": {
+   "kind": "class",
+   "signature": "(p_TL_t: 'float' = 0.3, p_TL_c: 'float' = 0.25, p_TT: 'float' = 0.25) -> None",
+   "members": {
+    "R_TT": "(self, strength: 'StrengthProperties3D') -> 'float'"
+   },
+   "attributes": [
+    "p_TL_c",
+    "p_TL_t",
+    "p_TT"
+   ]
+  },
+  "laminate_constitutive_model.RefinedZigZagModel": {
+   "kind": "class",
+   "bases": [
+    "laminate_constitutive_model.KinematicModel",
+    "laminate_constitutive_model.SectionModel",
+    "laminate_constitutive_model.ThroughThicknessRecovery",
+    "abc.ABC"
+   ],
+   "signature": "(condensed: 'bool' = False)",
+   "members": {
+    "abd_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "compliance_jumps": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "dofs_per_node": "(self, laminate: 'Laminate') -> 'int'",
+    "effective_shear_modulus": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "enrichment": "(self, laminate: 'Laminate') -> 'Optional[ThroughThicknessBasis]'",
+    "generalized_section": "(self, laminate: 'Laminate') -> 'GeneralizedSection'",
+    "section_stiffness": "(self, laminate: 'Laminate') -> 'SectionStiffness'",
+    "shear_strain_operator": "(self, laminate, z, side='above')",
+    "slope_discontinuities": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "transverse_shear_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "transverse_shear_stress": "(self, laminate: 'Laminate', z: 'float', gamma0: 'np.ndarray', side: 'str' = 'above') -> 'np.ndarray'",
+    "zigzag_function": "(self, laminate: 'Laminate', z: 'float', side: 'str' = 'above') -> 'np.ndarray'",
+    "zigzag_interface_values": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "zigzag_slopes": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "zigzag_stiffness": "(self, laminate: 'Laminate') -> 'dict'"
+   },
+   "attributes": [
+    "condensed",
+    "kinematics",
+    "name"
+   ]
+  },
+  "laminate_constitutive_model.SectionModel": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "abd_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'",
+    "dofs_per_node": "(self, laminate: 'Laminate') -> 'int'",
+    "enrichment": "(self, laminate: 'Laminate') -> 'Optional[ThroughThicknessBasis]'",
+    "generalized_section": "(self, laminate: 'Laminate') -> 'GeneralizedSection'",
+    "section_stiffness": "(self, laminate: 'Laminate') -> 'SectionStiffness'",
+    "transverse_shear_matrix": "(self, laminate: 'Laminate') -> 'np.ndarray'"
+   },
+   "attributes": [
+    "kinematics",
+    "name"
+   ]
+  },
+  "laminate_constitutive_model.SectionStiffness": {
+   "kind": "class",
+   "signature": "(abd: 'np.ndarray', shear: 'np.ndarray', model_name: 'str') -> None",
+   "members": {
+    "A": "property -> np.ndarray",
+    "B": "property -> np.ndarray",
+    "D": "property -> np.ndarray"
+   },
+   "attributes": [
+    "abd",
+    "model_name",
+    "shear"
+   ]
+  },
+  "laminate_constitutive_model.StrengthProperties3D": {
+   "kind": "class",
+   "signature": "(Xt: 'float', Xc: 'float', Yt: 'float', Yc: 'float', S12: 'float', Zt: 'float' = None, Zc: 'float' = None, S13: 'float' = None, S23: 'float' = None) -> None",
+   "members": {
+    "as_dict": "(self) -> 'dict'"
+   },
+   "attributes": [
+    "S12",
+    "S13",
+    "S23",
+    "Xc",
+    "Xt",
+    "Yc",
+    "Yt",
+    "Zc",
+    "Zt"
+   ]
+  },
+  "laminate_constitutive_model.TemperatureDependentMaterial": {
+   "kind": "class",
+   "signature": "(cards: 'Mapping[float, MaterialCard]', name: 'Optional[str]' = None, extrapolate: 'bool' = False)",
+   "members": {
+    "at_temperature": "(self, temperature: 'float') -> 'MaterialCard'",
+    "temperature_range": "property"
+   },
+   "attributes": [
+    "cards",
+    "extrapolate",
+    "name",
+    "temperatures"
+   ]
+  },
+  "laminate_constitutive_model.TheoryKinematics": {
+   "kind": "class",
+   "signature": "(rank: 'int', family: 'str', inplane: 'str', transverse: 'str', shear_strain: 'str', extra_fields: 'str', adds: 'str') -> None",
+   "attributes": [
+    "adds",
+    "extra_fields",
+    "family",
+    "inplane",
+    "rank",
+    "shear_strain",
+    "transverse"
+   ]
+  },
+  "laminate_constitutive_model.ThroughThicknessBasis": {
+   "kind": "class",
+   "signature": "(z_nodes: 'np.ndarray', values: 'np.ndarray', signature: 'Tuple', labels: 'Tuple[str, ...]' = ()) -> None",
+   "members": {
+    "evaluate": "(self, z: 'float', side: 'str' = 'above') -> 'Tuple[np.ndarray, np.ndarray]'",
+    "n_functions": "property -> int",
+    "segment": "(self, z: 'float', side: 'str' = 'above') -> 'int'"
+   },
+   "attributes": [
+    "labels",
+    "signature",
+    "values",
+    "z_nodes"
+   ]
+  },
+  "laminate_constitutive_model.ThroughThicknessProfile": {
+   "kind": "class",
+   "signature": "(plies: 'Tuple[PlyProfile, ...]') -> None",
+   "members": {
+    "degree": "property -> int",
+    "eigenstrain_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'np.ndarray'",
+    "from_state": "classmethod (cls, state: 'HygrothermalState', laminate: \"'Laminate'\") -> \"'ThroughThicknessProfile'\"",
+    "is_null": "property -> bool",
+    "moisture_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'float'",
+    "n_plies": "property -> int",
+    "per_ply": "classmethod (cls, temperature: 'Optional[Sequence[Coefficients]]' = None, moisture: 'Optional[Sequence[Coefficients]]' = None, eigenstrain: 'Optional[Sequence]' = None, n_plies: 'Optional[int]' = None) -> \"'ThroughThicknessProfile'\"",
+    "ply_polynomials": "(self, laminate: \"'Laminate'\", k: 'int') -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'",
+    "scaled": "(self, factor: 'float') -> \"'ThroughThicknessProfile'\"",
+    "temperature_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'float'"
+   },
+   "attributes": [
+    "plies"
+   ]
+  },
+  "laminate_constitutive_model.ThroughThicknessRecovery": {
+   "kind": "class",
+   "bases": [
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "shear_strain_operator": "(self, laminate: 'Laminate', z: 'float', side: 'str' = 'above') -> 'np.ndarray'",
+    "transverse_shear_stress": "(self, laminate: 'Laminate', z: 'float', gamma0: 'np.ndarray', side: 'str' = 'above') -> 'np.ndarray'"
+   }
+  },
+  "laminate_constitutive_model.ThroughThicknessState": {
+   "kind": "class",
+   "bases": [
+    "typing.Protocol",
+    "typing.Generic"
+   ],
+   "signature": "(*args, **kwargs)",
+   "members": {
+    "is_null": "property -> bool",
+    "ply_polynomials": "(self, laminate: \"'Laminate'\", k: 'int') -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'",
+    "scaled": "(self, factor: 'float') -> 'Any'",
+    "temperature_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'float'"
+   }
+  },
+  "laminate_constitutive_model.TsaiHillCriterion": {
+   "kind": "class",
+   "bases": [
+    "laminate_constitutive_model.FailureCriterion",
+    "abc.ABC"
+   ],
+   "signature": "()",
+   "members": {
+    "evaluate": "(self, stress, strength)",
+    "for_material": "(self, material: 'MaterialCard') -> 'FailureCriterion'"
+   },
+   "attributes": [
+    "name"
+   ]
+  },
+  "laminate_constitutive_model.TsaiWuCriterion": {
+   "kind": "class",
+   "bases": [
+    "laminate_constitutive_model.FailureCriterion",
+    "abc.ABC"
+   ],
+   "signature": "(interaction: 'Union[str, float]' = 'tsai-wu')",
+   "members": {
+    "coefficients": "(self, strength: 'StrengthProperties3D')",
+    "evaluate": "(self, stress, strength)",
+    "for_material": "(self, material: 'MaterialCard') -> 'FailureCriterion'"
+   },
+   "attributes": [
+    "interaction",
+    "name"
+   ]
+  },
+  "laminate_constitutive_model.abd_derivatives": {
+   "kind": "function",
+   "signature": "(laminate: \"'Laminate'\", fixed_surface: 'str' = 'mid-plane') -> 'Tuple[np.ndarray, np.ndarray]'"
+  },
+  "laminate_constitutive_model.apply_operating_temperature": {
+   "kind": "function",
+   "signature": "(mesh, load_case, tables: 'Mapping[str, TemperatureDependentMaterial]', reference_temperature: 'float') -> 'None'"
+  },
+  "laminate_constitutive_model.available_criteria": {
+   "kind": "function",
+   "signature": "() -> 'list'"
+  },
+  "laminate_constitutive_model.available_section_models": {
+   "kind": "function",
+   "signature": "() -> 'List[str]'"
+  },
+  "laminate_constitutive_model.bending_constants": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate') -> 'EngineeringConstants'"
+  },
+  "laminate_constitutive_model.benzeggagh_kenane": {
+   "kind": "function",
+   "signature": "(mode_ratio: 'ArrayLike', toughness: 'InterlaminarToughness') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.bond_matrix_3d": {
+   "kind": "function",
+   "signature": "(R: 'ArrayLike') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.coupled_delamination_onset": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate', interfaces: 'Union[int, Sequence[int]]', toughness: 'InterlaminarToughness', eps0: 'ArrayLike', kappa: 'ArrayLike' = (0.0, 0.0, 0.0), *, closure_length: 'float', state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None, criterion: 'Optional[FailureCriterion]' = None, edge_angle: 'float' = 0.0, average: 'bool' = False, elements_per_ply: 'int' = 4) -> 'CoupledOnset'"
+  },
+  "laminate_constitutive_model.create_criterion": {
+   "kind": "function",
+   "signature": "(name: 'str') -> 'FailureCriterion'"
+  },
+  "laminate_constitutive_model.create_default_library": {
+   "kind": "function",
+   "signature": "() -> 'MaterialLibrary'"
+  },
+  "laminate_constitutive_model.create_section_model": {
+   "kind": "function",
+   "signature": "(name: 'str', **options) -> 'SectionModel'"
+  },
+  "laminate_constitutive_model.equilibrium_shear_correction": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.first_ply_failure": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate', N=None, M=None, *, criterion: 'Union[str, FailureCriterion]' = 'tsai_wu', state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None, positions: 'Sequence[str]' = ('bottom', 'mid', 'top')) -> 'FirstPlyFailure'"
+  },
+  "laminate_constitutive_model.free_resultant_derivatives": {
+   "kind": "function",
+   "signature": "(laminate: \"'Laminate'\", state: 'ThroughThicknessState', fixed_surface: 'str' = 'mid-plane', engine: 'Optional[HygrothermalEngine]' = None) -> 'Tuple[np.ndarray, np.ndarray]'"
+  },
+  "laminate_constitutive_model.generalized_hygrothermal": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate', basis: 'Optional[ThroughThicknessBasis]', state: 'ThroughThicknessState', engine: 'HygrothermalEngine') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.hashin_exposure": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D') -> 'Tuple[np.ndarray, np.ndarray]'"
+  },
+  "laminate_constitutive_model.hashin_exposure_gradient": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D') -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'"
+  },
+  "laminate_constitutive_model.hashin_mode_exposures": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D') -> 'Dict[str, np.ndarray]'"
+  },
+  "laminate_constitutive_model.integrate_abd": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.interface_derivatives": {
+   "kind": "function",
+   "signature": "(laminate: \"'Laminate'\", fixed_surface: 'str' = 'mid-plane') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.interlaminar_stress": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate', de_dx, de_dy, *, d2e_dx2=None, d2e_dxdy=None, d2e_dy2=None, section: 'Optional[SectionModel | GeneralizedSection]' = None, bottom=(0.0, 0.0, 0.0), top=None, points_per_ply: 'int' = 3) -> 'InterlaminarStress'"
+  },
+  "laminate_constitutive_model.interlaminar_stress_from_resultants": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate', dR_dx, dR_dy, *, d2R_dx2=None, d2R_dxdy=None, d2R_dy2=None, bottom=(0.0, 0.0, 0.0), top=None, points_per_ply: 'int' = 3) -> 'InterlaminarStress'"
+  },
+  "laminate_constitutive_model.is_monoclinic_z": {
+   "kind": "function",
+   "signature": "(C: 'ArrayLike', rtol: 'float' = 1e-10) -> 'bool'"
+  },
+  "laminate_constitutive_model.is_orthotropic": {
+   "kind": "function",
+   "signature": "(C: 'ArrayLike', rtol: 'float' = 1e-10) -> 'bool'"
+  },
+  "laminate_constitutive_model.laminate_at_temperature": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate', tables: 'Mapping[str, TemperatureDependentMaterial]', temperature: 'float') -> 'Laminate'"
+  },
+  "laminate_constitutive_model.laminate_compliance": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.max_strain_exposure": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D', elastic: 'ElasticMaterial3D', through_thickness: 'bool' = False) -> 'Tuple[np.ndarray, np.ndarray]'"
+  },
+  "laminate_constitutive_model.max_strain_exposure_gradient": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D', elastic: 'ElasticMaterial3D', through_thickness: 'bool' = False) -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'"
+  },
+  "laminate_constitutive_model.max_stress_exposure": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D') -> 'Tuple[np.ndarray, np.ndarray]'"
+  },
+  "laminate_constitutive_model.max_stress_exposure_gradient": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D') -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'"
+  },
+  "laminate_constitutive_model.max_stress_mode_exposures": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D') -> 'Dict[str, np.ndarray]'"
+  },
+  "laminate_constitutive_model.membrane_constants": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate') -> 'EngineeringConstants'"
+  },
+  "laminate_constitutive_model.ply_axes_3d": {
+   "kind": "function",
+   "signature": "(theta_deg: 'float', direction_1: 'ArrayLike', direction_2: 'ArrayLike') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.ply_exposure_gradients": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D', criteria=('max_stress', 'tsai_wu', 'hashin', 'puck'), tsai_wu_interaction: 'Union[str, float]' = 'tsai-wu', puck: 'PuckParameters' = PuckParameters(p_TL_t=0.3, p_TL_c=0.25, p_TT=0.25)) -> 'Dict[str, np.ndarray]'"
+  },
+  "laminate_constitutive_model.ply_exposures": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D', tsai_wu_interaction: 'Union[str, float]' = 'tsai-wu', puck: 'PuckParameters' = PuckParameters(p_TL_t=0.3, p_TL_c=0.25, p_TT=0.25)) -> 'Dict[str, np.ndarray]'"
+  },
+  "laminate_constitutive_model.ply_stress_strain": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate', eps0, kappa, *, positions: 'Sequence[str]' = ('bottom', 'mid', 'top'), state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None, section: 'Optional[SectionModel | GeneralizedSection]' = None, grad_a=None) -> 'PlyStressStrain'"
+  },
+  "laminate_constitutive_model.puck_exposure": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D', puck: 'PuckParameters' = PuckParameters(p_TL_t=0.3, p_TL_c=0.25, p_TT=0.25)) -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'"
+  },
+  "laminate_constitutive_model.puck_exposure_gradient": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D', puck: 'PuckParameters' = PuckParameters(p_TL_t=0.3, p_TL_c=0.25, p_TT=0.25)) -> 'Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]'"
+  },
+  "laminate_constitutive_model.q_bar_from_invariants": {
+   "kind": "function",
+   "signature": "(Q: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.register_criterion": {
+   "kind": "function",
+   "signature": "(name: 'str', factory: 'CriterionFactory', overwrite: 'bool' = False) -> 'None'"
+  },
+  "laminate_constitutive_model.register_section_model": {
+   "kind": "function",
+   "signature": "(name: 'str', factory: 'SectionModelFactory', overwrite: 'bool' = False) -> 'None'"
+  },
+  "laminate_constitutive_model.reuter_matrix": {
+   "kind": "function",
+   "signature": "() -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.rotate_stiffness_3d": {
+   "kind": "function",
+   "signature": "(C: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.rotate_stiffness_3d_derivative": {
+   "kind": "function",
+   "signature": "(C: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.rotate_stiffness_to_axes": {
+   "kind": "function",
+   "signature": "(C: 'np.ndarray', R: 'ArrayLike') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.rotate_strain_3d_derivative": {
+   "kind": "function",
+   "signature": "(strain_material: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.shear_transformation": {
+   "kind": "function",
+   "signature": "(theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.solve_strains": {
+   "kind": "function",
+   "signature": "(laminate: 'Laminate', N=None, M=None, *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'Tuple[np.ndarray, np.ndarray]'"
+  },
+  "laminate_constitutive_model.stiffness_invariants": {
+   "kind": "function",
+   "signature": "(Q: 'np.ndarray') -> 'Tuple[float, float, float, float, float]'"
+  },
+  "laminate_constitutive_model.strain_operators_at": {
+   "kind": "function",
+   "signature": "(basis: 'Optional[ThroughThicknessBasis]', z: 'float', side: 'str' = 'above') -> 'Tuple[np.ndarray, np.ndarray]'"
+  },
+  "laminate_constitutive_model.strain_rotation_3d": {
+   "kind": "function",
+   "signature": "(theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.strain_rotation_3d_derivative": {
+   "kind": "function",
+   "signature": "(theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.strain_transformation": {
+   "kind": "function",
+   "signature": "(theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.stress_rotation_3d": {
+   "kind": "function",
+   "signature": "(theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.stress_rotation_3d_derivative": {
+   "kind": "function",
+   "signature": "(theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.stress_transformation": {
+   "kind": "function",
+   "signature": "(theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.transform_reduced_stiffness": {
+   "kind": "function",
+   "signature": "(Q: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.transform_reduced_stiffness_derivative": {
+   "kind": "function",
+   "signature": "(Q: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.transform_shear_stiffness_derivative": {
+   "kind": "function",
+   "signature": "(Q_s: 'np.ndarray', theta_deg: 'float') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.transverse_shear_derivatives": {
+   "kind": "function",
+   "signature": "(laminate: \"'Laminate'\", model=None, fixed_surface: 'str' = 'mid-plane') -> 'Tuple[np.ndarray, np.ndarray]'"
+  },
+  "laminate_constitutive_model.tsai_hill_exposure": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.tsai_wu_exposure": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D', interaction: 'Union[str, float]' = 'tsai-wu') -> 'np.ndarray'"
+  },
+  "laminate_constitutive_model.tsai_wu_exposure_gradient": {
+   "kind": "function",
+   "signature": "(stress, strength: 'StrengthProperties3D', interaction: 'Union[str, float]' = 'tsai-wu') -> 'Tuple[np.ndarray, np.ndarray]'"
+  }
+ },
+ "inner": {}
+}

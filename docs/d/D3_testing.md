@@ -13,7 +13,7 @@ pip install -r requirements/lint.txt
 ruff check .                    # lint (pinned ruff)
 mypy                            # typecheck (pinned mypy; level in pyproject.toml)
 pytest -q                       # the test suite
-python scripts/snapshots.py     # the public-API snapshot (--update after a deliberate change)
+python ../repository-guidelines/shared/public_api.py . --repo laminate-constitutive-model   # the API record (below)
 python examples/run_all.py      # every example, with its figures
 ```
 
@@ -58,7 +58,6 @@ Each file tests one module and backs the R and V pages named beside it.
 | `test_cohesive.py` | cohesive law of an interface: enclosed energy, onset, history, compression, tangent | R18 | V14 |
 | `test_free_edge.py` | free-edge stresses: a section mesh, a published fit, equilibrium, invariance, onset | R13 | V9 |
 | `test_import_boundary.py` | NumPy only, no suite imports, the old package name | [D1](D1_architecture.md) | – |
-| `test_api_snapshot.py` | public names and signatures against `tests/golden/api.json` | – | – |
 | `test_stage_log.py` | stage timing and its public contract | – | – |
 
 The fixtures in `conftest.py` take T300/5208 and Al 6061-T6 from the default
@@ -66,16 +65,25 @@ library. A new result comes with a test that compares it with a closed form, an
 independent computation or a published value, and a row in `scripts/validation.py`
 so that V shows its error.
 
-## Public-API snapshot
+## API record
 
-`tests/golden/api.json` lists every name in the package's `__all__` with its call
-signature and its public methods' signatures, and `test_api_snapshot.py` compares the
-package with it. Adding a name or an optional parameter after the existing ones
-passes; removing or changing one fails until it has been deprecated for a release
-([API stability](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/api-stability.md)).
-A new public name goes into the snapshot in the pull request that adds it. After a
-deliberate change, run `python scripts/snapshots.py --update`, label the pull request
-`golden-change` and say why in `CHANGELOG.md`.
+`tests/golden/public-api.json` records every name that the package, and each directory
+in it, lists in its `__all__`: a function's signature, a class's members and
+attributes, a constant's value. `tests/golden/doors.txt`, where there is one, lists the
+imports that still go past a directory's `__all__`; it only shrinks. The suite's shared
+check compares both with the code and with `main`
+([API stability](https://github.com/samhughes-fea/repository-guidelines/blob/main/standards/api-stability.md#checks)).
+Adding a name or an optional last parameter passes. Removing or changing a public name
+needs a deprecation first, then the `breaking` label; a name that only an inner
+directory lists needs the `internal-breaking` label.
+
+A pull request that adds or changes such a name rewrites the record. With a checkout
+of the guidelines beside this one, on Python 3.11 (the version CI checks with):
+
+```bash
+pip install pyyaml
+python ../repository-guidelines/shared/public_api.py . --repo laminate-constitutive-model --update
+```
 
 ## Typing
 
