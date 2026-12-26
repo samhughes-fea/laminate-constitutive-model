@@ -339,6 +339,24 @@ good to about 13 %, and a peel stress that is small beside it can have the wrong
 unsymmetric laminate, a bent one or a hole of another shape, take the strain at the edge from a
 shell model and pass it to `FreeEdge`.
 
+## Check a ply drop
+
+```python
+drop = PlyDrop(laminate, dropped=[6, 7], front_angle=90.0)  # the top two of 8 plies stop; the front runs along y
+field = drop.solve(strain, curvature, state=state)          # strain of the thick laminate at the drop
+field.thick.delamination(averaging_distance=t_ply)          # as at a free edge
+field.thin.interface_stress(t_ply, average=True)
+
+crack = field.long_delamination()                           # it has run into the thick laminate
+crack.energy_release_rate(closure_length=0.25 * t_ply).index(toughness)
+```
+
+`front_angle` is the direction of the front from the laminate's x axis, with the thick laminate on
+its left. For a ply that stops inside the laminate pass `filler=resin`, a `MaterialCard`, and the
+resin takes its place at full thickness [R17]. The ends are square: a taper or a chamfer lowers the
+stresses and needs solid finite elements. Keep drops further apart than their boundary layers,
+`FreeEdge(laminate).decay_length` each, or they interact ([example 17](../examples/17_ply_drop.md)).
+
 ## Follow an interface as it separates
 
 ```python

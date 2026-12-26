@@ -86,6 +86,7 @@ module = [
     "laminate_constitutive_model.laminate_fracture",
     "laminate_constitutive_model.laminate_free_edge",
     "laminate_constitutive_model.laminate_hole",
+    "laminate_constitutive_model.laminate_ply_drop",
     "laminate_constitutive_model.laminate_hygrothermal",
     "laminate_constitutive_model.laminate_hygrothermal_profile",
     "laminate_constitutive_model.laminate_materials",

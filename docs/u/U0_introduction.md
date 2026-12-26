@@ -23,6 +23,7 @@ It has no mesh, solver or geometry of a structure, and it needs NumPy alone.
 | Energy release rate of an edge delamination and mixed-mode toughness | `DelaminatedEdge`, `InterlaminarToughness`, `benzeggagh_kenane` | R14 |
 | Onset of an edge delamination by strength and energy together | `coupled_delamination_onset` | R15 |
 | Stresses and delamination onset round a circular hole | `CircularHole` | R16 |
+| Stresses at a square ply drop, and the energy of a delamination from it | `PlyDrop` | R17 |
 | Cohesive law of a ply interface: traction, damage and tangent | `CohesiveLaw` | R18 |
 | Pagano's exact 3D solution of a cross-ply plate, as a benchmark | `PaganoPlate` | R10 |
 

@@ -25,6 +25,7 @@ own: no mesh, no solver and no geometry. It needs NumPy alone.
   states at once
 - interlaminar stresses and delamination onset next to a straight free edge
 - the same round a circular hole much larger than the laminate is thick
+- stresses on both sides of a square ply drop, and the energy of a delamination from it
 - energy release rate of an edge delamination by mode, mixed-mode toughness, and onset by
   strength and energy together
 - cohesive law of a ply interface: traction, damage and tangent as two plies separate
@@ -57,6 +58,7 @@ and blade models are now [shell-fem](https://github.com/samhughes-fea/shell-fem)
 │       ├── laminate_edge_delamination.py   DelaminatedEdge: energy release rate of an edge delamination
 │       ├── laminate_edge_onset.py          coupled_delamination_onset: strength and energy together
 │       ├── laminate_hole.py                CircularHole: stresses round a circular hole
+│       ├── laminate_ply_drop.py            PlyDrop: stresses at a square ply drop
 │       ├── laminate_fracture.py            InterlaminarToughness and the Benzeggagh-Kenane law
 │       ├── laminate_cohesive.py            CohesiveLaw: traction against separation of a ply interface
 │       ├── laminate_elasticity_3d.py       PaganoPlate: exact 3D cross-ply solution

@@ -23,7 +23,8 @@ Free edges      FreeEdge (stresses next to a straight free edge, averaged over a
                 and delamination onset at every interface); DelaminatedEdge (energy release
                 rate of an edge delamination and its modes); coupled_delamination_onset
                 (onset by strength and energy together); CircularHole (stresses
-                round a circular hole, and onset there); InterlaminarToughness and
+                round a circular hole, and onset there); PlyDrop (stresses on both sides of a
+                square ply drop, and the energy of a delamination from it); InterlaminarToughness and
                 benzeggagh_kenane (toughness under mixed modes)
 Cohesive law    CohesiveLaw (traction, damage and tangent of a ply interface as it opens and
                 slides, up to separation); the caller stores the damage
@@ -68,6 +69,7 @@ from .laminate_failure_criteria import (
     create_criterion,
     register_criterion,
 )
+from .laminate_ply_drop import PlyDrop, PlyDropField
 from .laminate_ply_exposure import (
     EXPOSURE_CRITERIA,
     GRADIENT_CRITERIA,

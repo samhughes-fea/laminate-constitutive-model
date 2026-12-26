@@ -18,6 +18,7 @@ free_edge
 edge_delamination
 edge_onset
 hole
+ply_drop
 cohesive
 analysis
 verification

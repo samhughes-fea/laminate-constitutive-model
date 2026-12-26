@@ -101,6 +101,37 @@ class _Part(NamedTuple):
     decaying: slice
 
 
+def _heights(g: FreeEdge) -> np.ndarray:
+    """Height of every node, mid-side ones included [m]."""
+    z = np.empty(2 * len(g._nodes) - 1)
+    z[::2] = g._nodes
+    z[1::2] = 0.5 * (g._nodes[1:] + g._nodes[:-1])
+    return z * g._h
+
+
+def _growing(g: FreeEdge, scale: float) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int]:
+    """Solutions of a laminate that grow with n, their forces in units of ``scale`` and rates [1/m], its
+    rigid motions and node count (R14.3)."""
+    nodes = len(g._U) // 3
+    U = g._U * np.tile(_TURN_U, nodes)[:, None]
+    F = g._F * np.tile(_TURN_F, nodes)[:, None] * (g._scale / scale)
+    rigid = np.zeros((3 * nodes, 4))
+    for i in range(3):
+        rigid[i::3, i] = 1.0
+    rigid[1::3, 3] = _heights(g)
+    return U, F, -g._lam / g._h, rigid, nodes
+
+
+def _free_resultants(lam: Laminate, locked: Callable[[int, float], np.ndarray], k: int) -> np.ndarray:
+    """[N, M] that ply k needs to suppress its free strain, in edge axes; the opposite of its stress then."""
+    low, high = lam.z_interfaces[k:k + 2]
+    out = np.zeros(6)
+    for t, w in zip(*_CLOSURE_GAUSS):
+        z = 0.5 * (low + high) + 0.5 * (high - low) * t
+        out -= 0.5 * (high - low) * w * np.kron([1.0, z], locked(k, z))
+    return out
+
+
 class DelaminatedEdge:
     """A free edge of a laminate with one or more delaminations of equal length.
 
@@ -190,7 +221,7 @@ class DelaminatedEdge:
         joint, forces, face = [], np.zeros((size, col), complex), []
         forces[:, :ahead] = whole._F
         for p in self._parts:
-            U, F, rate, rigid, nodes = self._growing(p)
+            U, F, rate, rigid, nodes = _growing(p.edge, whole._scale)
             rows = np.zeros((len(U), col), complex)
             rows[:, :ahead], rows[:, p.growing], rows[:, p.rigid] = whole._U[p.dofs], -U, -rigid
             forces[p.dofs, p.growing] -= F
@@ -207,29 +238,9 @@ class DelaminatedEdge:
         self._system = np.vstack([*joint, forces, *face])
         self._q, self._r = np.linalg.qr(self._system)
 
-    def _growing(self, p: _Part) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int]:
-        """Solutions of a part that grow with n, their forces and rates [1/m], its rigid motions and node count."""
-        g = p.edge
-        nodes = len(g._U) // 3
-        U = g._U * np.tile(_TURN_U, nodes)[:, None]
-        F = g._F * np.tile(_TURN_F, nodes)[:, None] * (g._scale / self._whole._scale)
-        rigid = np.zeros((3 * nodes, 4))
-        for i in range(3):
-            rigid[i::3, i] = 1.0
-        rigid[1::3, 3] = self._heights(g)
-        return U, F, -g._lam / g._h, rigid, nodes
-
-    @staticmethod
-    def _heights(g: FreeEdge) -> np.ndarray:
-        """Height of every node, mid-side ones included [m]."""
-        z = np.empty(2 * len(g._nodes) - 1)
-        z[::2] = g._nodes
-        z[1::2] = 0.5 * (g._nodes[1:] + g._nodes[:-1])
-        return z * g._h
-
     def _thickening(self, p: _Part, change: np.ndarray) -> np.ndarray:
         """u_z at the nodes of a part from the classical strain ``change``, zero at its bottom (R14.2)."""
-        g, z = p.edge, self._heights(p.edge)
+        g, z = p.edge, _heights(p.edge)
         u = np.zeros(len(z))
         for e in range(len(g._nodes) - 1):
             C = g._C[e // g._per_ply]
@@ -275,22 +286,29 @@ class DelaminatedEdge:
             If the two sides of the crack front cannot be joined accurately.
         """
         given = np.concatenate([_three(eps0, "eps0"), _three(kappa, "kappa")])
-        engine = engine or HygrothermalEngine()
+        return self._solve(given, state, engine or HygrothermalEngine())
+
+    def _solve(self, given: np.ndarray, state: Optional[ThroughThicknessState], engine: HygrothermalEngine,
+               carrier: Optional[int] = None) -> "DelaminatedEdgeField":
+        """As :meth:`solve`. With ``carrier`` the resultants of ``given`` go on through that part (R17.5)."""
         active = state if state is not None and not state.is_null else None
         whole, lam = self._whole, self._whole.laminate
         # free strains belong to heights in the whole laminate, so they are integrated there
         locked = whole._classical(np.zeros(6), active, engine)
-        free = [np.zeros(6) if active is None else self._free_resultants(locked, k) for k in range(lam.n_plies)]
+        free = [np.zeros(6) if active is None else _free_resultants(lam, locked, k) for k in range(lam.n_plies)]
         abd, strain = whole._edge_abd(lam, given)
-        e, _ = _free_edge_strain(abd, strain, np.sum(free, axis=0))
-        released = self._potential(abd, e, np.sum(free, axis=0))
+        load, passed = np.sum(free, axis=0), np.zeros(6)
+        if carrier is not None:
+            passed[[1, 2, 4]] = _free_edge_strain(abd, strain, load)[1]
+        e, _ = _free_edge_strain(abd, strain, load + passed)
+        released = self._potential(abd, e, load + passed)
         changes, tops, joint, face = [], [], [], []
         forces = np.zeros(len(whole._U))
         first = 0
-        for p in self._parts:
+        for i, p in enumerate(self._parts):
             g = p.edge
             n = g.laminate.n_plies
-            load = np.sum(free[first:first + n], axis=0)
+            load = np.sum(free[first:first + n], axis=0) + (passed if i == carrier else 0.0)
             abd = whole._edge_abd(g.laminate, given)[0]
             own, _ = _free_edge_strain(abd, strain, load)
             released -= self._potential(abd, own, load)
@@ -314,15 +332,6 @@ class DelaminatedEdge:
         if np.abs(self._system @ x - rhs).max() > _RESIDUAL * size:
             raise RuntimeError("the crack-front field is too ill-conditioned for this laminate")
         return DelaminatedEdgeField(self, x, changes, tops, released if self._length is None else None)
-
-    def _free_resultants(self, locked: Callable[[int, float], np.ndarray], k: int) -> np.ndarray:
-        """[N, M] that ply k needs to suppress its free strain, in edge axes; the opposite of its stress then."""
-        low, high = self._whole.laminate.z_interfaces[k:k + 2]
-        out = np.zeros(6)
-        for t, w in zip(*_CLOSURE_GAUSS):
-            z = 0.5 * (low + high) + 0.5 * (high - low) * t
-            out -= 0.5 * (high - low) * w * np.kron([1.0, z], locked(k, z))
-        return out
 
     @staticmethod
     def _potential(abd: np.ndarray, e: np.ndarray, free: np.ndarray) -> float:
@@ -362,7 +371,7 @@ class DelaminatedEdgeField:
         s = self._source
         p = s._parts[i]
         g = p.edge
-        F = s._growing(p)[1][-3:]
+        F = _growing(g, s._whole._scale)[1][-3:]
         force = (F @ self._x[p.growing]).real
         if s._length is not None:
             force += (F * _TURN_F[:, None] @ (np.exp(g._lam * s._length / g._h) * self._x[p.decaying])).real

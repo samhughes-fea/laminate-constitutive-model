@@ -35,6 +35,7 @@ the pull request.
 | FD-025 | `DelaminatedEdge`: energy release rate of an edge delamination, long or of a given length, by mode; `InterlaminarToughness` and `benzeggagh_kenane`: toughness under mixed modes | [R14](../r/R14_edge_delamination.md) | [V10](../v/V10_edge_delamination.md) | #159 | next |
 | FD-026 | `coupled_delamination_onset`: load and first length of an edge delamination by strength and energy together (Leguillon) | [R15](../r/R15_coupled_onset.md) | [V11](../v/V11_coupled_onset.md) | #163 | next |
 | FD-027 | `CircularHole`: in-plane resultants, edge strain, interlaminar stresses and delamination onset round a circular hole in a symmetric laminate | [R16](../r/R16_hole.md) | [V12](../v/V12_hole.md) | #165 | next |
+| FD-028 | `PlyDrop`: stresses on both sides of a square ply drop, with free ends or a filler, their averages and onset, and the energy release rate of a long delamination from it | [R17](../r/R17_ply_drop.md) | [V13](../v/V13_ply_drop.md) | #161 | next |
 | FD-029 | `CohesiveLaw`: bilinear cohesive law of a ply interface with a mixed-mode toughness; traction, damage and tangent (#162) | [R18](../r/R18_cohesive_law.md) | [V14](../v/V14_cohesive_law.md) | #164 | next |
 
 Earlier features, from before the split, are in the
