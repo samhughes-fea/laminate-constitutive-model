@@ -86,6 +86,22 @@ def _free_edge_strain(abd: np.ndarray, strain: np.ndarray, free_load: np.ndarray
     return e, (abd @ strain - free_load)[find]
 
 
+def _classical_stress(lam: Laminate, angle: float, e: np.ndarray, state: Optional[ThroughThicknessState],
+                      engine: HygrothermalEngine) -> Callable[[int, float], np.ndarray]:
+    """Classical stress [tt, nn, tn] in ply k at height z, for the strain ``e`` in edge axes [Pa] (R13.2)."""
+    plane = np.ix_(_PLANE, _PLANE)
+    to_stress, to_strain = stress_rotation_3d(angle)[plane], strain_rotation_3d(angle)[plane]
+    reduced = [to_stress @ p.Q_bar @ np.linalg.inv(to_strain) for p in lam.plies]
+
+    def far(k: int, z: float) -> np.ndarray:
+        strain = e[:3] + z * e[3:]
+        if state is not None:
+            strain = strain - to_strain @ engine.free_strain_in_ply(lam, k, state, z)
+        return reduced[k] @ strain
+
+    return far
+
+
 @dataclass(frozen=True)
 class InterfaceStress:
     """The stress at every ply interface, at or averaged over a distance from the edge.
@@ -257,19 +273,8 @@ class FreeEdge:
 
     def _classical(self, e: np.ndarray, state: Optional[ThroughThicknessState], engine: HygrothermalEngine
                    ) -> Callable[[int, float], np.ndarray]:
-        """Classical stress [tt, nn, tn] in ply k at height z, for the strain ``e`` in edge axes [Pa] (R13.2)."""
-        plane = np.ix_(_PLANE, _PLANE)
-        to_stress, to_strain = stress_rotation_3d(self._angle)[plane], strain_rotation_3d(self._angle)[plane]
-        lam = self._laminate
-        reduced = [to_stress @ p.Q_bar @ np.linalg.inv(to_strain) for p in lam.plies]
-
-        def far(k: int, z: float) -> np.ndarray:
-            strain = e[:3] + z * e[3:]
-            if state is not None:
-                strain = strain - to_strain @ engine.free_strain_in_ply(lam, k, state, z)
-            return reduced[k] @ strain
-
-        return far
+        """:func:`_classical_stress` of this laminate, in edge axes."""
+        return _classical_stress(self._laminate, self._angle, e, state, engine)
 
     def _face_load(self, far: Callable[[int, float], np.ndarray]) -> Tuple[np.ndarray, np.ndarray]:
         """Nodal forces of a classical stress on a face n = constant, and the part of the element under

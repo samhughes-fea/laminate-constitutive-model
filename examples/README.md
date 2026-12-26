@@ -22,6 +22,7 @@ walks through the model and how to read the results.
 | 14 | [Sandwich shear](14_sandwich_shear/) | 5/6 against the equilibrium shear correction for a foam core, with Pagano's exact solution | `FSDTModel("equilibrium")`, `equilibrium_shear_correction`, `NavierPlate`, `PaganoPlate` |
 | 15 | [General stiffness](15_general_stiffness/) | A repeating block of plies smeared into one material with a monoclinic 6 × 6 stiffness | `AnisotropicProperties3D`, `is_monoclinic_z` |
 | 16 | [Circular hole](16_circular_hole/) | Interlaminar stresses round a hole against 3D finite elements, and where it delaminates first | `CircularHole` |
+| 17 | [Ply drop](17_ply_drop/) | Shear and peel on both sides of a square ply drop, and the price of dropping plies in blocks | `PlyDrop`, `InterlaminarToughness` |
 | 18 | [Cohesive law](18_cohesive_law/) | Traction as two plies open and slide apart, the energy it takes, and sliding after damage in opening | `CohesiveLaw`, `InterlaminarToughness` |
 
 Examples that solve plates, shells and blades (kinematic models against Navier,

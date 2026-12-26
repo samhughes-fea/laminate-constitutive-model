@@ -453,6 +453,27 @@
   },
   "signature": "(material: 'MaterialCard', thickness: 'float', angle: 'float' = 0.0, name: 'Optional[str]' = None)"
  },
+ "laminate_constitutive_model.PlyDrop": {
+  "kind": "class",
+  "members": {
+   "dropped": "",
+   "front_angle": "",
+   "laminate": "",
+   "solve": "(self, eps0: 'ArrayLike', kappa: 'ArrayLike' = (0.0, 0.0, 0.0), *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> \"'PlyDropField'\"",
+   "thin_laminate": ""
+  },
+  "signature": "(laminate: 'Laminate', dropped: 'Union[int, Sequence[int]]', front_angle: 'float' = 0.0, *, filler: 'Optional[MaterialCard]' = None, elements_per_ply: 'int' = 4)"
+ },
+ "laminate_constitutive_model.PlyDropField": {
+  "kind": "class",
+  "members": {
+   "long_delamination": "(self) -> 'DelaminatedEdgeField'",
+   "source": "",
+   "thick": "",
+   "thin": ""
+  },
+  "signature": "(source: 'PlyDrop', thick: 'FreeEdgeField', thin: 'FreeEdgeField', given: 'np.ndarray', state: 'Optional[ThroughThicknessState]', engine: 'HygrothermalEngine')"
+ },
  "laminate_constitutive_model.PlyProfile": {
   "kind": "class",
   "members": {

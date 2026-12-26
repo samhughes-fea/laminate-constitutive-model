@@ -23,6 +23,7 @@ back.
 | [V10](V10_edge_delamination.md) | Energy release rate of an edge delamination | Published mode splits, laminate-theory energy, the energy at a finite length | R14 | `test_edge_delamination.py` |
 | [V11](V11_coupled_onset.md) | Onset of an edge delamination by strength and energy | Energy balance, thin-ply limit, the published singularity | R15 | `test_edge_onset.py` |
 | [V12](V12_hole.md) | Stresses round a circular hole | Published plate solution and three-dimensional finite elements | R16 | `test_hole.py` |
+| [V13](V13_ply_drop.md) | Stresses at a square ply drop | A section mesh, a published solution for a cracked layer | R17 | `test_ply_drop.py` |
 | [V14](V14_cohesive_law.md) | Cohesive law of a ply interface | Enclosed energy against the mixed-mode toughness, pure modes, onset, tangent, change of mode | R18 | `test_cohesive.py` |
 
 Each page states its method and shows a table of checks: the reference, the error
@@ -48,6 +49,7 @@ V9_free_edge
 V10_edge_delamination
 V11_coupled_onset
 V12_hole
+V13_ply_drop
 V14_cohesive_law
 ```
 

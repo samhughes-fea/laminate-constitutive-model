@@ -14,6 +14,7 @@ documented.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -52,6 +53,7 @@ from laminate_constitutive_model import (  # noqa: E402
     PaganoPlate,
     PuckCriterion,
     Ply,
+    PlyDrop,
     PuckParameters,
     RefinedZigZagModel,
     SectionModel,
@@ -2106,6 +2108,100 @@ for _name in HOLE_STRAIGHT:
        "examples/16_circular_hole")
 def _():
     return rel(_hole_stress("[0/90]s")[1, 5:6], [HOLE_STRAIGHT["[0/90]s"][1][5]])
+# --- V13 Stresses at a square ply drop -------------------------------------------------
+
+#: tests/data/ply_drop_section_mesh.json: [45/-45/30/-60] on a two-dimensional section mesh
+DROP_CASES = json.loads((ROOT / "tests" / "data" / "ply_drop_section_mesh.json").read_text())["cases"]
+
+
+def _isotropic_card(E, v, alpha=0.0):
+    G = E / (2.0 * (1.0 + v))
+    return MaterialCard("isotropic", ElasticProperties3D(E1=E, E2=E, E3=E, v12=v, v13=v, v23=v, G12=G, G13=G, G23=G),
+                        None, hygrothermal=HygrothermalProperties(alpha, alpha, alpha))
+
+
+def _register_ply_drop(case):
+    what = "ply 3 of 4 filled with resin" if case["filler"] else "top ply stops"
+
+    @check("V13", f"[45/-45/30/-60], {what}, {case['name']}: σz, τyz, τxz at 0.2 and 1 ply from the drop, over the largest",
+           "two-dimensional section mesh", 0.015, "test_matches_a_section_mesh")
+    def _():
+        ex, kx, kxy, dT = case["load"]
+        lam = Laminate.from_angles(EDGE_CARD, [45, -45, 30, -60], EDGE_PLY)
+        state = HygrothermalState(delta_temperature=dT)
+        strain = FreeEdge(lam, elements_per_ply=2).solve([ex, 0.0, 0.0], [kx, 0.0, kxy], state=state).strain
+        drop = PlyDrop(lam, case["dropped"], filler=_isotropic_card(3.5e9, 0.35, 60e-6) if case["filler"] else None,
+                       elements_per_ply=8)
+        field = drop.solve(strain[:3], strain[3:], state=state)
+        got = [field.thick.interface_stress(1e-3 * y).traction[k] if y > 0.0
+               else field.thin.interface_stress(-1e-3 * y).traction[k] * [1.0, -1.0, -1.0] for k, y, *_ in case["rows"]]
+        want = np.array([row[2:] for row in case["rows"]])
+        return np.abs(np.array(got) / 1e6 - want).max() / np.abs(want).max()
+
+
+for _case in DROP_CASES:
+    _register_ply_drop(_case)
+
+
+def _cracked_layers():
+    """[total, shear share] of a long delamination from a drop, and those of Hutchinson and Suo."""
+    h, stiff, rows = 1e-3, 70e9 / (1.0 - 0.3**2), []
+    for n in (1, 2, 4, 9):
+        eta, thick = 1.0 / n, (n + 1) * h
+        lam = Laminate([Ply(_isotropic_card(70e9, 0.3), n * h, 0.0), Ply(_isotropic_card(70e9, 0.3), h, 0.0)])
+        drop = PlyDrop(lam, 1, elements_per_ply=12)
+        for N, M in ((1e5, 0.0), (0.0, 50.0), (1e5, -30.0)):
+            G = drop.solve([0.0, N / (stiff * thick), 0.0], [0.0, 12.0 * M / (stiff * thick**3), 0.0]
+                           ).long_delamination().energy_release_rate(0.02 * h)
+            P = -N * eta / (1.0 + eta) - 6.0 * M * eta**2 / (1.0 + eta) ** 3 / h
+            Q = -M * eta**3 / (1.0 + eta) ** 3
+            U, V = 1.0 / (1.0 + 4.0 * eta + 6.0 * eta**2 + 3.0 * eta**3), 1.0 / (12.0 * (1.0 + eta**3))
+            omega, gamma = np.radians(52.1 - 3.0 * eta), np.arcsin(6.0 * eta**2 * (1.0 + eta) * np.sqrt(U * V))
+            K1 = P * np.cos(omega) / np.sqrt(2 * U * h) + Q * np.sin(omega + gamma) / np.sqrt(2 * V * h**3)
+            K2 = P * np.sin(omega) / np.sqrt(2 * U * h) - Q * np.cos(omega + gamma) / np.sqrt(2 * V * h**3)
+            rows.append((G.total[0], G.mode_ratio[0], (K1**2 + K2**2) / stiff, K2**2 / (K1**2 + K2**2)))
+    return np.array(rows).T
+
+
+@check("V13", "One layer on 1 to 9 thicknesses of the same isotropic material, delaminated from the drop, three loads: total",
+       "Hutchinson and Suo (1992)", 1e-6, "test_long_delamination_is_hutchinson_and_suo")
+def _():
+    G, _, want, _ = _cracked_layers()
+    return np.abs(G / want - 1.0).max()
+
+
+@check("V13", "The same: shear share of the energy release rate", "Hutchinson and Suo (1992)", 0.01,
+       "test_long_delamination_is_hutchinson_and_suo")
+def _():
+    _, share, _, want = _cracked_layers()
+    return np.abs(share - want).max()
+
+
+@check("V13", "Isotropic, 2:1 step in tension: σz, τnz at 0.003 to 0.03 plies against a sum of r^-0.4555 and r^-0.0915",
+       "Williams (1952)", 5e-3, "test_corner_has_the_singularity_of_williams")
+def _():
+    lam = Laminate([Ply(_isotropic_card(70e9, 0.3), 2e-3, 0.0), Ply(_isotropic_card(70e9, 0.3), 1e-3, 0.0)])
+    field = PlyDrop(lam, 1, elements_per_ply=16).solve([0.0, 1e-3, 0.0]).thick
+    r = np.geomspace(0.003, 0.03, 8)
+    errors = []
+    for s in np.array([field.interface_stress(x * 1e-3).traction[0, :2] for x in r]).T:
+        terms = np.stack([r**-0.4555, r**-0.0915], axis=1) / s[:, None]
+        errors.append(np.abs(terms @ np.linalg.lstsq(terms, np.ones(8), rcond=None)[0] - 1.0).max())
+    return max(errors)
+
+
+@check("V13", "example 17: 1 and 3 of 20 plies dropped from each face in tension, energy release rate against two plates",
+       "closed form", 1e-6, "examples/17_ply_drop")
+def _():
+    glass = create_default_library().get("E-glass/epoxy")
+    thick = Laminate.from_angles(glass, [0] * 20, 0.9e-3)
+    A = integrate_abd(thick)[0, 0]
+    errors = []
+    for n in (1, 3):
+        drop = PlyDrop(thick, [*range(n), *range(20 - n, 20)], front_angle=90.0)
+        G = drop.solve([1e6 / A, 0.0, 0.0]).long_delamination().energy_release_rate(0.225e-3).total
+        errors.append(rel(G, np.full(2, 1e12 * (1.0 / integrate_abd(drop.thin_laminate)[0, 0] - 1.0 / A) / 4.0)))
+    return max(errors)
 
 
 # --- V14 Cohesive law of a ply interface ------------------------------------------------
