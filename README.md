@@ -25,6 +25,7 @@ own: no mesh, no solver and no geometry. It needs NumPy alone.
   states at once
 - interlaminar stresses and delamination onset next to a straight free edge
 - energy release rate of an edge delamination by mode, and mixed-mode toughness
+- cohesive law of a ply interface: traction, damage and tangent as two plies separate
 - Pagano's exact 3D solution for a simply supported cross-ply plate, as a benchmark
 
 It was split out of composite-laminate-model, whose finite elements, solver, meshing
@@ -53,6 +54,7 @@ and blade models are now [shell-fem](https://github.com/samhughes-fea/shell-fem)
 │       ├── laminate_free_edge.py           FreeEdge: interlaminar stresses at a free edge
 │       ├── laminate_edge_delamination.py   DelaminatedEdge: energy release rate of an edge delamination
 │       ├── laminate_fracture.py            InterlaminarToughness and the Benzeggagh-Kenane law
+│       ├── laminate_cohesive.py            CohesiveLaw: traction against separation of a ply interface
 │       ├── laminate_elasticity_3d.py       PaganoPlate: exact 3D cross-ply solution
 │       └── laminate_navier.py              NavierPlate: the theories on Pagano's plate
 ├── docs/                                   the manual and API reference (the Pages site)

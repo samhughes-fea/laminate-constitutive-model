@@ -38,6 +38,7 @@ graph TD
     EDGE[laminate_free_edge<br/>stresses at a free edge]
     DEL[laminate_edge_delamination<br/>energy release rate at a free edge]
     FRAC[laminate_fracture<br/>mixed-mode toughness]
+    COH[laminate_cohesive<br/>cohesive law of an interface]
     TW[_tsai_wu<br/>Tsai–Wu tensors]
     MS[_max_strain<br/>maximum strain equivalent stress]
     EXP[laminate_ply_exposure<br/>array exposures, gradients, Puck]
@@ -66,6 +67,7 @@ graph TD
     EDGE --> FC
     DEL --> EDGE
     DEL --> FRAC
+    COH --> FRAC
     TW --> M3
     EXP --> TW
     FC --> TW
@@ -92,6 +94,7 @@ graph TD
 | `laminate_free_edge` | `FreeEdge`, `FreeEdgeField`: stresses next to a straight free edge | [R13](docs/r/R13_free_edge.md) |
 | `laminate_edge_delamination` | `DelaminatedEdge`, `DelaminatedEdgeField`, `EnergyReleaseRate`: a delamination at that edge | [R14](docs/r/R14_edge_delamination.md) |
 | `laminate_fracture` | `InterlaminarToughness`, `benzeggagh_kenane` | [R14](docs/r/R14_edge_delamination.md) |
+| `laminate_cohesive` | `CohesiveLaw`, `CohesiveResponse`: traction against separation of a ply interface | [R18](docs/r/R18_cohesive_law.md) |
 | `_tsai_wu` | the Tsai–Wu strength tensors, shared by the two failure modules (private) | [R9](docs/r/R9_failure.md) |
 | `_max_strain` | the equivalent stress of the maximum strain criterion, shared likewise (private) | [R9](docs/r/R9_failure.md) |
 | `laminate_ply_exposure` | array exposures, their gradients, Puck's action-plane search | [R9](docs/r/R9_failure.md) |

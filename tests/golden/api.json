@@ -20,6 +20,20 @@
   },
   "signature": "(penalty: 'float' = 1000.0)"
  },
+ "laminate_constitutive_model.CohesiveLaw": {
+  "kind": "class",
+  "members": {
+   "evaluate": "(self, separation: 'ArrayLike', damage: 'ArrayLike' = 0.0) -> 'CohesiveResponse'",
+   "separations": "(self, mode_ratio: 'ArrayLike') -> 'Tuple[np.ndarray, np.ndarray]'",
+   "shear_stiffness": ""
+  },
+  "signature": "(toughness: 'InterlaminarToughness', Zt: 'float', S: 'float', stiffness: 'float') -> None"
+ },
+ "laminate_constitutive_model.CohesiveResponse": {
+  "kind": "class",
+  "members": {},
+  "signature": "(traction: 'np.ndarray', damage: 'np.ndarray', tangent: 'np.ndarray', mode_ratio: 'np.ndarray') -> None"
+ },
  "laminate_constitutive_model.DampingProperties": {
   "kind": "class",
   "members": {
