@@ -14,7 +14,7 @@ All notable changes to this project are listed here. The format follows
 ### Changed
 
 - CI: moves the shared test workflow to guidelines 2df95cc (decision G-0030, samhughes-fea/repository-guidelines#78), which carries the geometry kernel's CI speed-ups: one maths thread per pytest worker, better balanced workers, Python 3.11 before a merge and the other versions nightly, coverage on full runs only. (#135)
-- Docs: decision 0006 puts three interface laws in scope as laws at a point (fatigue onset, crack growth rate and a cohesive law), superseding 0002 for delamination fatigue and 0003 for the interface between plies. Ply fatigue and ply stiffness degradation stay out. `SCOPE.md`, U7 and the D9 roadmap follow; nothing is built yet (#151, #PRNUM).
+- Docs: decision 0006 puts three interface laws in scope as laws at a point (fatigue onset, crack growth rate and a cohesive law), superseding 0002 for delamination fatigue and 0003 for the interface between plies. Ply fatigue and ply stiffness degradation stay out. `SCOPE.md`, U7 and the D9 roadmap follow; nothing is built yet (#151, #152).
 
 ## [0.12.0] - 2026-12-17
 
