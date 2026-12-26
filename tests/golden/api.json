@@ -534,6 +534,10 @@
   "kind": "function",
   "signature": "(stress, strength: 'StrengthProperties3D') -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'"
  },
+ "laminate_constitutive_model.hashin_mode_exposures": {
+  "kind": "function",
+  "signature": "(stress, strength: 'StrengthProperties3D') -> 'Dict[str, np.ndarray]'"
+ },
  "laminate_constitutive_model.integrate_abd": {
   "kind": "function",
   "signature": "(laminate: 'Laminate') -> 'np.ndarray'"
@@ -565,6 +569,10 @@
  "laminate_constitutive_model.max_stress_exposure_gradient": {
   "kind": "function",
   "signature": "(stress, strength: 'StrengthProperties3D') -> 'Tuple[np.ndarray, np.ndarray, np.ndarray]'"
+ },
+ "laminate_constitutive_model.max_stress_mode_exposures": {
+  "kind": "function",
+  "signature": "(stress, strength: 'StrengthProperties3D') -> 'Dict[str, np.ndarray]'"
  },
  "laminate_constitutive_model.membrane_constants": {
   "kind": "function",
@@ -677,6 +685,10 @@
  "laminate_constitutive_model.transverse_shear_derivatives": {
   "kind": "function",
   "signature": "(laminate: \"'Laminate'\", model=None, fixed_surface: 'str' = 'mid-plane') -> 'Tuple[np.ndarray, np.ndarray]'"
+ },
+ "laminate_constitutive_model.tsai_hill_exposure": {
+  "kind": "function",
+  "signature": "(stress, strength: 'StrengthProperties3D') -> 'np.ndarray'"
  },
  "laminate_constitutive_model.tsai_wu_exposure": {
   "kind": "function",
