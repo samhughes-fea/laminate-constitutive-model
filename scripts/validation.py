@@ -31,6 +31,7 @@ from laminate_constitutive_model import (  # noqa: E402
     FailureCriterion,
     FailureMode,
     FailureResult,
+    FreeEdge,
     FSDTModel,
     HashinCriterion,
     HygrothermalEngine,
@@ -1105,6 +1106,95 @@ _envelope_checks()
        "test_theories_converge_in_the_thin_limit")
 def _():
     return max(_worst(theory, (100,)) for theory in THEORIES)
+
+
+# --- V8 Stresses at a straight free edge -----------------------------------------------
+
+EDGE_PLY = 1e-3
+EDGE_CARD = MaterialCard(
+    "graphite/epoxy", ElasticProperties3D(E1=137.895e9, E2=14.479e9, E3=14.479e9, v12=0.21, v13=0.21, v23=0.21,
+                                          G12=5.8605e9, G13=5.8605e9, G23=5.8605e9), None,
+    hygrothermal=HygrothermalProperties(0.36e-6, 28.8e-6, 28.8e-6))
+# the section mesh of tests/test_free_edge.py: eps_x, kappa_x, kappa_xy, delta T, then
+# distance [mm] and [sigma_z, tau_yz, tau_xz] [MPa] on the upper +-45 interface at the +y edge
+SECTION_MESH = {
+    "tension": ((7.81453e-4, 0.0, 0.0, 0.0),
+                [(0.099079, (-0.56092, None, -7.55717)), (0.997756, (0.17059, None, -1.93603))]),
+    "cooling by 100 K": ((-4.49193e-4, 0.0, 0.0, -100.0),
+                         [(0.099079, (3.30336, None, 44.50550)), (0.997756, (-1.00464, None, 11.40161))]),
+    "bending": ((0.0, 0.625531, -0.160931, 0.0),
+                [(0.099079, (-1.47283, 0.93893, -4.54336)), (0.997756, (0.21217, 0.69535, -0.74678))]),
+    "torsion": ((0.0, 0.080465, -0.378935, 0.0),
+                [(0.099079, (-1.85275, 0.78183, 3.82627)), (0.997756, (0.10486, 1.07201, 2.76784))]),
+}
+
+
+def _register_section_mesh(name, load, rows, tolerance, test):
+    @check("V8", f"[45/-45]s, {name}: σz, τyz, τxz at 0.1 and 1 ply from the edge", "two-dimensional section mesh",
+           tolerance, test)
+    def _():
+        ex, kx, kxy, dT = load
+        lam = Laminate.from_angles(EDGE_CARD, [45, -45, -45, 45], EDGE_PLY)
+        field = FreeEdge(lam, 180.0, elements_per_ply=8).solve(
+            [ex, 0.0, 0.0], [kx, 0.0, kxy], state=HygrothermalState(delta_temperature=dT))
+        errors = []
+        for d, reference in rows:
+            sz, tnz, ttz = field.interface_stress(d * 1e-3).traction[2] / 1e6
+            pairs = [(c, r) for c, r in zip((sz, -tnz, -ttz), reference) if r is not None]
+            errors.append(rel(*zip(*pairs)))
+        return max(errors)
+
+
+for _name, (_load, _rows) in SECTION_MESH.items():
+    _bends = _name in ("bending", "torsion")
+    _register_section_mesh(
+        _name, _load, _rows, 0.012 if _bends else 5e-3,
+        "test_bending_and_twist_match_a_section_mesh" if _bends else "test_tension_and_cooling_match_a_section_mesh")
+
+
+@check("V8", "[45/-45]s, τxz at 0.0015 to 0.01 plies from the edge against 7.95 r^-0.170 MPa",
+       "Raju and Crews (1980)", 0.02, "test_matches_raju_and_crews")
+def _():
+    lam = Laminate.from_angles(EDGE_CARD, [45, -45, -45, 45], EDGE_PLY)
+    field = FreeEdge(lam, elements_per_ply=16).solve([1e-3, 0.0, 0.0])
+    r = np.geomspace(0.0015, 0.01, 6)
+    shear = np.array([abs(field.interface_stress(x * EDGE_PLY).traction[0, 2]) for x in r]) / 1e6
+    return float(np.abs(shear / (7.95 * r**-0.170) - 1.0).max())
+
+
+def _edge_stack():
+    return Laminate.from_angles(CFRP, [30, -60, 90, 0], EDGE_PLY)
+
+
+@check("V8", "[30/-60/90/0], stretched, bent, twisted and cooled: interface shear integrated from the edge against the "
+       "force in the plies below", "equilibrium", 1e-6, "test_traction_balances_the_plies_below")
+def _():
+    lam, state = _edge_stack(), HygrothermalState(delta_temperature=-80.0)
+    field = FreeEdge(lam).solve([1e-3, 0.0, 0.0], [0.2, 0.0, 0.1], state=state)
+    d = 40.0 * lam.thickness
+    shear = field.interface_stress(d, average=True).traction[:, 1:] * d
+    # the far stress is linear in z here, so the mid-ply value is the ply average
+    force = [EDGE_PLY * field.stress(d, z + 0.5 * EDGE_PLY)[[1, 5]] for z in lam.z_interfaces[:-2]]
+    return rel(shear, -np.cumsum(force, axis=0))
+
+
+@check("V8", "[30/-60/90/0]: traction averaged over 1 ply, 4 against 8 elements per ply", "refinement", 1e-3,
+       "test_averages_converge")
+def _():
+    a, b = (FreeEdge(_edge_stack(), elements_per_ply=m).solve([1e-3, 0.0, 0.0])
+            .interface_stress(EDGE_PLY, average=True).traction for m in (4, 8))
+    return rel(a, b)
+
+
+@check("V8", "[30/-60/90/0] under Nx: stress far from the edge against `ply_stress_strain`", "classical theory", 1e-6,
+       "test_far_from_the_edge_is_classical")
+def _():
+    lam = _edge_stack()
+    eps0, kappa = solve_strains(lam, N=[1e5, 0.0, 0.0])
+    field = FreeEdge(lam).solve(eps0, kappa)
+    mid = ply_stress_strain(lam, eps0, kappa, positions=("mid",))
+    return rel([field.stress(1.0, z)[[0, 1, 5]] for z in mid.z], mid.stress_global)
+
 
 
 def write_theory_grid() -> None:

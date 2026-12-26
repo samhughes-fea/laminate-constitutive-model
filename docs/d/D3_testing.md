@@ -47,6 +47,7 @@ Each file tests one module and backs the R and V pages named beside it.
 | `test_exposure_gradients.py` | exposure gradients, Euler's identity, mode gaps | R9 | V5 |
 | `test_pagano.py` | Pagano's plate: published values, tractions, continuity, thin limit | R10 | V6 |
 | `test_navier.py` | the theories' Navier solutions and their errors against Pagano's plate | R10 | V7 |
+| `test_free_edge.py` | free-edge stresses: a section mesh, a published fit, equilibrium, invariance, onset | R13 | V8 |
 | `test_import_boundary.py` | NumPy only, no suite imports, the old package name | [D1](D1_architecture.md) | – |
 | `test_api_snapshot.py` | public names and signatures against `tests/golden/api.json` | – | – |
 | `test_stage_log.py` | stage timing and its public contract | – | – |
@@ -76,7 +77,7 @@ annotates it, and never moves down.
 
 | Level | mypy settings | Modules |
 |-------|---------------|---------|
-| 3, strict | `disallow_untyped_defs`, `disallow_incomplete_defs`, `check_untyped_defs` | the package root, `_tsai_wu`, `laminate_elasticity_3d`, `laminate_hygrothermal`, `laminate_hygrothermal_profile`, `laminate_materials`, `laminate_materials_3d`, `laminate_navier`, `stage_log` |
+| 3, strict | `disallow_untyped_defs`, `disallow_incomplete_defs`, `check_untyped_defs` | the package root, `_tsai_wu`, `laminate_elasticity_3d`, `laminate_free_edge`, `laminate_hygrothermal`, `laminate_hygrothermal_profile`, `laminate_materials`, `laminate_materials_3d`, `laminate_navier`, `stage_log` |
 | 2, checked bodies | `check_untyped_defs`, `warn_unused_ignores` | `laminate_analysis`, `laminate_failure_criteria`, `laminate_kinematics`, `laminate_mechanics`, `laminate_ply_exposure`, `laminate_temperature`, `laminate_theories` |
 | 1, default | annotated functions only | none |
 

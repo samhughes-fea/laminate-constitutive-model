@@ -17,6 +17,9 @@ holds the live state; this page says why.
   `v0.10.0` ([D4](D4_releases.md)); [D1](D1_architecture.md) states what each
   consumer takes. 1d-fem uses none of 0.10.0 and moves only when it next needs new
   API.
+- **Edges and ply drops.** The straight free edge ([R13](../r/R13_free_edge.md)) comes
+  first; its energy release rate with a mixed-mode toughness, holes and square ply drops
+  follow ([0005](../decisions/0005-edge-stress-fields.md)).
 - **Remove the old package name.** `composite_laminate_model` has warned since 0.2.0
   and says it goes "in the next minor release"; 0.4.0 kept it. Removing it needs only
   a check that no consumer still imports it ([D1](D1_architecture.md)).

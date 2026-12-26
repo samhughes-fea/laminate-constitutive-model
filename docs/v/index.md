@@ -18,6 +18,7 @@ back.
 | [V5](V5_exposures.md) | Array exposures and their gradients | Against the scalar criteria and a stored reference, homogeneity, gradients against finite differences | R9 | `test_ply_exposure.py`, `test_exposure_gradients.py` |
 | [V6](V6_pagano_recovery.md) | Pagano's plate and ply recovery | Published exact values, boundary and interface conditions, thin-plate limit, recovery | R8, R10 | `test_pagano.py`, `test_ply_stress_strain.py` |
 | [V7](V7_theories_vs_pagano.md) | Plate theories against Pagano | Navier solutions of CLPT and FSDT, error of each theory against the exact solution over a/h | R3–R6, R10 | `test_navier.py` |
+| [V8](V8_free_edge.md) | Stresses at a straight free edge | A section mesh in tension, bending, torsion and cooling, a published fit, equilibrium, convergence | R13 | `test_free_edge.py` |
 
 Each page states its method and shows a table of checks: the reference, the error
 measured, the tolerance and the test. The tables are written by
@@ -37,6 +38,7 @@ V4_failure_criteria
 V5_exposures
 V6_pagano_recovery
 V7_theories_vs_pagano
+V8_free_edge
 ```
 
 The finite-element checks of these laws (Navier, Pagano,

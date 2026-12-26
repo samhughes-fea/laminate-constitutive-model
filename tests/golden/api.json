@@ -52,6 +52,13 @@
   "kind": "tuple",
   "signature": ""
  },
+ "laminate_constitutive_model.EdgeDelamination": {
+  "kind": "class",
+  "members": {
+   "critical_interface": ""
+  },
+  "signature": "(distance: 'float', index: 'np.ndarray', strength_ratio: 'np.ndarray', stress: 'InterfaceStress') -> None"
+ },
  "laminate_constitutive_model.ElasticMaterial3D": {
   "kind": "class",
   "members": {
@@ -126,6 +133,28 @@
   },
   "signature": "(load_factor: 'float', margin: 'float', ply_index: 'int', position: 'str', z: 'float', criterion: 'str', mode: 'FailureMode', result: 'FailureResult', stress_material: 'np.ndarray', load_factors: 'np.ndarray', sample_ply_index: 'np.ndarray', sample_position: 'np.ndarray') -> None"
  },
+ "laminate_constitutive_model.FreeEdge": {
+  "kind": "class",
+  "members": {
+   "decay_length": "",
+   "edge_angle": "",
+   "laminate": "",
+   "solve": "(self, eps0: 'ArrayLike', kappa: 'ArrayLike' = (0.0, 0.0, 0.0), *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> \"'FreeEdgeField'\""
+  },
+  "signature": "(laminate: 'Laminate', edge_angle: 'float' = 0.0, *, elements_per_ply: 'int' = 4)"
+ },
+ "laminate_constitutive_model.FreeEdgeField": {
+  "kind": "class",
+  "members": {
+   "delamination": "(self, averaging_distance: 'float', criterion: 'Optional[FailureCriterion]' = None) -> 'EdgeDelamination'",
+   "edge": "",
+   "edge_resultants": "",
+   "interface_stress": "(self, distance: 'float', *, average: 'bool' = False) -> 'InterfaceStress'",
+   "strain": "",
+   "stress": "(self, distance: 'float', z: 'float', side: 'str' = 'above', *, average: 'bool' = False) -> 'np.ndarray'"
+  },
+  "signature": "(edge: 'FreeEdge', amplitudes: 'np.ndarray', strain: 'np.ndarray', resultants: 'np.ndarray', far: 'Callable[[int, float], np.ndarray]', corner: 'np.ndarray')"
+ },
  "laminate_constitutive_model.GRADIENT_CRITERIA": {
   "kind": "tuple",
   "signature": ""
@@ -187,6 +216,11 @@
    "temperature_at": "(self, z: 'float', laminate: \"Optional['Laminate']\" = None) -> 'float'"
   },
   "signature": "(delta_temperature: 'float' = 0.0, delta_moisture: 'float' = 0.0, temperature_gradient: 'float' = 0.0, moisture_gradient: 'float' = 0.0) -> None"
+ },
+ "laminate_constitutive_model.InterfaceStress": {
+  "kind": "class",
+  "members": {},
+  "signature": "(z: 'np.ndarray', traction: 'np.ndarray', below: 'np.ndarray', above: 'np.ndarray') -> None"
  },
  "laminate_constitutive_model.KinematicModel": {
   "kind": "class",

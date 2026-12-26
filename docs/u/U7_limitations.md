@@ -13,7 +13,11 @@
 - **Plane stress in CLPT recovery.** `ply_stress_strain` returns the in-plane
   stress. Transverse shear stress through the thickness comes from each theory's
   recovery (`transverse_shear_stress`) [R4 to R6]; through-thickness normal stress
-  σ33 comes only from Pagano's solution.
+  σ33 comes only from Pagano's solution and, next to a free edge, from `FreeEdge`.
+- **Free edges** are straight, or curved with a radius much larger than the laminate
+  thickness, and further than the boundary layer from anything else. The onset check needs
+  an averaging distance fitted to test data for the material. Energy release rates, holes and ply drops
+  are not covered yet [R13].
 - **Pagano's solution** covers simply supported cross-ply plates (plies at 0° and
   90°) under a sinusoidal load.
 - **Temperature dependence** is linear interpolation between tabulated cards, with
@@ -30,3 +34,6 @@ Laminate quantities are small dense matrices. For an eight-ply laminate on one c
 a layerwise one about 0.7 ms. For many stress states use the array exposures (`ply_exposures` and
 the per-criterion functions), which are vectorised over any leading shape, rather
 than a Python loop over `FailureCriterion.evaluate`.
+
+`FreeEdge` is the exception: it takes about 0.1 s for 8 plies, 0.5 s for 16 and 5 s for 50,
+once for each laminate and edge direction.

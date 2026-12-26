@@ -14,6 +14,7 @@
 | Thickness coordinate | z is measured from the reference surface, which is the mid-plane unless the laminate has an `offset`. |
 | Resultants | N in force per unit width, M in moment per unit width; ABD relates [N; M] to [ε⁰; κ]. |
 | Strengths | Positive magnitudes, compressive ones included. |
+| Edge axes | t along the edge at `edge_angle` from x, n = z × t into the laminate; stresses [tt, nn, zz, nz, tz, tn]. |
 | Exposure | 1 / strength ratio: linear in the load, 1 at failure. Margin = 1 / exposure − 1. |
 | Exposure gradient | d exposure / d stress, shape `(..., 6)`, in 1/Pa, Voigt order `[s1, s2, s3, t23, t13, t12]` in material axes; zero for a zero state. |
 
@@ -46,6 +47,7 @@ verification. Use certified allowables for design.
 | `DelaminationOnsetCriterion` | `compression_factor` | 0.0 | through-thickness compression does not help |
 | `PuckParameters` | `p_TL_t`, `p_TL_c`, `p_TT` | 0.30, 0.25, 0.25 | inclination parameters (glass/epoxy values; carbon/epoxy is about 0.35, 0.30, 0.25 to 0.30) |
 | `TemperatureDependentMaterial` | `extrapolate` | False | raise outside the table |
+| `FreeEdge` | `edge_angle`, `elements_per_ply` | 0.0, 4 | edge along x with the laminate at y > 0; elements through each ply |
 | `PaganoPlate` | `q0`, `m`, `n`, `sublayers` | 1.0, 1, 1, 8 | load amplitude, half-waves, transfer-matrix sub-layers |
 | failure results | `FAILURE_TOLERANCE` | 1e-9 | an index within this of 1 counts as failure |
 
@@ -70,4 +72,6 @@ Every error is raised when an object is built or a function is called, never lat
 | `ValueError` | the criteria | a stress with other than 3 or 6 components; an unknown `interaction` or `variant`; a numeric interaction outside (−1, 1); a negative `compression_factor` |
 | `ValueError` | the exposures | stresses not of shape `(..., 6)`; a Puck parameter outside [0, 1); a criterion without a gradient in `ply_exposure_gradients` |
 | `KeyError`, `TypeError` | `register_criterion`, `create_criterion` | a name already taken, an unknown name, or a factory that is not callable or returns something other than a `FailureCriterion` |
+| `TypeError`, `ValueError`, `RuntimeError` | `FreeEdge` | not a `Laminate`; an odd `elements_per_ply`; stiffnesses too far apart to solve |
+| `ValueError` | `FreeEdgeField` | a negative distance, or zero for an average; no strengths, or a single ply, in `delamination` |
 | `ValueError` | `PaganoPlate` | a ply that is not at 0° or 90° |

@@ -124,6 +124,24 @@ point at failure. Use `solve_strains(laminate, N, M, state=state)` for the strai
 alone, `laminate_compliance` for abd = ABD⁻¹, and `membrane_constants` or
 `bending_constants` for Ex, Ey, Gxy, νxy and the coupling coefficients [R3, R9].
 
+## Check a free edge for delamination
+
+```python
+strain, curvature = solve_strains(laminate, N=[300e3, 0.0, 0.0])
+edge = FreeEdge(laminate, edge_angle=0.0)                  # solved once per laminate and edge
+field = edge.solve(strain, curvature)                      # once per load case
+onset = field.delamination(averaging_distance=0.25e-3)     # yours: fitted to test data
+onset.strength_ratio, onset.critical_interface
+```
+
+`edge_angle` is the direction of the edge from the laminate's x axis, with the laminate on
+its left. From a shell model, pass the strain and curvature of the elements next to the
+edge. The stress at the edge itself is infinite in linear elasticity, so only averages over
+a distance mean anything; the distance is a property of the material system and has no
+default [R13]. `field.interface_stress(distance, average=True)` gives the stresses
+themselves. For averages over less than a quarter of a ply, raise `elements_per_ply` to 6
+or 8.
+
 ## Evaluate one criterion, or add your own
 
 ```python

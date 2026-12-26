@@ -17,6 +17,9 @@ and laminates, on its own.
 - Section stiffness of the through-thickness theories (CLPT, FSDT, refined
   zig-zag, layerwise) as generalised section matrices.
 - Ply stress and strain recovery, failure criteria and array exposures.
+- Stress fields near a laminate's edge that depend only on the laminates, the
+  distance and the loads: a straight free edge, and later the energy release rate
+  there, holes and ply drops ([decision 0005](docs/decisions/0005-edge-stress-fields.md)).
 - Exact elasticity solutions used as benchmarks (Pagano's plate).
 
 ## Out of scope
@@ -32,4 +35,5 @@ and laminates, on its own.
 | Fatigue and constant-life diagrams | Not in the suite ([decision 0002](docs/decisions/0002-no-fatigue.md)) |
 | Progressive damage and stiffness degradation | Not in the suite ([decision 0003](docs/decisions/0003-no-progressive-damage.md)) |
 
-A feature that needs geometry, a mesh or a solver belongs downstream.
+A feature that needs the geometry of a part, a mesh of it or its solver belongs
+downstream.
