@@ -17,6 +17,7 @@ failure
 free_edge
 edge_delamination
 edge_onset
+hole
 cohesive
 analysis
 verification

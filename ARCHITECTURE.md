@@ -38,6 +38,7 @@ graph TD
     EDGE[laminate_free_edge<br/>stresses at a free edge]
     DEL[laminate_edge_delamination<br/>energy release rate at a free edge]
     ONS[laminate_edge_onset<br/>coupled strength and energy onset]
+    HOLE[laminate_hole<br/>stresses round a circular hole]
     FRAC[laminate_fracture<br/>mixed-mode toughness]
     COH[laminate_cohesive<br/>cohesive law of an interface]
     TW[_tsai_wu<br/>Tsai–Wu tensors]
@@ -69,6 +70,7 @@ graph TD
     DEL --> EDGE
     DEL --> FRAC
     ONS --> DEL
+    HOLE --> EDGE
     COH --> FRAC
     TW --> M3
     EXP --> TW
@@ -96,6 +98,7 @@ graph TD
 | `laminate_free_edge` | `FreeEdge`, `FreeEdgeField`: stresses next to a straight free edge | [R13](docs/r/R13_free_edge.md) |
 | `laminate_edge_delamination` | `DelaminatedEdge`, `DelaminatedEdgeField`, `EnergyReleaseRate`: a delamination at that edge | [R14](docs/r/R14_edge_delamination.md) |
 | `laminate_edge_onset` | `coupled_delamination_onset`, `CoupledOnset` | [R15](docs/r/R15_coupled_onset.md) |
+| `laminate_hole` | `CircularHole`, `HoleDelamination`: stresses round a circular hole | [R16](docs/r/R16_hole.md) |
 | `laminate_fracture` | `InterlaminarToughness`, `benzeggagh_kenane` | [R14](docs/r/R14_edge_delamination.md) |
 | `laminate_cohesive` | `CohesiveLaw`, `CohesiveResponse`: traction against separation of a ply interface | [R18](docs/r/R18_cohesive_law.md) |
 | `_tsai_wu` | the Tsai–Wu strength tensors, shared by the two failure modules (private) | [R9](docs/r/R9_failure.md) |

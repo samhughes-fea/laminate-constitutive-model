@@ -30,11 +30,13 @@
   [R8].
 - **Free edges** are straight, or curved with a radius much larger than the laminate
   thickness, and further than the boundary layer from anything else. The onset check needs
-  an averaging distance fitted to test data for the material. Holes and ply drops
+  an averaging distance fitted to test data for the material. Ply drops
   are not covered yet [R13].
 - **Edge delaminations** have a straight front parallel to the edge and one length. The
   split into modes depends on the closure length between unlike plies. Contact of the
   faces, friction and fibre bridging are not modelled; nothing follows the growth [R14].
+- **Holes** are circular, in a symmetric laminate much wider than the hole, under in-plane load, and
+  their radius must be many laminate thicknesses. Bearing load from a bolt is not covered [R16].
 - **The coupled onset criterion** has not been compared with measured onset loads here. It takes one
   interface, or one group that delaminates together, per call, and some seconds for 10 plies or more [R15].
 - **Pagano's solution** covers simply supported cross-ply plates (plies at 0° and

@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from laminate_constitutive_model import (  # noqa: E402
+    CircularHole,
     AnisotropicProperties3D,
     CLPTModel,
     CohesiveLaw,
@@ -2018,6 +2019,93 @@ def _():
     G = [DelaminatedEdge(lam, 0, length=a, elements_per_ply=16).solve([1e-3, 0.0, 0.0]).energy_release_rate(a).total[0]
          for a in length]
     return abs(np.polyfit(np.log(length), np.log(G), 1)[0] - (1.0 - 2.0 * 0.170))
+
+
+# --- V12 Stresses round a circular hole ------------------------------------------------
+
+#: Raju and Crews (1982), Figs 12 and 13, read off the plots at 0, 15, ... 90 degrees: the
+#: interface of the outer and inner ply, 0.002 plies from the hole, over the gross stress
+HOLE_ANGLES = range(0, 91, 15)
+HOLE_STRAIGHT = {
+    "[0/90]s": ([-0.02, 0.02, -0.035, -0.16, -0.22, -0.065, 0.21], [0.0, 0.24, -0.16, -0.58, -1.14, -1.82, 0.0]),
+    "[90/0]s": ([-0.045, 0.005, -0.03, -0.16, -0.245, -0.14, 0.095], [0.0, -0.24, 0.16, 0.57, 1.14, 1.82, 0.0]),
+}
+HOLE_SOLID = {
+    "[0/90]s": ([-0.02, 0.02, -0.015, -0.135, -0.19, -0.08, 0.065], [0.0, 0.25, -0.12, -0.57, -1.13, -1.62, 0.0]),
+    "[90/0]s": ([-0.02, 0.0, -0.05, -0.18, -0.26, -0.12, 0.105], [0.0, -0.25, 0.12, 0.57, 1.13, 1.62, 0.0]),
+}
+_hole_cache = {}
+
+
+def _hole(name):
+    el = ElasticProperties3D(E1=138e9, E2=14.5e9, E3=14.5e9, v12=0.21, v13=0.21, v23=0.21,
+                             G12=5.86e9, G13=5.86e9, G23=5.86e9)
+    angles = [0, 90, 90, 0] if name == "[0/90]s" else [90, 0, 0, 90]
+    return CircularHole(Laminate.from_angles(MaterialCard("graphite/epoxy", el, None), angles, 1e-3), 20e-3,
+                        elements_per_ply=16)
+
+
+def _hole_stress(name):
+    """[sigma_z, tau_z-theta] at the upper interface over the gross stress, one column per angle."""
+    if name not in _hole_cache:
+        hole = _hole(name)
+        s = np.array([hole.edge_field(t, [4e-3, 0.0, 0.0]).interface_stress(2e-6).traction[2] for t in HOLE_ANGLES])
+        # t runs clockwise, against theta
+        _hole_cache[name] = np.array([s[:, 0], -s[:, 2]])
+    return _hole_cache[name]
+
+
+@check("V12", "[0/90]s: stress concentration beside the hole against 4.87", "Raju and Crews (1982)", 1e-3,
+       "test_published_stress_concentration")
+def _():
+    return rel(_hole("[0/90]s").resultants(0.0, 90.0, [1.0, 0.0, 0.0])[:1], [4.87])
+
+
+@check("V12", "[0/45/-45/90]s: resultants on five radii and seven angles against an isotropic plate", "Kirsch", 1e-6,
+       "test_quasi_isotropic_plate_is_kirsch")
+def _():
+    hole = CircularHole(Laminate.from_angles(RAJU_CARD, [0, 45, -45, 90, 90, -45, 45, 0], RAJU_PLY), 5e-3)
+    errors = []
+    for r in (1.0, 1.1, 1.5, 3.0, 10.0):
+        for angle in HOLE_ANGLES:
+            t, q = np.radians(angle), r**-2
+            radial = 0.5 * (1 - q) + 0.5 * (1 - 4 * q + 3 * q * q) * np.cos(2 * t)
+            hoop = 0.5 * (1 + q) - 0.5 * (1 + 3 * q * q) * np.cos(2 * t)
+            shear = -0.5 * (1 + 2 * q - 3 * q * q) * np.sin(2 * t)
+            c, s = np.cos(t), np.sin(t)
+            turn = np.array([[c, -s], [s, c]])
+            want = turn @ np.array([[radial, shear], [shear, hoop]]) @ turn.T
+            got = hole.resultants((r - 1.0) * 5e-3, angle, [1.0, 0.0, 0.0])
+            errors.append(np.abs(got - [want[0, 0], want[1, 1], want[0, 1]]).max())
+    return max(errors)
+
+
+for _name in HOLE_STRAIGHT:
+    @check("V12", f"{_name}: σz at the hole at seven angles against straight-edge finite elements, over the gross stress",
+           "Raju and Crews (1982)", 0.01, "test_published_straight_edge_estimates")
+    def _(name=_name):
+        return np.abs(_hole_stress(name)[0] - HOLE_STRAIGHT[name][0]).max()
+
+    @check("V12", f"{_name}: τzθ, likewise", "Raju and Crews (1982)", 0.02, "test_published_straight_edge_estimates")
+    def _(name=_name):
+        return np.abs(_hole_stress(name)[1] - HOLE_STRAIGHT[name][1]).max()
+
+    @check("V12", f"{_name}: τzθ at seven angles against three-dimensional finite elements, over its largest value",
+           "Raju and Crews (1982)", 0.13, "test_published_three_dimensional_shear")
+    def _(name=_name):
+        want = np.array(HOLE_SOLID[name][1])
+        return np.abs(_hole_stress(name)[1] - want).max() / np.abs(want).max()
+
+    @check("V12", f"{_name}: σz from 0° to 75°, likewise, over the gross stress", "Raju and Crews (1982)", 0.04,
+           "test_published_three_dimensional_peel")
+    def _(name=_name):
+        return np.abs(_hole_stress(name)[0] - HOLE_SOLID[name][0])[:-1].max()
+
+
+@check("V12", "example 16: τzθ at 75° in [0/90]s against straight-edge finite elements", "Raju and Crews (1982)", 0.02,
+       "examples/16_circular_hole")
+def _():
+    return rel(_hole_stress("[0/90]s")[1, 5:6], [HOLE_STRAIGHT["[0/90]s"][1][5]])
 
 
 # --- V14 Cohesive law of a ply interface ------------------------------------------------

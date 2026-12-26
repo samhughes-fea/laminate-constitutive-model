@@ -23,6 +23,7 @@ tolerance. The same check runs in `scripts/validation.py`, so it appears in the
 | 13 | [Ply damping](13_ply_damping.md) | The flexural loss factor of a laminate from the loss factors of its ply |
 | 14 | [Sandwich shear](14_sandwich_shear.md) | 5/6 against the equilibrium shear correction for a foam core, with Pagano's exact solution |
 | 15 | [General stiffness](15_general_stiffness.md) | A repeating block of plies smeared into one material with a monoclinic 6 × 6 stiffness |
+| 16 | [Circular hole](16_circular_hole.md) | Interlaminar stresses round a hole against 3D finite elements, and where it delaminates first |
 | 18 | [Cohesive law](18_cohesive_law.md) | Traction as two plies open and slide apart, the energy it takes, and sliding after damage in opening |
 
 Run them all from the repository root:
@@ -56,5 +57,6 @@ beam-section examples are in
 13_ply_damping
 14_sandwich_shear
 15_general_stiffness
+16_circular_hole
 18_cohesive_law
 ```

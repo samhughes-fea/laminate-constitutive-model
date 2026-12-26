@@ -321,6 +321,24 @@ asks for both to be exceeded over one length, which it finds [R15]. Prefer it to
 `FreeEdgeField.delamination` when ply thickness or layup differs from the tests behind an averaging
 distance. `strength_ratio` multiplies the whole state, cooling included. Check each interface that can delaminate.
 
+## Check a circular hole for delamination
+
+```python
+hole = CircularHole(laminate, radius=10e-3)                 # symmetric laminate
+onset = hole.delamination([Nx, Ny, Nxy], averaging_distance=t_ply, state=state)
+angle, interface = onset.critical                           # where, and between which plies
+
+strain = hole.edge_strain(angle, [Nx, Ny, Nxy], state=state)
+crack = DelaminatedEdge(laminate, interface, edge_angle=hole.edge_angle(angle)).solve(strain, state=state)
+```
+
+The load is that far from the hole. Each angle is treated as a straight edge, so the radius
+should be many laminate thicknesses [R16]. At 5 thicknesses the largest interlaminar shear is
+good to about 13 %, and a peel stress that is small beside it can have the wrong sign
+([example 16](../examples/16_circular_hole.md)). For an
+unsymmetric laminate, a bent one or a hole of another shape, take the strain at the edge from a
+shell model and pass it to `FreeEdge`.
+
 ## Follow an interface as it separates
 
 ```python

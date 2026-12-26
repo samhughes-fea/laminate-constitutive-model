@@ -22,7 +22,8 @@ Failure         MaximumStressCriterion, MaximumStrainCriterion, TsaiHillCriterio
 Free edges      FreeEdge (stresses next to a straight free edge, averaged over a distance,
                 and delamination onset at every interface); DelaminatedEdge (energy release
                 rate of an edge delamination and its modes); coupled_delamination_onset
-                (onset by strength and energy together); InterlaminarToughness and
+                (onset by strength and energy together); CircularHole (stresses
+                round a circular hole, and onset there); InterlaminarToughness and
                 benzeggagh_kenane (toughness under mixed modes)
 Cohesive law    CohesiveLaw (traction, damage and tangent of a ply interface as it opens and
                 slides, up to separation); the caller stores the damage
@@ -130,6 +131,7 @@ from .laminate_kinematics import (
     ply_stress_strain,
 )
 from .laminate_theories import available_section_models, create_section_model, register_section_model
+from .laminate_hole import CircularHole, HoleDelamination
 from .laminate_hygrothermal import HygrothermalEngine, HygrothermalProperties, HygrothermalState, ThroughThicknessState
 from .laminate_hygrothermal_profile import PlyProfile, ThroughThicknessProfile
 from .laminate_materials import (
