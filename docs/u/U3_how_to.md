@@ -258,8 +258,9 @@ out = ply_exposures(stresses, card.strength)
 out["exposure"].shape     # (1000, 8)
 ```
 
-`max_stress_exposure`, `tsai_wu_exposure`, `hashin_exposure` and `puck_exposure`
-give one criterion each. The exposure is 1 / strength ratio, so it scales linearly
+`max_stress_exposure`, `tsai_hill_exposure`, `tsai_wu_exposure`, `hashin_exposure` and
+`puck_exposure` give one criterion each. `max_stress_mode_exposures` and
+`hashin_mode_exposures` keep the modes apart, to report fibre and matrix failure separately. The exposure is 1 / strength ratio, so it scales linearly
 with the load.
 
 ## Differentiate an exposure with respect to the stress

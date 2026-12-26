@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `max_stress_mode_exposures` and `hashin_mode_exposures`: the exposure of each failure mode for an array of stress states, for a caller that reports fibre and matrix failure separately; `tsai_hill_exposure`: the array form of `TsaiHillCriterion`. `max_stress_exposure` and `hashin_exposure` return what they did. The API snapshot records the three functions (#140, #141).
+
 ### Documentation
 
 - The features of 0.9.0 to 0.12.0 have how-tos, validation checks and worked examples. U3 gains recipes for per-ply profiles and cure shrinkage, layup derivatives, ply damping, the sandwich shear correction and a general 6 x 6 stiffness, and U4 their conventions, defaults and errors. The V manual gains 30 measured checks, with a new page V8 for the layup derivatives. Examples 11 to 15: moisture soaking into one face of a cured laminate, the warp caused by layup tolerances, the damping of a laminate from its plies, a foam-core sandwich plate against Pagano's solution, and a repeating block of plies smeared into one material. The bug log records EX-002, the shared plot style that no example applies (#136, #139).

@@ -26,6 +26,7 @@ the pull request.
 | FD-016 | Layup derivatives: rotated 6×6 C, Q̄, Q̄_s and free strain per degree of ply angle; ABD and free resultants per ply angle and thickness, with a stated fixed surface | [R12](../r/R12_layup_derivatives.md) | [V8](../v/V8_layup_derivatives.md) | #120 | 0.10.0 |
 | FD-017 | Material damping: `DampingProperties` (loss factors per Voigt component, complex compliance and stiffness, loss stiffness `C''`, `Q''`, `Q_s''`), `MaterialCard.damping` and `loss_stiffness()`, interpolated with temperature | [R1](../r/R1_materials.md) | [V1](../v/V1_ply_laminate.md) | #127 | 0.11.0 |
 | FD-018 | Layup derivatives of the transverse shear stiffness: `transverse_shear_derivatives` for FSDT (fixed and equilibrium factor) and the CLPT penalty, per ply angle and thickness | [R12](../r/R12_layup_derivatives.md) | [V8](../v/V8_layup_derivatives.md) | #131 | 0.12.0 |
+| FD-019 | Array exposures per failure mode, `max_stress_mode_exposures` and `hashin_mode_exposures`, and the Tsai–Hill array exposure `tsai_hill_exposure` | [R9](../r/R9_failure.md) | `tests/test_ply_exposure.py` | #141 | next |
 
 Earlier features, from before the split, are in the
 [changelog](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/CHANGELOG.md)
