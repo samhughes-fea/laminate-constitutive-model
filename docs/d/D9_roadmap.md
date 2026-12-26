@@ -12,9 +12,6 @@ holds the live state; this page says why.
   latest release ([D4](D4_releases.md)). shell-fem, anisotropic-section-model and
   1d-fem already pin `v0.12.0`. [D1](D1_architecture.md) states what each consumer
   takes.
-- **Remove the old package name.** `composite_laminate_model` has warned since 0.2.0
-  and says it goes "in the next minor release"; 0.4.0 kept it. Removing it needs only
-  a check that no consumer still imports it ([D1](D1_architecture.md)).
 
 ## Later
 

@@ -27,6 +27,10 @@ All notable changes to this project are listed here. The format follows
 
 - The example figures are drawn in the shared plot style, which nothing applied before, and all of them are redrawn; the grid sits behind the bars (D6 EX-002, #138, #148).
 
+### Removed
+
+- **Breaking:** the old import name `composite_laminate_model`, deprecated since 0.2.0. Import from `laminate_constitutive_model`, and the finite elements from `shell_fem` (U6). AGENTS.md drops rule 18, and rule 19 takes its number (#48, #147).
+
 ## [0.12.0] - 2026-12-17
 
 ### Added
