@@ -41,6 +41,7 @@ from laminate_constitutive_model import (  # noqa: E402
     Laminate,
     LayerwiseModel,
     MaterialCard,
+    MaximumStrainCriterion,
     MaximumStressCriterion,
     NavierPlate,
     PaganoPlate,
@@ -66,6 +67,8 @@ from laminate_constitutive_model import (  # noqa: E402
     interlaminar_stress_from_resultants,
     laminate_at_temperature,
     laminate_compliance,
+    max_strain_exposure,
+    max_strain_exposure_gradient,
     max_stress_exposure,
     membrane_constants,
     ply_axes_3d,
@@ -752,6 +755,28 @@ def _():
     return max(abs(c.evaluate(c.evaluate(s, S9).strength_ratio * s, S9).index - 1) for c in SCALAR)
 
 
+E9 = ElasticProperties3D(E1=140e9, E2=10e9, E3=9e9, v12=0.3, v23=0.4, v13=0.28, G12=5e9, G23=3.4e9, G13=4.5e9)
+
+
+@check("V4", "maximum strain: index 1 at each of the nine strain allowables", "definition (R9.18)", 1e-12,
+       "test_max_strain_gives_unit_index_at_each_strain_allowable")
+def _():
+    allowables = np.array([S9.Xt / E9.E1, -S9.Xc / E9.E1, S9.Yt / E9.E2, -S9.Yc / E9.E2, S9.Zt / E9.E3, -S9.Zc / E9.E3,
+                           S9.S23 / E9.G23, S9.S13 / E9.G13, S9.S12 / E9.G12])
+    strains = np.zeros((9, 6))
+    strains[np.arange(9), [0, 0, 1, 1, 2, 2, 3, 4, 5]] = allowables
+    criterion = MaximumStrainCriterion(E9, through_thickness=True)
+    return max(abs(criterion.evaluate(E9.stiffness_matrix() @ e, S9).index - 1) for e in strains)
+
+
+@check("V4", "maximum strain: Kaw's 30° glass/epoxy lamina under σx = 2S, σy = -3S, τxy = 4S fails at S = 21.66 MPa",
+       "published (Kaw 2006)", 2.4e-4, "test_max_strain_matches_kaw_example")
+def _():
+    card = create_default_library().get("E-glass/epoxy")
+    stress = stress_rotation_3d(30.0) @ _voigt(s1=2e6, s2=-3e6, t12=4e6)
+    return rel(MaximumStrainCriterion(card.elastic).evaluate(stress, card.strength).strength_ratio, 21.66)
+
+
 @check("V4", "Hoffman and textbook F12 against (R9.7), (R9.8)", "closed form", 1e-12,
        "test_hoffman_interaction_coefficient, test_default_interaction_is_textbook")
 def _():
@@ -860,22 +885,10 @@ def _():
     return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion="max_stress").load_factor, hand)
 
 
-@check("V4", "example 10: [0/45/-45/90]s first-ply Nx under a registered maximum strain criterion",
-       "closed form (invariants)", 1e-10, "examples/10_plug_in_your_own")
+@check("V4", "[0/45/-45/90]s first-ply Nx under maximum strain against the hand calculation",
+       "closed form (invariants)", 1e-10, "test_first_ply_failure_under_max_strain_matches_hand_calculation")
 def _():
     el, st, h = CFRP.elastic, CFRP.strength, 1e-3
-
-    class MaxStrain(FailureCriterion):
-        name = "MaxStrain"
-
-        def evaluate(self, stress, strength):
-            s = np.asarray(stress, float)
-            e = el.compliance_matrix() @ (s if s.size == 6 else np.array([s[0], s[1], 0, 0, 0, s[2]]))
-            f = max(e[0] * el.E1 / (strength.Xt if e[0] >= 0 else -strength.Xc),
-                    e[1] * el.E2 / (strength.Yt if e[1] >= 0 else -strength.Yc), abs(e[5]) * el.G12 / strength.S12,
-                    abs(e[4]) * el.G13 / strength.S13, abs(e[3]) * el.G23 / strength.S23)
-            return FailureResult(self.name, f, 1.0 / f if f > 0 else np.inf, FailureMode.INTERACTIVE)
-
     d = 1.0 - el.v12 * el.v12 * el.E2 / el.E1
     Q11, Q22, Q12, Q66 = el.E1 / d, el.E2 / d, el.v12 * el.E2 / d, el.G12
     U1 = (3 * Q11 + 3 * Q22 + 2 * Q12 + 4 * Q66) / 8
@@ -885,7 +898,31 @@ def _():
     hand = min(st.Xt / el.E1 / ex, -st.Yc / el.E2 / ey, st.Yt / el.E2 / ex, -st.Xc / el.E1 / ey,
                st.Yt / el.E2 / ((ex + ey) / 2), st.S12 / el.G12 / (ex - ey))
     lam = Laminate.from_angles(CFRP, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3)
-    return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion=MaxStrain()).load_factor, hand)
+    return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion="max_strain").load_factor, hand)
+
+
+@check("V4", "example 10: [0/45/-45/90]s first-ply Nx under a registered fibre strain limit",
+       "closed form (invariants)", 1e-10, "examples/10_plug_in_your_own")
+def _():
+    limit, h = 3000e-6, 1e-3
+
+    class FibreStrainLimit(FailureCriterion):
+        name = "FibreStrainLimit"
+
+        def __init__(self, elastic=None):
+            self.elastic = elastic
+
+        def for_material(self, material):
+            return FibreStrainLimit(material.elastic)
+
+        def evaluate(self, stress, strength):
+            f = abs(self.elastic.compliance_matrix()[0, [0, 1, 5]] @ stress) / limit
+            return FailureResult(self.name, f, 1.0 / f if f > 0 else np.inf, FailureMode.FIBER_TENSION)
+
+    U1, _, _, U4 = stiffness_invariants(CFRP.elastic.reduced_stiffness())[:4]
+    hand = limit * h * (U1**2 - U4**2) / U1
+    lam = Laminate.from_angles(CFRP, [0, 45, -45, 90, 90, -45, 45, 0], 0.125e-3)
+    return rel(first_ply_failure(lam, N=[1.0, 0.0, 0.0], criterion=FibreStrainLimit()).load_factor, hand)
 
 
 @check("V4", "example 01: envelope radius along ±σ1, ±σ2 and τ12 equals Xt, Xc, Yt, Yc, S12 (five criteria)",
@@ -950,6 +987,14 @@ def _():
     return rel(f, [MaximumStressCriterion().evaluate(s, P_STRENGTH).index for s in STATES])
 
 
+@check("V5", "maximum strain exposure equals the scalar index", "independent computation", 1e-12,
+       "test_max_strain_matches_the_criterion_index")
+def _():
+    criterion = MaximumStrainCriterion(CFRP.elastic)
+    return rel(max_strain_exposure(STATES, P_STRENGTH, CFRP.elastic)[0],
+               [criterion.evaluate(s, P_STRENGTH).index for s in STATES])
+
+
 @check("V5", "Hashin tension modes: exposure = √(index of the 3D criterion)", "independent computation", 1e-12,
        "test_hashin_tension_modes_match_the_3d_criterion")
 def _():
@@ -984,6 +1029,19 @@ def _central_differences(name, s, h_rel=1e-6):
 def _():
     return max(rel(ply_exposure_gradients(s, P_STRENGTH, ("tsai_wu",))["tsai_wu_gradient"],
                    _central_differences("tsai_wu", s)) for s in STATES)
+
+
+@check("V5", "maximum strain gradient against central differences, and g·σ = f, eight states", "finite differences", 1e-6,
+       "test_max_strain_gradient_matches_central_differences")
+def _():
+    f, g, _ = max_strain_exposure_gradient(STATES, P_STRENGTH, CFRP.elastic)
+    h = 1e-6 * np.abs(STATES).max(axis=1)
+    fd = np.zeros_like(g)
+    for i in range(6):
+        d = np.outer(h, np.eye(6)[i])
+        fd[:, i] = (max_strain_exposure(STATES + d, P_STRENGTH, CFRP.elastic)[0]
+                    - max_strain_exposure(STATES - d, P_STRENGTH, CFRP.elastic)[0]) / (2 * h)
+    return max(max(rel(a, b) for a, b in zip(g, fd)), rel(np.einsum("ni,ni->n", g, STATES), f))
 
 
 @check("V5", "Puck gradient against central differences, states away from a switch", "finite differences", 1e-5,

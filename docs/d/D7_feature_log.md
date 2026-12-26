@@ -29,6 +29,7 @@ the pull request.
 | FD-019 | Array exposures per failure mode, `max_stress_mode_exposures` and `hashin_mode_exposures`, and the Tsai–Hill array exposure `tsai_hill_exposure` | [R9](../r/R9_failure.md) | `tests/test_ply_exposure.py` | #141 | next |
 | FD-020 | Enrichment strains in the ply recovery: `ply_stress_strain` takes the full RZT or layerwise `section` and its amplitude gradients `grad_a` (#39) | [R8](../r/R8_ply_recovery.md) | [V6](../v/V6_pagano_recovery.md) | #137 | next |
 | FD-021 | Interlaminar stresses from 3D equilibrium: `interlaminar_stress` and `interlaminar_stress_from_resultants` give τyz, τxz and σz through any laminate from strain or resultant gradients (#38) | [R8](../r/R8_ply_recovery.md) | [V6](../v/V6_pagano_recovery.md) | #143 | next |
+| FD-022 | Maximum strain criterion: `MaximumStrainCriterion`, registered as `"max_strain"`, `max_strain_exposure` and its gradient, and `FailureCriterion.for_material`, which gives a criterion each ply's material | [R9](../r/R9_failure.md) | [V4](../v/V4_failure_criteria.md), [V5](../v/V5_exposures.md) | #145 | next |
 
 Earlier features, from before the split, are in the
 [changelog](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/CHANGELOG.md)
