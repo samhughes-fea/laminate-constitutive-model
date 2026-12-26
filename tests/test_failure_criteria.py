@@ -116,6 +116,51 @@ def test_delamination_onset_ignores_compression_by_default():
         DelaminationOnsetCriterion(-1.0)
 
 
+def test_shear_enhancement_raises_both_shear_strengths_under_compression():
+    criterion = DelaminationOnsetCriterion(shear_enhancement=0.5)
+    closing = criterion.evaluate(voigt(s3=-50e6, t13=30e6, t23=20e6), S)
+    assert closing.index == pytest.approx((30 / (75 + 25)) ** 2 + (20 / (50 + 25)) ** 2, rel=1e-12)
+    # in tension, and with the option off, the criterion is the plain quadratic one
+    for s3, eta in ((22.5e6, 0.5), (-50e6, 0.0)):
+        stress = voigt(s3=s3, t13=30e6, t23=20e6)
+        result = DelaminationOnsetCriterion(shear_enhancement=eta).evaluate(stress, S)
+        assert result == DelaminationOnsetCriterion().evaluate(stress, S)
+    for bad in (-0.1, np.inf, np.nan):
+        with pytest.raises(ValueError):
+            DelaminationOnsetCriterion(shear_enhancement=bad)
+
+
+def test_shear_enhancement_strength_ratio():
+    criterion = DelaminationOnsetCriterion(shear_enhancement=0.3)
+    # one shear stress: R t = S + eta R p, so R = S / (t - eta p)
+    single = criterion.evaluate(voigt(s3=-50e6, t13=60e6), S)
+    assert single.strength_ratio == pytest.approx(75 / (60 - 15), rel=1e-12)
+    # shear that grows no faster than the strength never fails
+    assert criterion.evaluate(voigt(s3=-100e6, t13=30e6), S).strength_ratio == np.inf
+    assert criterion.evaluate(voigt(s3=-100e6), S).strength_ratio == np.inf
+    # both shears, with and without the compression weight: R sigma is on the surface
+    for weight in (0.0, 0.5):
+        both = DelaminationOnsetCriterion(weight, shear_enhancement=0.3)
+        for s3 in (-1.0, -20e6, -100e6):
+            stress = voigt(s3=s3, t13=60e6, t23=-35e6)
+            ratio = both.evaluate(stress, S).strength_ratio
+            assert both.evaluate(ratio * stress, S).index == pytest.approx(1.0, rel=1e-12)
+
+
+def test_shear_enhancement_matches_measured_strengths():
+    # Li, Deng, Zhao and Duan (2020), Table 4: compression and shear stress at failure [MPa]
+    compression = np.array([0.8575, 5.928, 13.5426, 20.6275, 26.3866])
+    shear = np.array([35.4505, 37.4642, 41.0625, 44.6023, 49.4291])
+    # the coefficient and S13 from the two ends; the three states between are predicted
+    eta = (shear[-1] - shear[0]) / (compression[-1] - compression[0])
+    s13 = (shear[0] - eta * compression[0]) * 1e6
+    strength = StrengthProperties3D(1500e6, 1200e6, 40e6, 200e6, 70e6, S13=s13, S23=s13)
+    criterion = DelaminationOnsetCriterion(shear_enhancement=eta)
+    for p, t in zip(compression[1:-1], shear[1:-1], strict=True):
+        index = criterion.evaluate(voigt(s3=-p * 1e6, t13=t * 1e6), strength).index
+        assert np.sqrt(index) == pytest.approx(1.0, abs=0.05)
+
+
 @pytest.mark.parametrize("variant", ["2d", "3d"])
 def test_hashin_strength_ratio_under_transverse_compression_below_yc(variant):
     # FC-001: the matrix-compression index is negative for small |s2|, but the load

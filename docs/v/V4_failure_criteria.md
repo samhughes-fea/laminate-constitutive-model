@@ -46,6 +46,12 @@ $S_{23} = 80$ MPa, Puck's $R_{\perp\perp}^A$ for the default parameters.
   plane of three 3D stress states of IM7/8552, one with two nearly equal maxima over
   $\theta$ and one with its plane close to 90°. The check uses
   $p_{\perp\parallel}^+ = 0.35$ and $p_{\perp\parallel}^- = p_{\perp\perp} = 0.30$.
+- **Measured shear strength under compression.** {cite:t}`lideng2020` test pultruded
+  carbon/vinyl ester double-notch specimens under a clamping stress and give the normal
+  and shear stress at failure, with the clamp's friction taken out by a finite element
+  model (their Table 4). Five of the seven states are in compression, from 0.9 to
+  26.4 MPa. $S_{13} = 34.98$ MPa and $\eta = 0.55$ come from the first and last, and
+  (R9.21) then predicts the three between.
 - **First-ply failure.** {cite:t}`kaw2006` finds the Tsai–Wu first-ply failure of
   a T300/5208 $[0/90/0]$ laminate with 5 mm plies, cooled by 75 K and then loaded
   by $N_x$: the 90° ply fails at $N_x = 4.278762324$ MN/m and the 0° plies would at
@@ -61,7 +67,8 @@ $S_{23} = 80$ MPa, Puck's $R_{\perp\perp}^A$ for the default parameters.
 The Puck mode C exposure and angle carry the error of the 1° search and its
 parabolic refinement (R9.13), and Kaw's first-ply failure loads the ten figures he
 prints. The other published values agree to the figures printed, or for Hashin to the
-reading of the plot; the remaining checks agree to round-off.
+reading of the plot. The measured shear strengths are predicted 2 to 4 % high, which is
+the departure of the tests from a straight line. The remaining checks agree to round-off.
 
 Three points about the published cases:
 

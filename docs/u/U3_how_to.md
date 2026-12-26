@@ -307,6 +307,29 @@ The allowable strains are strength / modulus. For measured ones, pass a
 more than the strengths overrides `for_material`, which receives each ply's
 `MaterialCard`; [example 10](../examples/10_plug_in_your_own.md) does so.
 
+## Count the shear strength gained under a clamp
+
+Through-thickness compression makes an interface stronger in shear. The delamination
+criterion ignores this unless you give it the measured rise in shear strength per unit
+of compression [R9]:
+
+```python
+criterion = DelaminationOnsetCriterion(shear_enhancement=0.3)     # yours: measured for the material
+result = criterion.evaluate([0.0, 0.0, -50e6, 0.0, 90e6, 0.0], card.strength)
+```
+
+| Material | Published value |
+|---|---|
+| glass/epoxy | 0.74 ({cite:t}`li2008`, as quoted by {cite:t}`gan2013`) |
+| carbon/epoxy | 0.65 (the same) |
+| IM7/8552 carbon/epoxy | 0.3 ({cite:t}`gan2013`, as used by {cite:t}`gordon2021`) |
+
+The values differ by more than a factor of two, so take one from tests on your own
+material, and only within the compression that was tested. If the clamping stress stays
+fixed while the shear grows, use `1 / sqrt(result.index)` as the reserve on the shear:
+`strength_ratio` scales both together, and is infinite when the strength rises faster than
+the shear. Give the lowest clamping stress you can rely on, after any loss of bolt preload.
+
 ## Evaluate many stress states at once
 
 The array exposures take stresses of shape `(..., 6)` and return arrays of the same

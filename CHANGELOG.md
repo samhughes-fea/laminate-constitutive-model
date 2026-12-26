@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `DelaminationOnsetCriterion(shear_enhancement=...)`: through-thickness compression raises both interlaminar shear strengths by a measured coefficient times the compression (R9 Section 3.6), for bolted and clamped regions. It is 0 by default, and results without it are unchanged. The strength ratio is solved exactly, and is infinite when the strength rises faster than the shear. With the coefficient fitted to two measured strengths, the three between are predicted within 4 % (V4). The API snapshot records the new argument (#153, #154).
+
 ## [0.13.0] - 2026-12-26
 
 ### Added
