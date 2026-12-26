@@ -444,10 +444,10 @@ position, criterion and the mode at the failure stress are returned.
    The other exposures are not differentiable where the governing mode, a stress
    sign or the Puck fracture plane changes; there the gradient is that of one side,
    and the mode gap is zero.
-7. **Through-thickness stresses.** The shell recovery of R8 gives no $\sigma_3$, and
-   its transverse shear stresses are those of the kinematic theory. For
-   delamination onset the through-thickness stresses should come from an
-   equilibrium recovery or from R10.
+7. **Through-thickness stresses.** `ply_stress_strain` (R8) gives no $\sigma_3$, and
+   the transverse shear stresses of R8 Section 3.5 are those of the kinematic theory. For
+   delamination onset take the through-thickness stresses from the equilibrium
+   recovery of R8 Section 3.7 (`interlaminar_stress`) or from R10.
 8. **First-ply failure is in plane stress.** `first_ply_failure` uses the CLPT ply
    stresses of R8, so 3D criteria see $\sigma_3 = \tau_{23} = \tau_{13} = 0$ and
    delamination onset never governs. It predicts the first ply to fail, not the

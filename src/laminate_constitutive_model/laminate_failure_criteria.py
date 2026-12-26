@@ -455,7 +455,7 @@ class DelaminationOnsetCriterion(FailureCriterion):
     Only tensile through-thickness stress opens an interface; by default
     compression is ignored. With ``compression_factor`` > 0, compression adds
     ``compression_factor * (s3 / Zc)^2``. The through-thickness stresses should
-    come from an equilibrium-based recovery: the constitutive shell stresses have
+    come from equilibrium (``interlaminar_stress``): the constitutive shell stresses have
     no s3 and, under FSDT, a poor interlaminar shear [R9].
 
     With ``shear_enhancement`` > 0, compression also raises both shear strengths,
