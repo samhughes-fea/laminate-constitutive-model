@@ -24,6 +24,8 @@ Free edges      FreeEdge (stresses next to a straight free edge, averaged over a
                 rate of an edge delamination and its modes); coupled_delamination_onset
                 (onset by strength and energy together); InterlaminarToughness and
                 benzeggagh_kenane (toughness under mixed modes)
+Cohesive law    CohesiveLaw (traction, damage and tangent of a ply interface as it opens and
+                slides, up to separation); the caller stores the damage
 Derivatives     layup sensitivities per degree of ply angle and per metre of ply
                 thickness: rotate_stiffness_3d_derivative,
                 transform_reduced_stiffness_derivative, rotate_strain_3d_derivative,
@@ -86,6 +88,7 @@ from .laminate_ply_exposure import (
     tsai_wu_exposure,
     tsai_wu_exposure_gradient,
 )
+from .laminate_cohesive import CohesiveLaw, CohesiveResponse
 from .laminate_damping import DampingProperties
 from .laminate_derivatives import (
     FIXED_SURFACES,

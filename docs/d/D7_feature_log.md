@@ -34,6 +34,7 @@ the pull request.
 | FD-024 | Interlaminar shear strength that rises under through-thickness compression: `shear_enhancement` on `DelaminationOnsetCriterion`, off by default (#153) | [R9](../r/R9_failure.md) | [V4](../v/V4_failure_criteria.md) | #154 | next |
 | FD-025 | `DelaminatedEdge`: energy release rate of an edge delamination, long or of a given length, by mode; `InterlaminarToughness` and `benzeggagh_kenane`: toughness under mixed modes | [R14](../r/R14_edge_delamination.md) | [V10](../v/V10_edge_delamination.md) | #159 | next |
 | FD-026 | `coupled_delamination_onset`: load and first length of an edge delamination by strength and energy together (Leguillon) | [R15](../r/R15_coupled_onset.md) | [V11](../v/V11_coupled_onset.md) | #163 | next |
+| FD-029 | `CohesiveLaw`: bilinear cohesive law of a ply interface with a mixed-mode toughness; traction, damage and tangent (#162) | [R18](../r/R18_cohesive_law.md) | [V14](../v/V14_cohesive_law.md) | #164 | next |
 
 Earlier features, from before the split, are in the
 [changelog](https://github.com/samhughes-fea/laminate-constitutive-model/blob/main/CHANGELOG.md)

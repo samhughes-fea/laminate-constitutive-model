@@ -27,6 +27,7 @@ sys.path.insert(0, str(ROOT / "src"))
 from laminate_constitutive_model import (  # noqa: E402
     AnisotropicProperties3D,
     CLPTModel,
+    CohesiveLaw,
     DampingProperties,
     DelaminatedEdge,
     DelaminationOnsetCriterion,
@@ -60,6 +61,7 @@ from laminate_constitutive_model import (  # noqa: E402
     TsaiWuCriterion,
     abd_derivatives,
     bending_constants,
+    benzeggagh_kenane,
     coupled_delamination_onset,
     create_default_library,
     equilibrium_shear_correction,
@@ -2016,6 +2018,110 @@ def _():
     G = [DelaminatedEdge(lam, 0, length=a, elements_per_ply=16).solve([1e-3, 0.0, 0.0]).energy_release_rate(a).total[0]
          for a in length]
     return abs(np.polyfit(np.log(length), np.log(G), 1)[0] - (1.0 - 2.0 * 0.170))
+
+
+# --- V14 Cohesive law of a ply interface ------------------------------------------------
+
+COHESIVE = {name: CohesiveLaw(InterlaminarToughness(*values), 45e6, 75e6, 1e14) for name, values in (
+    ("harper", (212.5, 1150.0, 1.12)), ("camanho", (240.0, 740.0, 2.1)), ("below one", (200.0, 900.0, 0.8)))}
+
+
+def _separation(law, ratio, length, angle=0.6):
+    """Separations of the given lengths whose energy has the shear share ``ratio``."""
+    shear, opening = np.sqrt(ratio / law.shear_stiffness), np.sqrt((1.0 - ratio) / law.stiffness)
+    u = np.array([shear * np.cos(angle), shear * np.sin(angle), opening])
+    return np.multiply.outer(length, u / np.linalg.norm(u))
+
+
+def _path_work(law, path):
+    """Work done along a path, with the damage handed from point to point."""
+    damage, traction = 0.0, []
+    for delta in path:
+        response = law.evaluate(delta, damage)
+        damage = response.damage
+        traction.append(response.traction)
+    traction = np.array(traction)
+    return np.sum(0.5 * (traction[1:] + traction[:-1]) * np.diff(path, axis=0))
+
+
+def _enclosed(law, ratios):
+    """Energy enclosed at each mode ratio, from the corners of the bilinear curve and points between."""
+    out = []
+    for b in ratios:
+        onset, failure = law.separations(b)
+        out.append(_path_work(law, _separation(law, b, np.concatenate([[0.0], np.linspace(onset, failure, 21)]))))
+    return out
+
+
+@check("V14", "energy enclosed at eleven mode ratios, three sets of toughness", "Benzeggagh-Kenane (R14.10)", 1e-12,
+       "test_enclosed_energy_is_the_toughness")
+def _():
+    ratios = np.linspace(0.0, 1.0, 11)
+    return max(np.abs(np.array(_enclosed(law, ratios)) / benzeggagh_kenane(ratios, law.toughness) - 1.0).max()
+               for law in COHESIVE.values())
+
+
+@check("V14", "pure modes: separation at failure", "Harper and Hallett (2015), 2G/σ from Table 1", 1e-12,
+       "test_pure_modes_match_harper_and_hallett")
+def _():
+    return rel(COHESIVE["harper"].separations([0.0, 1.0])[1], [2 * 212.5 / 45e6, 2 * 1150.0 / 75e6])
+
+
+@check("V14", "pure modes: peak traction", "Harper and Hallett (2015), Table 1", 1e-12,
+       "test_pure_modes_match_harper_and_hallett")
+def _():
+    law = COHESIVE["harper"]
+    onset = law.separations([0.0, 1.0])[0]
+    return rel(np.linalg.norm(law.evaluate([[0.0, 0.0, onset[0]], [onset[1], 0.0, 0.0]]).traction, axis=1), [45e6, 75e6])
+
+
+@check("V14", "index of the delamination criterion at onset, eleven mode ratios, three sets of toughness",
+       "quadratic criterion (R9)", 1e-9, "test_onset_is_the_quadratic_criterion")
+def _():
+    strengths = StrengthProperties3D(Xt=1e9, Xc=1e9, Yt=1e8, Yc=1e8, S12=1e8, Zt=45e6, S13=75e6, S23=75e6)
+    errs = []
+    for law in COHESIVE.values():
+        for b in np.linspace(0.0, 1.0, 11):
+            t = law.evaluate(_separation(law, b, float(law.separations(b)[0]) * (1.0 - 1e-12))).traction
+            index = DelaminationOnsetCriterion().evaluate(np.array([0.0, 0.0, t[2], t[1], t[0], 0.0]), strengths).index
+            errs.append(abs(index - 1.0))
+    return max(errs)
+
+
+@check("V14", "tangent at 2000 random separations, relative to the normal stiffness", "central differences", 1e-7,
+       "test_tangent_matches_central_differences")
+def _():
+    rng, h, errs = np.random.default_rng(0), 1e-12, []
+    delta = rng.uniform(-1.0, 1.0, (2000, 3)) * [12e-6, 12e-6, 8e-6]
+    before = rng.uniform(0.0, 0.99, 2000) * (rng.random(2000) < 0.5)
+    for law in COHESIVE.values():
+        numeric = np.stack([(law.evaluate(delta + h * e, before).traction - law.evaluate(delta - h * e, before).traction)
+                            / (2.0 * h) for e in np.eye(3)], axis=-1)
+        errs.append(np.abs(law.evaluate(delta, before).tangent - numeric).max() / law.stiffness)
+    return max(errs)
+
+
+@check("V14", "opened to a damage of 0.5, 0.9 or 0.97, closed, then slid apart: work done", "weighted toughness (R18.9)",
+       1e-10, "test_switching_pure_modes_costs_the_weighted_toughness")
+def _():
+    errs = []
+    for law in COHESIVE.values():
+        (open_0, slide_0), (_, slide_1) = law.separations([0.0, 1.0])
+        rho = open_0 / law.separations(0.0)[1]
+        for d in (0.5, 0.9, 0.97):
+            grown = 1.0 / (1.0 - d * (1.0 - rho))
+            path = np.vstack([_separation(law, 0.0, np.array([0.0, open_0, open_0 * grown, 0.0])),
+                              _separation(law, 1.0, np.array([slide_0 * grown, slide_1]))])
+            share = rho * d * grown
+            errs.append(rel(_path_work(law, path), law.toughness.G_Ic * share + law.toughness.G_IIc * (1.0 - share)))
+    return max(errs)
+
+
+@check("V14", "example 18: energy enclosed at 21 mode ratios", "Benzeggagh-Kenane (R14.10)", 1e-10,
+       "examples/18_cohesive_law")
+def _():
+    law, ratios = COHESIVE["harper"], np.linspace(0.0, 1.0, 21)
+    return rel(_enclosed(law, ratios), benzeggagh_kenane(ratios, law.toughness))
 
 
 def write_theory_grid() -> None:

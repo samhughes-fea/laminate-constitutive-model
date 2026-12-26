@@ -112,6 +112,11 @@ table in the same change.
 | $B$ | Shear share of the energy release rate | – | (R14.9) |
 | $\bar G$; $R_\sigma^*, R_G$ | Mean energy release rate over a length; load factors of the stress and energy conditions (in R15) | J/m²; – | (R15.1) to (R15.3) |
 | $G_c, G_{\mathrm{I}c}, G_{\mathrm{II}c}$; $\eta$ | Toughness, mixed and pure-mode; Benzeggagh–Kenane exponent | J/m²; – | (R14.10) |
+| $\boldsymbol\delta = [\delta_1, \delta_2, \delta_n]$; $\delta_s$ | Separation of an interface: sliding, sliding, opening; total sliding (in R18) | m | [R18](R18_cohesive_law.md) |
+| $\mathbf{T}$; $K_n, K_s$ | Traction of an interface; initial stiffness, normal and shear | Pa; N/m³ | (R18.2), (R18.4) |
+| $d$; $f$; $\rho$; $D$ | Damage; onset index; onset energy over toughness; share of the toughness spent (in R18) | – | (R18.5) to (R18.9) |
+| $\psi, \psi_0$ | Stored energy of an interface, damaged and undamaged | J/m² | (R18.1) |
+| $\lambda_c, \lambda_f$ | Length of the separation at onset and at failure (in R18) | m | (R18.8) |
 
 ## Bibliography
 

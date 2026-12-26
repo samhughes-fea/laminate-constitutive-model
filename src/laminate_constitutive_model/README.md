@@ -22,6 +22,9 @@ from laminate_constitutive_model import Laminate, create_default_library, integr
 | `laminate_ply_exposure.py` | array exposures | R9 |
 | `laminate_elasticity_3d.py` | `PaganoPlate` | R10 |
 | `laminate_free_edge.py` | `FreeEdge`: stresses and delamination onset at a free edge | R13 |
+| `laminate_edge_delamination.py` | `DelaminatedEdge`: energy release rate of an edge delamination | R14 |
+| `laminate_fracture.py` | `InterlaminarToughness`, `benzeggagh_kenane` | R14 |
+| `laminate_cohesive.py` | `CohesiveLaw`: traction against separation of a ply interface | R18 |
 | `stage_log.py` | wall-clock stage reports (internal) | |
 
 Manual: <https://samhughes-fea.github.io/laminate-constitutive-model/>; the API

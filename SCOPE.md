@@ -20,6 +20,8 @@ and laminates, on its own.
 - Stress fields near a laminate's edge that depend only on the laminates, the
   distance and the loads: a straight free edge and the energy release rate
   there, and later holes and ply drops ([decision 0005](docs/decisions/0005-edge-stress-fields.md)).
+- The cohesive law of the interface between two plies, at a point: traction, damage and
+  tangent for a separation and a damage the caller stores ([decision 0006](docs/decisions/0006-cohesive-law.md)).
 - Exact elasticity solutions used as benchmarks (Pagano's plate).
 
 ## Out of scope
@@ -32,7 +34,7 @@ and laminates, on its own.
 | Measured, fitted or published material cards of record | a materials or blade database, converted and passed in by the caller |
 | Cross-section stiffness of a whole section | [anisotropic-section-model](https://github.com/samhughes-fea/anisotropic-section-model) |
 | Beam solvers | [1d-fem](https://github.com/samhughes-fea/1d-fem) |
-| Cohesive elements and crack growth simulation | [shell-fem](https://github.com/samhughes-fea/shell-fem), once its own record allows them; the cohesive law they would use is planned here ([decision 0006](docs/decisions/0006-cohesive-law.md)) |
+| Cohesive elements and crack growth simulation | [shell-fem](https://github.com/samhughes-fea/shell-fem), once its own record allows them; the cohesive law they would use is here ([decision 0006](docs/decisions/0006-cohesive-law.md)) |
 | Delamination fatigue: onset and crack growth rate | a separate fatigue repository, which takes the energy release rates and toughness from here ([decision 0006](docs/decisions/0006-cohesive-law.md)) |
 | Ply fatigue and constant-life diagrams | Not in the suite ([decision 0002](docs/decisions/0002-no-fatigue.md)) |
 | Progressive damage and stiffness degradation of plies | Not in the suite ([decision 0003](docs/decisions/0003-no-progressive-damage.md)) |

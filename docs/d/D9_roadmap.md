@@ -32,12 +32,10 @@ holds the live state; this page says why.
   now have a published reference case ([V3](../v/V3_hygrothermal.md),
   [V4](../v/V4_failure_criteria.md)). Delamination onset has one for the shear strength
   under compression only.
-- **Cohesive law of a ply interface** ([0006](../decisions/0006-cohesive-law.md)). It
-  starts once the energy release rate at a free edge and its mixed-mode toughness are
-  merged. Checks: the enclosed energy equals the toughness at every mode ratio, the
-  tangent matches finite differences, damage never falls, and the pure modes match the
-  constants of Harper and Hallett (2015). Nothing uses it until shell-fem has cohesive
-  elements.
+- **Cohesive elements.** The cohesive law of a ply interface is in
+  ([R18](../r/R18_cohesive_law.md), [0006](../decisions/0006-cohesive-law.md)). Nothing uses
+  it until shell-fem has cohesive elements, which its own scope must allow first. A measured
+  delamination load can be predicted only then.
 
 ## Not planned
 
