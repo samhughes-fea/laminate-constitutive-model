@@ -6,6 +6,7 @@ import pytest
 from laminate_constitutive_model import (
     HashinCriterion,
     MaterialStrength,
+    MaximumStrainCriterion,
     MaximumStressCriterion,
     PuckCriterion,
     PuckParameters,
@@ -15,6 +16,7 @@ from laminate_constitutive_model import (
     create_criterion,
     hashin_exposure,
     hashin_mode_exposures,
+    max_strain_exposure,
     max_stress_exposure,
     max_stress_mode_exposures,
     ply_exposure_gradients,
@@ -85,6 +87,20 @@ def test_tsai_wu_is_the_inverse_strength_ratio(interaction):
     f = tsai_wu_exposure(STATES, STRENGTH, interaction)
     for s, fk in zip(STATES, f):
         assert fk == pytest.approx(1.0 / criterion.evaluate(s, STRENGTH).strength_ratio, rel=1e-12)
+
+
+@pytest.mark.parametrize("through_thickness", [False, True])
+def test_max_strain_matches_the_criterion_index(cfrp, through_thickness):
+    f, mode = max_strain_exposure(STATES, STRENGTH, cfrp.elastic, through_thickness)
+    strain = STATES @ cfrp.elastic.compliance_matrix()
+    criterion = MaximumStrainCriterion(cfrp.elastic, through_thickness)
+    for s, e, fk, m in zip(STATES, strain, f, mode):
+        assert fk == pytest.approx(criterion.evaluate(s, STRENGTH).index, rel=1e-12)
+        k = ["11", "22", "33", "23", "13", "12"].index(m[1:3])
+        assert m[0] == ("e" if k < 3 else "g")
+        assert k >= 3 or m[3] == ("t" if e[k] > 0 else "c")
+    assert through_thickness or not any(m.startswith("e33") for m in mode)
+    assert np.array_equal(max_strain_exposure(STATES, MaterialStrength(STRENGTH), cfrp.elastic, through_thickness)[0], f)
 
 
 def test_max_stress_matches_the_criterion_index():

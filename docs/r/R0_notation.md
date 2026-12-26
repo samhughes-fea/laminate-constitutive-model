@@ -89,10 +89,13 @@ table in the same change.
 | $\mathbf{f}^{ht}$ | Generalised hygrothermal load | N/m, N | (R7.9) |
 | $\boldsymbol\varepsilon^m$ | Mechanical strain, $\boldsymbol\varepsilon - \boldsymbol\varepsilon^{ht}$ | – | [R8](R8_ply_recovery.md), (R8.2) |
 | $\boldsymbol\sigma'$ | Stress in material axes, $[\sigma_1, \sigma_2, \sigma_3, \tau_{23}, \tau_{13}, \tau_{12}]$ | Pa | (R8.3), [R9](R9_failure.md) |
+| $\boldsymbol\tau$; $\sigma_z$ | Interlaminar shear stress $[\tau_{yz}, \tau_{xz}]$; through-thickness normal stress | Pa | (R8.6) |
+| $\mathbf{d}$; $g$ | Divergence of the in-plane stress; its own divergence (in R8; in R10 $\mathbf{d}$ holds the amplitudes) | Pa/m; Pa/m² | (R8.6), (R8.7) |
 | $X_t, X_c, Y_t, Y_c, Z_t, Z_c$ | Tensile and compressive strengths along 1, 2 and 3 | Pa | R9 |
 | $S_{12}, S_{13}, S_{23}$ | Shear strengths | Pa | R9 |
 | $I$; $R$; $f$ | Failure index; strength ratio; exposure $1/R$ | – | (R9.1) |
 | $F_i, F_{ij}$ | Tsai–Wu strength tensors | 1/Pa, 1/Pa² | (R9.6) |
+| $\tilde{\boldsymbol\sigma}$; $\mathbf{P}$ | Equivalent stress of the maximum strain criterion; its matrix $s_{ij}/s_{ii}$, from the entries $s_{ij}$ of $\mathbf{S}$ | Pa; – | (R9.19) |
 | $\theta$; $\sigma_n, \tau_{nt}, \tau_{n1}$ | Puck action-plane angle; stresses on that plane | rad; Pa | (R9.11) |
 | $p_{\perp\parallel}^\pm, p_{\perp\perp}$ | Puck inclination parameters | – | (R9.13) |
 | $a, b$; $q_0$; $m, n$ | Plate dimensions; load amplitude; half-wave numbers (in R10; $p$ and $q$ there are $m\pi/a$ and $n\pi/b$) | m; Pa; – | [R10](R10_pagano.md) |

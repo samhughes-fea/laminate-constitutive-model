@@ -5,7 +5,8 @@
 Checks the material stiffness and rotations of [R1](../r/R1_materials.md), the ply
 stiffness of [R2](../r/R2_ply_stiffness.md), and the ABD matrix, its compliance,
 the laminate engineering constants and the load-to-strain solve of
-[R3](../r/R3_clpt_abd.md) against closed forms, independent routes to the same
+[R3](../r/R3_clpt_abd.md), and the general anisotropic stiffness and ply damping of
+R1 Sections 3.9 and 3.10, against closed forms, independent routes to the same
 matrix and a published example.
 
 ## Method
@@ -31,6 +32,17 @@ of computing the same matrix:
   invariant form (R2.10) at 37 angles from −90° to 90°, and against the plane
   stress condensation of the rotated 3D stiffness (R1.14); the 3D rotations
   against the identity $\mathbf{T}_\varepsilon^{-1} = \mathbf{T}_\sigma^\mathsf{T}$.
+- **General anisotropic stiffness (R1.23, R1.24).** An orthotropic $\mathbf{C}$ given
+  as a 6 × 6 matrix against its engineering constants; a $\mathbf{C}$ turned by 25°,
+  monoclinic about $z$, against the condensation of $\varepsilon_{33}$ by hand; a
+  $\mathbf{C}$ turned by $\theta$ and given as a material against the ply turned by
+  $\theta$; and a $[0/30]$ block smeared into one material, whose $\mathbf{A}$ must be
+  that of its plies ([example 15](../examples/15_general_stiffness.md)).
+- **Damping (R1.26 to R1.28).** One loss factor on every modulus must scale
+  $\mathbf{C}$, $\mathbf{Q}$ and $\mathbf{Q}_s$; the diagonal of $\mathbf{S}^*$ must
+  give each modulus its own loss factor; and the complex off-axis modulus from the
+  rotated $\mathbf{Q}^*$ must follow the off-axis formula of {cite:t}`jones1999` with
+  complex moduli, from 0° to 90° ([example 13](../examples/13_ply_damping.md)).
 
 ## Results
 
@@ -45,4 +57,6 @@ figures Kaw prints.
 ## Limits
 
 The checks are exact identities; they do not test the material data in the
-default library, which comes from the sources its cards cite.
+default library, which comes from the sources its cards cite. The damping checks
+confirm the complex-modulus algebra of R1, not that real plies have frequency-independent
+loss factors; no measured laminate damping is compared here.
