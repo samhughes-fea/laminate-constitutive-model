@@ -40,5 +40,5 @@ is this package; the finite elements, solver, meshing and blade models are
 | `composite_laminate_model.laminate_mechanics` | `laminate_constitutive_model` (import from the package) |
 | `FEAMesh`, `BladeBuilder` and the other finite-element names | `shell_fem` |
 
-The old name warned from 0.2.0 to 0.12.0 and was removed in the release after that;
+The old name warned from 0.2.0 to 0.12.0 and was removed in 0.13.0;
 importing it now raises `ModuleNotFoundError`.

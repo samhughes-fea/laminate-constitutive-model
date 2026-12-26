@@ -6,6 +6,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-26
+
 ### Added
 
 - `MaximumStrainCriterion`, registered as `"max_strain"`: each strain over its allowable, strength / modulus (R9 Section 3.11), with `max_strain_exposure` and `max_strain_exposure_gradient` for arrays of stress states. `first_ply_failure(..., criterion="max_strain")` takes the elastic constants of each ply, through the new `FailureCriterion.for_material(material)`, which any criterion can override and which returns the criterion itself by default. ε33 is checked only with `through_thickness=True`. Checked against Kaw's worked example (S = 21.66 MPa). Code that registers its own `"max_strain"` now needs `overwrite=True` or another name. Example 10 registers a design strain limit instead. The API snapshot records the new names (#37, #145).
