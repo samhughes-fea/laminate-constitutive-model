@@ -385,10 +385,10 @@ position, criterion and the mode at the failure stress are returned.
 |---|---|
 | (R9.1) | {py:class}`~laminate_constitutive_model.FailureResult` (`index`, `strength_ratio`, `mode`, `mode_indices`) |
 | (R9.2) | `laminate_ply_exposure._quadratic_exposure` |
-| (R9.3) | {py:class}`~laminate_constitutive_model.MaximumStressCriterion`, {py:func}`~laminate_constitutive_model.max_stress_exposure` |
-| (R9.4), (R9.5) | {py:class}`~laminate_constitutive_model.TsaiHillCriterion` |
+| (R9.3) | {py:class}`~laminate_constitutive_model.MaximumStressCriterion`, {py:func}`~laminate_constitutive_model.max_stress_exposure`, {py:func}`~laminate_constitutive_model.max_stress_mode_exposures` |
+| (R9.4), (R9.5) | {py:class}`~laminate_constitutive_model.TsaiHillCriterion`, {py:func}`~laminate_constitutive_model.tsai_hill_exposure` |
 | (R9.6)–(R9.8) | {py:class}`~laminate_constitutive_model.TsaiWuCriterion` and its {py:meth}`coefficients <laminate_constitutive_model.TsaiWuCriterion.coefficients>`, {py:func}`~laminate_constitutive_model.tsai_wu_exposure` |
-| (R9.9) | {py:class}`~laminate_constitutive_model.HashinCriterion` (`"2d"`, `"3d"`), {py:func}`~laminate_constitutive_model.hashin_exposure` |
+| (R9.9) | {py:class}`~laminate_constitutive_model.HashinCriterion` (`"2d"`, `"3d"`), {py:func}`~laminate_constitutive_model.hashin_exposure`, {py:func}`~laminate_constitutive_model.hashin_mode_exposures` |
 | (R9.10) | {py:class}`~laminate_constitutive_model.DelaminationOnsetCriterion` |
 | (R9.11)–(R9.13) | {py:func}`~laminate_constitutive_model.puck_exposure`, {py:class}`~laminate_constitutive_model.PuckCriterion`, {py:class}`~laminate_constitutive_model.PuckParameters` and its {py:meth}`R_TT <laminate_constitutive_model.PuckParameters.R_TT>` |
 | Section 3.8 | {py:func}`~laminate_constitutive_model.ply_exposures`, {py:class}`~laminate_constitutive_model.MaterialStrength` |
@@ -438,6 +438,8 @@ These results are checked by `tests/test_failure_criteria.py`,
 | (R9.1) | the stress scaled by $R$ lies on the failure surface | `test_strength_ratio_scales_to_failure_surface` |
 | (R9.3) | the governing mode and its index | `test_max_stress_reports_governing_mode`, `test_max_stress_matches_the_criterion_index` |
 | (R9.5) | the plane stress form of Tsai–Hill | `test_tsai_hill_reduces_to_plane_stress_form` |
+| (R9.2), (R9.5) | the Tsai–Hill exposure is $1/R$ | `test_tsai_hill_is_the_inverse_strength_ratio` |
+| (R9.3), (R9.9) | the largest mode exposure is the exposure, and a mode with the other stress sign is 0 | `test_modes_envelope_to_the_exposure` |
 | (R9.8) | the Hoffman and textbook interaction terms | `test_hoffman_interaction_coefficient` |
 | (R9.2) | the Tsai–Wu exposure is $1/R$ for each interaction | `test_tsai_wu_is_the_inverse_strength_ratio` |
 | (R9.9) | the Hashin modes, the plane stress compression mode, and the array form | `test_hashin_mode_identification`, `test_hashin_2d_matrix_compression_formula`, `test_hashin_tension_modes_match_the_3d_criterion` |
