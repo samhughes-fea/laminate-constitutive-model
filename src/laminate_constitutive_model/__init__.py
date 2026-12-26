@@ -21,7 +21,8 @@ Failure         MaximumStressCriterion, MaximumStrainCriterion, TsaiHillCriterio
                 (ply_exposure_gradients)
 Free edges      FreeEdge (stresses next to a straight free edge, averaged over a distance,
                 and delamination onset at every interface); DelaminatedEdge (energy release
-                rate of an edge delamination and its modes); InterlaminarToughness and
+                rate of an edge delamination and its modes); coupled_delamination_onset
+                (onset by strength and energy together); InterlaminarToughness and
                 benzeggagh_kenane (toughness under mixed modes)
 Cohesive law    CohesiveLaw (traction, damage and tangent of a ply interface as it opens and
                 slides, up to separation); the caller stores the damage
@@ -103,6 +104,7 @@ from .laminate_derivatives import (
     transverse_shear_derivatives,
 )
 from .laminate_edge_delamination import DelaminatedEdge, DelaminatedEdgeField, EnergyReleaseRate
+from .laminate_edge_onset import CoupledOnset, coupled_delamination_onset
 from .laminate_elasticity_3d import PaganoPlate, PaganoProfile
 from .laminate_fracture import InterlaminarToughness, benzeggagh_kenane
 from .laminate_free_edge import EdgeDelamination, FreeEdge, FreeEdgeField, InterfaceStress

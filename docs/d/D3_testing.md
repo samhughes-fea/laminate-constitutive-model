@@ -52,6 +52,7 @@ Each file tests one module and backs the R and V pages named beside it.
 | `test_pagano.py` | Pagano's plate: published values, tractions, continuity, thin limit | R10 | V6 |
 | `test_navier.py` | the theories' Navier solutions and their errors against Pagano's plate | R10 | V7 |
 | `test_edge_delamination.py` | energy release rate of an edge delamination: published mode splits, laminate-theory energy, lengths; mixed-mode toughness | R14 | V10 |
+| `test_edge_onset.py` | coupled strength and energy onset: energy balance, thin and thick plies, the published singularity | R15 | V11 |
 | `test_cohesive.py` | cohesive law of an interface: enclosed energy, onset, history, compression, tangent | R18 | V14 |
 | `test_free_edge.py` | free-edge stresses: a section mesh, a published fit, equilibrium, invariance, onset | R13 | V9 |
 | `test_import_boundary.py` | NumPy only, no suite imports, the old package name | [D1](D1_architecture.md) | – |
@@ -83,7 +84,7 @@ annotates it, and never moves down.
 
 | Level | mypy settings | Modules |
 |-------|---------------|---------|
-| 3, strict | `disallow_untyped_defs`, `disallow_incomplete_defs`, `check_untyped_defs` | the package root, `_max_strain`, `_tsai_wu`, `laminate_cohesive`, `laminate_edge_delamination`, `laminate_elasticity_3d`, `laminate_fracture`, `laminate_free_edge`, `laminate_hygrothermal`, `laminate_hygrothermal_profile`, `laminate_materials`, `laminate_materials_3d`, `laminate_navier`, `stage_log` |
+| 3, strict | `disallow_untyped_defs`, `disallow_incomplete_defs`, `check_untyped_defs` | the package root, `_max_strain`, `_tsai_wu`, `laminate_cohesive`, `laminate_edge_delamination`, `laminate_edge_onset`, `laminate_elasticity_3d`, `laminate_fracture`, `laminate_free_edge`, `laminate_hygrothermal`, `laminate_hygrothermal_profile`, `laminate_materials`, `laminate_materials_3d`, `laminate_navier`, `stage_log` |
 | 2, checked bodies | `check_untyped_defs`, `warn_unused_ignores` | `laminate_analysis`, `laminate_failure_criteria`, `laminate_kinematics`, `laminate_mechanics`, `laminate_ply_exposure`, `laminate_temperature`, `laminate_theories` |
 | 1, default | annotated functions only | none |
 

@@ -487,12 +487,17 @@ class FreeEdgeField:
         ValueError
             If the distance is not positive, the laminate has one ply, or a ply has no strength.
         """
+        stress = self.interface_stress(averaging_distance, average=True)
+        index, ratio = self._check(stress, criterion)
+        return EdgeDelamination(float(averaging_distance), index, ratio, stress)
+
+    def _check(self, stress: InterfaceStress, criterion: Optional[FailureCriterion]) -> Tuple[np.ndarray, np.ndarray]:
+        """Index and strength ratio of every interface under ``stress``, the worse of its two plies."""
         plies = self._edge._laminate.plies
         if len(plies) < 2:
             raise ValueError("a laminate of one ply has no interface to delaminate")
         if any(p.material.strength is None for p in plies):
             raise ValueError("every ply needs a strength to check delamination")
-        stress = self.interface_stress(averaging_distance, average=True)
         check = criterion or DelaminationOnsetCriterion()
         index, ratio = np.zeros(len(plies) - 1), np.zeros(len(plies) - 1)
         for k in range(len(plies) - 1):
@@ -500,4 +505,4 @@ class FreeEdgeField:
                     for p, s in ((plies[k], stress.below), (plies[k + 1], stress.above))]
             index[k] = max(r.index for r in both)
             ratio[k] = min(r.strength_ratio for r in both)
-        return EdgeDelamination(float(averaging_distance), index, ratio, stress)
+        return index, ratio

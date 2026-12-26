@@ -110,6 +110,7 @@ table in the same change.
 | $s$; $\ell_c$; $\boldsymbol\delta$ | Length of a delamination; closure length; opening of its faces (in R14) | m | (R14.2), (R14.8) |
 | $G_\mathrm{I}, G_\mathrm{II}, G_\mathrm{III}$; $G$ | Energy release rate in opening, shear and tearing; their sum | J/m² | (R14.8) |
 | $B$ | Shear share of the energy release rate | – | (R14.9) |
+| $\bar G$; $R_\sigma^*, R_G$ | Mean energy release rate over a length; load factors of the stress and energy conditions (in R15) | J/m²; – | (R15.1) to (R15.3) |
 | $G_c, G_{\mathrm{I}c}, G_{\mathrm{II}c}$; $\eta$ | Toughness, mixed and pure-mode; Benzeggagh–Kenane exponent | J/m²; – | (R14.10) |
 | $\boldsymbol\delta = [\delta_1, \delta_2, \delta_n]$; $\delta_s$ | Separation of an interface: sliding, sliding, opening; total sliding (in R18) | m | [R18](R18_cohesive_law.md) |
 | $\mathbf{T}$; $K_n, K_s$ | Traction of an interface; initial stiffness, normal and shear | Pa; N/m³ | (R18.2), (R18.4) |

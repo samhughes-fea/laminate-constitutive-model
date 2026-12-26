@@ -34,6 +34,11 @@
   "members": {},
   "signature": "(traction: 'np.ndarray', damage: 'np.ndarray', tangent: 'np.ndarray', mode_ratio: 'np.ndarray') -> None"
  },
+ "laminate_constitutive_model.CoupledOnset": {
+  "kind": "class",
+  "members": {},
+  "signature": "(interfaces: 'Tuple[int, ...]', strength_ratio: 'float', length: 'float', mode_ratio: 'float', overlap: 'bool', lengths: 'np.ndarray', stress_ratio: 'np.ndarray', energy_ratio: 'np.ndarray') -> None"
+ },
  "laminate_constitutive_model.DampingProperties": {
   "kind": "class",
   "members": {
@@ -603,6 +608,10 @@
  "laminate_constitutive_model.bond_matrix_3d": {
   "kind": "function",
   "signature": "(R: 'ArrayLike') -> 'np.ndarray'"
+ },
+ "laminate_constitutive_model.coupled_delamination_onset": {
+  "kind": "function",
+  "signature": "(laminate: 'Laminate', interfaces: 'Union[int, Sequence[int]]', toughness: 'InterlaminarToughness', eps0: 'ArrayLike', kappa: 'ArrayLike' = (0.0, 0.0, 0.0), *, closure_length: 'float', state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None, criterion: 'Optional[FailureCriterion]' = None, edge_angle: 'float' = 0.0, average: 'bool' = False, elements_per_ply: 'int' = 4) -> 'CoupledOnset'"
  },
  "laminate_constitutive_model.create_criterion": {
   "kind": "function",

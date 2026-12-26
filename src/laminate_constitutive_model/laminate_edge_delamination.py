@@ -10,6 +10,7 @@ closes the crack again over a short length, split into opening (I), shear across
 
 from __future__ import annotations
 
+from copy import copy
 from dataclasses import dataclass
 from typing import Callable, List, NamedTuple, Optional, Sequence, Tuple, Union
 
@@ -147,11 +148,24 @@ class DelaminatedEdge:
             raise ValueError(f"interfaces must be different numbers from 0 to {n - 2}")
         self._cracks = tuple(cracks)
         self._length = None if length is None else _distance(length, "length", True)
+        cuts = [0, *(k + 1 for k in cracks), n]
+        z = laminate.z_interfaces
+        self._edges = [
+            FreeEdge(Laminate(list(laminate.plies[a:b]), offset=0.5 * (z[a] + z[b])), self._whole.edge_angle,
+                     elements_per_ply=self._whole._per_ply)
+            for a, b in zip(cuts[:-1], cuts[1:])]
         self._assemble()
 
     laminate = property(lambda self: self._whole.laminate, doc="The laminate.")
     interfaces = property(lambda self: self._cracks, doc="The delaminated interfaces, from the bottom.")
     length = property(lambda self: self._length, doc="Length of the delamination [m]; ``None`` when long.")
+
+    def _with_length(self, length: float) -> "DelaminatedEdge":
+        """The same edge and interfaces with another length; the eigenproblems are not solved again."""
+        other = copy(self)
+        other._length = length
+        other._assemble()
+        return other
 
     def _assemble(self) -> None:
         """The sublaminates and the joined system of R14.4 to R14.6, factorised.
@@ -160,19 +174,18 @@ class DelaminatedEdge:
         solutions, four rigid motions and, at a finite length, its decaying ones from the edge.
         Displacements are in metres and forces per unit length in units of the whole laminate's stiffness.
         """
-        whole, lam = self._whole, self._whole.laminate
-        z, m = lam.z_interfaces, whole._per_ply
-        cuts = [0, *(k + 1 for k in self._cracks), lam.n_plies]
+        whole, m = self._whole, self._whole._per_ply
         self._parts: List[_Part] = []
         col = ahead = whole._U.shape[1]
-        for first, last in zip(cuts[:-1], cuts[1:]):
-            part = Laminate(list(lam.plies[first:last]), offset=0.5 * (z[first] + z[last]))
-            edge = FreeEdge(part, whole.edge_angle, elements_per_ply=m)
+        first = 0
+        for edge in self._edges:
+            last = first + edge.laminate.n_plies
             c = edge._U.shape[1]
             back = 0 if self._length is None else c
             self._parts.append(_Part(edge, slice(6 * m * first, 6 * m * last + 3), slice(col, col + c),
                                      slice(col + c, col + c + 4), slice(col + c + 4, col + c + 4 + back)))
             col += c + 4 + back
+            first = last
         size = whole._U.shape[0]
         joint, forces, face = [], np.zeros((size, col), complex), []
         forces[:, :ahead] = whole._F

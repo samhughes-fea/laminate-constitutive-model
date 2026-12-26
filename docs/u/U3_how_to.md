@@ -308,6 +308,19 @@ plies the split into modes depends on the closure length, so state it with the r
 quarter to a half of a ply is the usual choice [R14]. Where `G.overlap` is true the faces
 would pass through each other, and the split does not mean anything.
 
+## Find when an edge delamination starts, without an averaging distance
+
+```python
+onset = coupled_delamination_onset(laminate, 2, toughness, strain, curvature, state=state,
+                                   closure_length=0.25 * t_ply)
+onset.strength_ratio, onset.length, onset.mode_ratio
+```
+
+This needs the interlaminar strengths on the material card and an `InterlaminarToughness`, and
+asks for both to be exceeded over one length, which it finds [R15]. Prefer it to
+`FreeEdgeField.delamination` when ply thickness or layup differs from the tests behind an averaging
+distance. `strength_ratio` multiplies the whole state, cooling included. Check each interface that can delaminate.
+
 ## Follow an interface as it separates
 
 ```python

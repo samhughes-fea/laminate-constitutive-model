@@ -24,6 +24,7 @@ other manuals cite these documents by key, [R2], and their equations by number,
 | [R12](R12_layup_derivatives.md) | Layup derivatives: ply angle and ply thickness | `laminate_derivatives` | Written |
 | [R13](R13_free_edge.md) | Interlaminar stresses at a straight free edge | `FreeEdge` | Written |
 | [R14](R14_edge_delamination.md) | Energy release rate of an edge delamination, mixed-mode toughness | `DelaminatedEdge`, `benzeggagh_kenane` | Written |
+| [R15](R15_coupled_onset.md) | Onset of an edge delamination by strength and energy | `coupled_delamination_onset` | Written |
 | [R18](R18_cohesive_law.md) | Cohesive law of a ply interface | `CohesiveLaw` | Written |
 
 ```{toctree}
@@ -45,6 +46,7 @@ R11_theory_hierarchy
 R12_layup_derivatives
 R13_free_edge
 R14_edge_delamination
+R15_coupled_onset
 R18_cohesive_law
 ```
 

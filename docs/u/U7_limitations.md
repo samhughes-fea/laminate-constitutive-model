@@ -35,6 +35,8 @@
 - **Edge delaminations** have a straight front parallel to the edge and one length. The
   split into modes depends on the closure length between unlike plies. Contact of the
   faces, friction and fibre bridging are not modelled; nothing follows the growth [R14].
+- **The coupled onset criterion** has not been compared with measured onset loads here. It takes one
+  interface, or one group that delaminates together, per call, and some seconds for 10 plies or more [R15].
 - **Pagano's solution** covers simply supported cross-ply plates (plies at 0° and
   90°) under a sinusoidal load.
 - **Temperature dependence** is linear interpolation between tabulated cards, with
