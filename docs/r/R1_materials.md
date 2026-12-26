@@ -482,8 +482,8 @@ eigenvalues of $\mathbf{S}$. Angles are converted from degrees on entry.
 
 ## 7. Verification
 
-These results are checked by `tests/test_materials.py` and
-`tests/test_mechanics.py`; [V1](../v/V1_ply_laminate.md) lists each check with its measured error and tolerance.
+These results are checked by `tests/test_materials.py`, `tests/test_mechanics.py`,
+`tests/test_anisotropic_material.py` and `tests/test_damping.py`; [V1](../v/V1_ply_laminate.md) lists each check with its measured error and tolerance.
 
 | Result | Check | Test |
 |---|---|---|
@@ -497,7 +497,6 @@ These results are checked by `tests/test_materials.py` and
 | Section 3.9 | an orthotropic $\mathbf{C}$ given as general gives the same $\mathbf{C}$, $\mathbf{S}$, $\mathbf{Q}$, $\mathbf{Q}_s$, ABD, FSDT section, first-ply failure and Pagano and Navier results, to round-off; a non-symmetric or indefinite $\mathbf{C}$ is refused | `tests/test_anisotropic_material.py` |
 | (R1.23), (R1.24) | for a monoclinic $\mathbf{C}$, $\mathbf{Q}$ equals the condensation $C_{ij} - C_{i3}C_{3j}/C_{33}$ and $\mathbf{Q}_s$ the $[23, 13]$ block of $\mathbf{C}$ | `test_reduced_stiffness_of_monoclinic_c_matches_closed_form` |
 | (R1.14), (R1.25) | a turned orthotropic $\mathbf{C}$ given as a material gives the laminate stiffness of the turned ply; `Ply` refuses a $\mathbf{C}$ not monoclinic about $z$, Pagano and Navier one not orthotropic | `test_rotated_c_as_material_gives_the_rotated_ply_stiffness`, `test_ply_refuses_a_stiffness_not_monoclinic_about_z`, `test_pagano_and_navier_refuse_a_stiffness_that_is_not_orthotropic` |
-
 | (R1.26), (R1.27) | a uniform loss factor gives $\eta\mathbf{C}$, $\eta\mathbf{Q}$ and $\eta\mathbf{Q}_s$ with $\operatorname{Re}\mathbf{C}^* = \mathbf{C}$; each modulus carries its own loss factor; the shear terms give $\eta_{23}G_{23}$ exactly; $\mathbf{C}''$ is symmetric, positive definite and first order in the loss factors; it turns as $\mathbf{C}$ does | `tests/test_damping.py` |
 
 ## 8. References

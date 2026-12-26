@@ -13,6 +13,7 @@ is not a bug.
 | [FC-001](#fc-001) | failure | `HashinCriterion`: `strength_ratio` is inf under transverse compression below Yc | Fixed | [#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87) |
 | [FC-002](#fc-002) | failure | `ply_exposure_gradients`: Puck gradient differs from a central difference under transverse compression | Not a defect | [#83](https://github.com/samhughes-fea/laminate-constitutive-model/issues/83) |
 | [EX-001](#ex-001) | examples | Example 08's committed figure changes on every run | Fixed | [#103](https://github.com/samhughes-fea/laminate-constitutive-model/issues/103) |
+| [EX-002](#ex-002) | examples | The shared plot style is never applied to the example figures | Open | [#138](https://github.com/samhughes-fea/laminate-constitutive-model/issues/138) |
 | [PK-001](#pk-001) | packaging | The `v0.3.0` tag reports `__version__` 0.2.0 | Open | [#20](https://github.com/samhughes-fea/laminate-constitutive-model/issues/20) |
 
 Areas: `LM` laminate and kinematics, `MT` materials, `FC` failure, `EX` examples,
@@ -110,6 +111,19 @@ title printed their ratio, so every machine and run drew a different figure.
 **Fix.** The timing is printed, not drawn, and the figure keeps the exposure field
 and the gradient check. Verified by running the script twice: the two PNGs are
 byte-identical ([#104](https://github.com/samhughes-fea/laminate-constitutive-model/pull/104)).
+
+### EX-002
+
+**Status:** Open, found 2026-12-26 while adding examples 11 to 15.
+
+**Symptom.** The example figures have matplotlib's default grid, spines, title and
+legend style, not the shared one defined in `examples/_shared/plotting.py`.
+
+**Evidence.** `apply_style()` sets that style, and nothing calls it:
+`grep -rn apply_style examples` finds only its definition
+([#138](https://github.com/samhughes-fea/laminate-constitutive-model/issues/138)).
+The data and the colours of the figures are not affected. Applying the style changes
+every committed figure, so it is left for a pull request of its own.
 
 ## Packaging (PK)
 

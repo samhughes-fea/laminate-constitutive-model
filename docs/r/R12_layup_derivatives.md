@@ -309,7 +309,8 @@ thickness change does not enter: every choice gives the same derivative.
 
 ## 7. Verification
 
-These results are checked by `tests/test_layup_derivatives.py`. Each derivative is
+These results are checked by `tests/test_layup_derivatives.py`;
+[V8](../v/V8_layup_derivatives.md) lists the checks with their measured errors. Each derivative is
 compared with a central difference (step $10^{-2}$° for angles, $10^{-4}t_k$ for
 thicknesses) under the mixed tolerance
 $|d - d_{fd}| \le 10^{-6}(|d_{fd}| + \mathrm{scale})$, with scale the largest entry of
