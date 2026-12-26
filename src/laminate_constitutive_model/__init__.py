@@ -14,7 +14,8 @@ Kinematics      section stiffness of the through-thickness theories: integrate_a
                 CLPTModel, FSDTModel, RefinedZigZagModel, LayerwiseModel, in one
                 hierarchy (TheoryKinematics); create_section_model,
                 available_section_models, register_section_model
-Failure         MaximumStressCriterion, TsaiHillCriterion, TsaiWuCriterion, HashinCriterion,
+Failure         MaximumStressCriterion, MaximumStrainCriterion, TsaiHillCriterion,
+                TsaiWuCriterion, HashinCriterion, PuckCriterion,
                 DelaminationOnsetCriterion; register_criterion, create_criterion;
                 array exposures (ply_exposures) and their stress gradients
                 (ply_exposure_gradients)
@@ -48,6 +49,7 @@ from .laminate_failure_criteria import (
     FailureResult,
     DelaminationOnsetCriterion,
     HashinCriterion,
+    MaximumStrainCriterion,
     MaximumStressCriterion,
     PuckCriterion,
     TsaiHillCriterion,
@@ -64,6 +66,8 @@ from .laminate_ply_exposure import (
     hashin_exposure,
     hashin_exposure_gradient,
     hashin_mode_exposures,
+    max_strain_exposure,
+    max_strain_exposure_gradient,
     max_stress_exposure,
     max_stress_exposure_gradient,
     max_stress_mode_exposures,

@@ -10,14 +10,16 @@ before failure [R9].
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from enum import Enum
-from typing import Callable, Dict, Union
+from typing import Callable, Dict, Optional, Union
 
 import numpy as np
 
+from ._max_strain import equivalent_stress_matrix
 from ._tsai_wu import check_interaction, tsai_wu_coefficients
-from .laminate_materials_3d import StrengthProperties3D
+from .laminate_materials import MaterialCard
+from .laminate_materials_3d import ElasticMaterial3D, StrengthProperties3D
 
 
 class FailureMode(Enum):
@@ -123,6 +125,24 @@ class FailureCriterion(ABC):
             If ``stress`` has other than 3 or 6 components.
         """
 
+    def for_material(self, material: MaterialCard) -> FailureCriterion:
+        """The criterion to use for a ply of this material.
+
+        :func:`first_ply_failure` calls it for every ply. The base class returns the
+        criterion itself; override it when the criterion needs more of the ply than its
+        strengths, as :class:`MaximumStrainCriterion` needs the elastic constants.
+
+        Parameters
+        ----------
+        material : MaterialCard
+            The ply's material.
+
+        Returns
+        -------
+        FailureCriterion
+        """
+        return self
+
     def __repr__(self) -> str:
         return f"{type(self).__name__}()"
 
@@ -172,6 +192,95 @@ class MaximumStressCriterion(FailureCriterion):
         mode = FailureMode(mode_name) if index > 0.0 else FailureMode.NONE
         ratio = float("inf") if index == 0.0 else 1.0 / index
         return FailureResult(self.name, float(index), ratio, mode, ratios)
+
+
+class MaximumStrainCriterion(FailureCriterion):
+    """Maximum strain criterion, non-interactive: each strain against its allowable.
+
+    The strains are those the stress causes, ``e = S s`` with ``S`` the ply's
+    compliance, so a free thermal or moisture strain does not count. The allowables
+    are strength / modulus, ``Xt / E1``, ``Yc / E2``, ``S12 / G12`` and so on, which
+    takes the ply as linear elastic to failure. For measured allowables, pass strengths
+    of modulus times allowable. The index is linear in the load [R9].
+
+    Parameters
+    ----------
+    elastic : ElasticMaterial3D, optional
+        The ply's elastic law, such as ``MaterialCard.elastic``. Without it the
+        criterion takes the constants of each ply in :func:`first_ply_failure`, and
+        :meth:`evaluate` needs :meth:`for_material` first.
+    through_thickness : bool, optional
+        Also check e33 against ``Zt / E3`` and ``Zc / E3``. Default False, the usual
+        in-plane criterion: in plane stress e33 is a Poisson strain, and checking it
+        would fail a ply in transverse compression well below ``Yc``. Set it when
+        s33 matters: by default s33 counts only through the Poisson strains it causes.
+
+    Raises
+    ------
+    TypeError
+        If ``elastic`` has no compliance matrix.
+
+    Examples
+    --------
+    >>> from laminate_constitutive_model import MaximumStrainCriterion, create_default_library
+    >>> card = create_default_library().get("T300/5208")
+    >>> criterion = MaximumStrainCriterion(card.elastic)
+    >>> criterion.evaluate([0.0, 20e6, 0.0], card.strength).index
+    0.5
+    """
+
+    name = "MaxStrain"
+
+    def __init__(self, elastic: Optional[ElasticMaterial3D] = None, through_thickness: bool = False):
+        self.elastic = elastic
+        self.through_thickness = bool(through_thickness)
+        self._matrix = None if elastic is None else equivalent_stress_matrix(elastic, self.through_thickness)
+
+    def for_material(self, material: MaterialCard) -> FailureCriterion:
+        """This criterion with the material's elastic constants, unless it already has its own.
+
+        Parameters
+        ----------
+        material : MaterialCard
+            The ply's material.
+
+        Returns
+        -------
+        FailureCriterion
+        """
+        if self.elastic is not None:
+            return self
+        return MaximumStrainCriterion(material.elastic, self.through_thickness)
+
+    def evaluate(self, stress, strength):
+        """Evaluate the criterion at one stress state.
+
+        Parameters
+        ----------
+        stress : array_like
+            Stress in material axes: plane [s1, s2, t12] or 3D Voigt
+            [s1, s2, s3, t23, t13, t12] [Pa].
+        strength : StrengthProperties3D
+            Ply strengths; each allowable strain is the strength over the modulus.
+
+        Returns
+        -------
+        FailureResult
+
+        Raises
+        ------
+        ValueError
+            If ``stress`` has other than 3 or 6 components, or the criterion has no
+            elastic constants.
+        """
+        s = _as_stress(stress)
+        if self._matrix is None:
+            raise ValueError("MaximumStrainCriterion needs the ply's elastic constants: build it with "
+                             "MaximumStrainCriterion(card.elastic) or call for_material(card)")
+        return replace(MaximumStressCriterion().evaluate(self._matrix @ s, strength), criterion=self.name)
+
+    def __repr__(self) -> str:
+        return f"MaximumStrainCriterion({self.elastic!r}, through_thickness={self.through_thickness})"
 
 
 class TsaiHillCriterion(FailureCriterion):
@@ -586,6 +695,7 @@ CriterionFactory = Callable[[], FailureCriterion]
 
 CRITERIA: Dict[str, CriterionFactory] = {
     "max_stress": MaximumStressCriterion,
+    "max_strain": MaximumStrainCriterion,
     "tsai_hill": TsaiHillCriterion,
     "tsai_wu": TsaiWuCriterion,
     "hashin_2d": lambda: HashinCriterion("2d"),
@@ -635,8 +745,11 @@ def available_criteria() -> list:
 def create_criterion(name: str) -> FailureCriterion:
     """A new criterion from its registered name.
 
-    The built-in names are ``"max_stress"``, ``"tsai_hill"``, ``"tsai_wu"``,
-    ``"hashin_2d"``, ``"hashin_3d"``, ``"delamination"`` and ``"puck"``.
+    The built-in names are ``"max_stress"``, ``"max_strain"``, ``"tsai_hill"``,
+    ``"tsai_wu"``, ``"hashin_2d"``, ``"hashin_3d"``, ``"delamination"`` and ``"puck"``.
+    ``"max_strain"`` also needs the ply's elastic constants, which
+    :func:`first_ply_failure` gives it; elsewhere call its
+    :meth:`~FailureCriterion.for_material` first.
 
     Parameters
     ----------

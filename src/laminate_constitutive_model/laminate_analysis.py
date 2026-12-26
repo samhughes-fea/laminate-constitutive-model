@@ -357,7 +357,8 @@ def first_ply_failure(
         Applied moment resultants [Mx, My, Mxy] [N m/m]. Default zero.
     criterion : str or FailureCriterion, optional
         A name in the criteria registry (:func:`available_criteria`) or a
-        criterion instance. Default ``"tsai_wu"``, the textbook F12* = -1/2.
+        criterion instance. Default ``"tsai_wu"``, the textbook F12* = -1/2. Each
+        ply uses ``criterion.for_material(ply.material)``.
     state : ThroughThicknessState, optional
         A non-mechanical state (hygrothermal and any eigenstrain), held fixed
         while the loads are scaled.
@@ -401,9 +402,10 @@ def first_ply_failure(
         e_ht, k_ht = solve_strains(laminate, state=state, engine=ht)
         fixed_stress = ply_stress_strain(laminate, e_ht, k_ht, positions=positions, state=state, engine=ht).stress_material
 
+    ply_crit = [crit.for_material(ply.material) for ply in laminate.plies]
     factors = np.array(
         [
-            _load_factor(crit, laminate.plies[k].material.require_strength(), s_m, s_f)
+            _load_factor(ply_crit[k], laminate.plies[k].material.require_strength(), s_m, s_f)
             for k, s_m, s_f in zip(mech.ply_index, mech.stress_material, fixed_stress)
         ]
     )
@@ -411,11 +413,12 @@ def first_ply_failure(
     lam = float(factors[i])
     scale = lam if np.isfinite(lam) else 1.0
     stress = scale * mech.stress_material[i] + fixed_stress[i]
-    result = crit.evaluate(stress, laminate.plies[int(mech.ply_index[i])].material.require_strength())
+    k = int(mech.ply_index[i])
+    result = ply_crit[k].evaluate(stress, laminate.plies[k].material.require_strength())
     return FirstPlyFailure(
         load_factor=lam,
         margin=lam - 1.0,
-        ply_index=int(mech.ply_index[i]),
+        ply_index=k,
         position=str(mech.position[i]),
         z=float(mech.z[i]),
         criterion=result.criterion,

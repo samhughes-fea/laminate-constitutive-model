@@ -4,7 +4,7 @@ laminate-constitutive-model is the constitutive behaviour of composite plies and
 laminates, on its own. Given ply materials, thicknesses and angles, it returns the
 stiffness of the ply and of the laminate, the section stiffness of four
 through-thickness theories, the resultants of temperature and moisture changes, the
-stress and strain in each ply, and the failure index of each ply under six criteria.
+stress and strain in each ply, and the failure index of each ply under seven criteria.
 It has no mesh, no solver and no geometry, and it needs NumPy alone.
 
 ## What it computes

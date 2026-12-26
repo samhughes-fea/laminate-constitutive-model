@@ -149,6 +149,19 @@ class FibreStrain(FailureCriterion):
 register_criterion("fibre_strain", FibreStrain)
 ```
 
+Maximum strain also needs the ply's elastic constants. `first_ply_failure(laminate, N,
+criterion="max_strain")` takes them from each ply; for one stress state, give them:
+
+```python
+criterion = MaximumStrainCriterion(card.elastic)
+criterion.evaluate([300e6, 20e6, 10e6], card.strength).mode
+```
+
+The allowable strains are strength / modulus. For measured ones, pass a
+`StrengthProperties3D` of modulus times allowable. A criterion of your own that needs
+more than the strengths overrides `for_material`, which receives each ply's
+`MaterialCard`; [example 10](../examples/10_plug_in_your_own.md) does so.
+
 ## Evaluate many stress states at once
 
 The array exposures take stresses of shape `(..., 6)` and return arrays of the same
@@ -162,7 +175,8 @@ out["exposure"].shape     # (1000, 8)
 ```
 
 `max_stress_exposure`, `tsai_hill_exposure`, `tsai_wu_exposure`, `hashin_exposure` and
-`puck_exposure` give one criterion each. `max_stress_mode_exposures` and
+`puck_exposure` give one criterion each. `max_strain_exposure(stresses, card.strength,
+card.elastic)` needs the elastic constants too, so `ply_exposures` leaves it out. `max_stress_mode_exposures` and
 `hashin_mode_exposures` keep the modes apart, to report fibre and matrix failure separately. The exposure is 1 / strength ratio, so it scales linearly
 with the load.
 
@@ -190,3 +204,4 @@ angle by the envelope theorem, after refining that angle by Newton steps, so its
 exposure here can exceed `puck_exposure`'s by about 1e-8 relative.
 Every exposure is degree-one homogeneous, so
 `gradient · σ = exposure`; the gradient of a zero state is returned as zero.
+`max_strain_exposure_gradient` gives the maximum strain gradient on its own.

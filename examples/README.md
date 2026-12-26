@@ -15,7 +15,7 @@ walks through the model and how to read the results.
 | 07 | [Hot/wet knockdown](07_hot_wet_knockdown/) | First-ply failure across the operating temperature, with the cure residual stress and moisture | `TemperatureDependentMaterial`, `laminate_at_temperature` |
 | 08 | [Exposures at scale](08_exposures_at_scale/) | Every criterion on 40 000 stress states in one call, and exact gradients | `ply_exposures`, `ply_exposure_gradients` |
 | 09 | [Building a material card](09_material_card_3d/) | A card from ply constants, and its 3D stiffness turned about the normal and onto an inclined wall | `MaterialCard`, `from_ply_constants`, `ply_axes_3d`, `rotate_stiffness_to_axes` |
-| 10 | [Plug in your own criterion or theory](10_plug_in_your_own/) | A maximum strain criterion and a CLPT written from scratch, registered and used by name | `register_criterion`, `register_section_model`, `FailureCriterion`, `SectionModel` |
+| 10 | [Plug in your own criterion or theory](10_plug_in_your_own/) | A design strain limit and a CLPT written from scratch, registered and used by name | `register_criterion`, `register_section_model`, `FailureCriterion`, `SectionModel` |
 
 Examples that solve plates, shells and blades (kinematic models against Navier,
 through-thickness stresses, progressive damage, blade beam properties and more)

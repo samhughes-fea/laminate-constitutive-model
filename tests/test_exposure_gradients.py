@@ -6,6 +6,8 @@ import pytest
 from laminate_constitutive_model import (
     GRADIENT_CRITERIA,
     StrengthProperties3D,
+    max_strain_exposure,
+    max_strain_exposure_gradient,
     max_stress_exposure,
     max_stress_exposure_gradient,
     ply_exposure_gradients,
@@ -63,6 +65,24 @@ def test_max_stress_gradient_matches_central_differences():
     assert smooth.sum() > 150
     fd = _central_difference(lambda s: max_stress_exposure(s, STRENGTH)[0], states[smooth])
     assert np.max(np.abs(g[smooth] - fd) / np.abs(g[smooth]).max(axis=-1, keepdims=True)) < 1e-7
+
+
+@pytest.mark.parametrize("through_thickness", [False, True])
+def test_max_strain_gradient_matches_central_differences(cfrp, through_thickness):
+    args = (STRENGTH, cfrp.elastic, through_thickness)
+    states = _random_states(5)
+    f, g, mode = max_strain_exposure_gradient(states, *args)
+    f_ref, mode_ref = max_strain_exposure(states, *args)
+    assert np.array_equal(f, f_ref) and np.array_equal(mode, mode_ref)
+    assert np.allclose(np.einsum("ni,ni->n", g, states), f, rtol=1e-12, atol=0.0)  # Euler's identity
+    # leave out the states where a difference of 1e-6 of the scale changes the governing strain
+    steps = 1e-6 * np.vstack([np.diag(SCALE), -np.diag(SCALE)])
+    smooth = np.all([max_strain_exposure(states + d, *args)[1] == mode for d in steps], axis=0)
+    assert smooth.sum() > 190
+    fd = _central_difference(lambda s: max_strain_exposure(s, *args)[0], states[smooth])
+    assert np.max(np.abs(g[smooth] - fd) / np.abs(g[smooth]).max(axis=-1, keepdims=True)) < 1e-7
+    f0, g0, _ = max_strain_exposure_gradient(np.zeros((2, 6)), *args)
+    assert not f0.any() and not g0.any()
 
 
 @pytest.mark.parametrize("mode, stress, index, slope", [
