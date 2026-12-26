@@ -14,6 +14,10 @@ All notable changes to this project are listed here. The format follows
 
 - CI: moves the shared test workflow to guidelines 2df95cc (decision G-0030, samhughes-fea/repository-guidelines#78), which carries the geometry kernel's CI speed-ups: one maths thread per pytest worker, better balanced workers, Python 3.11 before a merge and the other versions nightly, coverage on full runs only. (#135)
 
+### Fixed
+
+- The example figures are drawn in the shared plot style, which nothing applied before, and all of them are redrawn; the grid sits behind the bars (D6 EX-002, #138, #PRNUM).
+
 ## [0.12.0] - 2026-12-17
 
 ### Added
