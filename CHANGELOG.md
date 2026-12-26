@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `max_stress_mode_exposures` and `hashin_mode_exposures`: the exposure of each failure mode for an array of stress states, for a caller that reports fibre and matrix failure separately; `tsai_hill_exposure`: the array form of `TsaiHillCriterion`. `max_stress_exposure` and `hashin_exposure` return what they did. The API snapshot records the three functions (#140, #141).
+
 ### Changed
 
 - CI: moves the shared test workflow to guidelines 2df95cc (decision G-0030, samhughes-fea/repository-guidelines#78), which carries the geometry kernel's CI speed-ups: one maths thread per pytest worker, better balanced workers, Python 3.11 before a merge and the other versions nightly, coverage on full runs only. (#135)
