@@ -25,6 +25,7 @@ other manuals cite these documents by key, [R2], and their equations by number,
 | [R13](R13_free_edge.md) | Interlaminar stresses at a straight free edge | `FreeEdge` | Written |
 | [R14](R14_edge_delamination.md) | Energy release rate of an edge delamination, mixed-mode toughness | `DelaminatedEdge`, `benzeggagh_kenane` | Written |
 | [R15](R15_coupled_onset.md) | Onset of an edge delamination by strength and energy | `coupled_delamination_onset` | Written |
+| [R16](R16_hole.md) | Stresses round a circular hole | `CircularHole` | Written |
 | [R18](R18_cohesive_law.md) | Cohesive law of a ply interface | `CohesiveLaw` | Written |
 
 ```{toctree}
@@ -47,6 +48,7 @@ R12_layup_derivatives
 R13_free_edge
 R14_edge_delamination
 R15_coupled_onset
+R16_hole
 R18_cohesive_law
 ```
 

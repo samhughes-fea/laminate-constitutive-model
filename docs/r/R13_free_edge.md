@@ -232,7 +232,7 @@ Steps 1 to 3 are done once for a laminate and an edge direction.
    [V9](../v/V9_free_edge.md), 4 thicknesses wide, by 2 % in tension and 28 % on cooling.
    Give the solver the strip's own strain.
 2. **Curved edges.** A hole or a curved edge can be treated point by point with the local
-   strain while its radius is much larger than the laminate thickness.
+   strain while its radius is much larger than the laminate thickness. R16 does so for a circular hole.
 3. **Close to the edge.** The stress at a point nearer than the smallest element, or an
    average over a small fraction of a ply, depends on `elements_per_ply`. Largest relative
    change of the averaged traction from the value at 12 elements per ply, over

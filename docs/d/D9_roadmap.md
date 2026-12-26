@@ -14,8 +14,8 @@ holds the live state; this page says why.
   takes.
 - **Edges and ply drops.** The straight free edge ([R13](../r/R13_free_edge.md)) and its
   energy release rate with a mixed-mode toughness ([R14](../r/R14_edge_delamination.md)) and a
-  coupled strength and energy criterion for onset ([R15](../r/R15_coupled_onset.md)) are in;
-  holes and square ply drops follow ([0005](../decisions/0005-edge-stress-fields.md)).
+  coupled strength and energy criterion for onset ([R15](../r/R15_coupled_onset.md)) are in,
+  and so are circular holes ([R16](../r/R16_hole.md)); square ply drops follow ([0005](../decisions/0005-edge-stress-fields.md)).
 - **Move the other pins when they need 0.13.0.** It adds enriched and interlaminar ply
   stresses ([R8](../r/R8_ply_recovery.md)), the maximum strain criterion and exposures
   per failure mode ([R9](../r/R9_failure.md)). Removing the old import name affects no

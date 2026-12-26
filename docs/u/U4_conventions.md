@@ -63,6 +63,7 @@ verification. Use certified allowables for design.
 | `FreeEdge` | `edge_angle`, `elements_per_ply` | 0.0, 4 | edge along x with the laminate at y > 0; elements through each ply |
 | `DelaminatedEdge` | `edge_angle`, `length`, `elements_per_ply` | 0.0, None, 4 | as `FreeEdge`; a delamination long against the laminate thickness |
 | `coupled_delamination_onset` | `average`, `elements_per_ply` | False, 4 | the stress at every point of the length, not its average |
+| `CircularHole` | `elements_per_ply`; `angles` of `delamination` | 4; every 5° over half the hole | elements through each ply; positions checked |
 | `CohesiveLaw.evaluate` | `damage` | 0.0 | a sound interface; the law itself has no defaults |
 | `PaganoPlate` | `q0`, `m`, `n`, `sublayers` | 1.0, 1, 1, 8 | load amplitude, half-waves, transfer-matrix sub-layers |
 | failure results | `FAILURE_TOLERANCE` | 1e-9 | an index within this of 1 counts as failure |
@@ -102,6 +103,7 @@ Every error is raised when an object is built or a function is called, never lat
 | `ValueError` | `DelaminatedEdgeField` | a closure length that is not positive or longer than the delamination; a distance beyond the edge |
 | `ValueError` | `InterlaminarToughness`, `benzeggagh_kenane` | a value that is not positive; a mode ratio outside 0 to 1 |
 | `ValueError`, `RuntimeError` | `coupled_delamination_onset` | those of `FreeEdge` and `DelaminatedEdge`; a ply without strengths; a first length below the smallest element |
+| `TypeError`, `ValueError` | `CircularHole` | not a `Laminate`; a radius that is not positive; coupled stretching and bending; a state that bends the laminate |
 | `TypeError`, `ValueError` | `CohesiveLaw` | a toughness of another type; a value that is not positive; a stiffness too low for the interface to soften |
 | `ValueError` | `CohesiveLaw.evaluate`, `CohesiveLaw.separations` | a separation without 3 finite components; a damage or a mode ratio outside 0 to 1 |
 | `ValueError` | the layup derivatives | a `fixed_surface` other than `"mid-plane"`, `"bottom"` or `"top"` |

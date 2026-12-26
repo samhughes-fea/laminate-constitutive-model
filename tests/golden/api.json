@@ -20,6 +20,19 @@
   },
   "signature": "(penalty: 'float' = 1000.0)"
  },
+ "laminate_constitutive_model.CircularHole": {
+  "kind": "class",
+  "members": {
+   "delamination": "(self, N: 'ArrayLike', averaging_distance: 'float', *, angles: 'Optional[ArrayLike]' = None, criterion: 'Optional[FailureCriterion]' = None, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'HoleDelamination'",
+   "edge_angle": "(angle: 'float') -> 'float'",
+   "edge_field": "(self, angle: 'float', N: 'ArrayLike', *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'FreeEdgeField'",
+   "edge_strain": "(self, angle: 'float', N: 'ArrayLike', *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'np.ndarray'",
+   "laminate": "",
+   "radius": "",
+   "resultants": "(self, distance: 'float', angle: 'float', N: 'ArrayLike') -> 'np.ndarray'"
+  },
+  "signature": "(laminate: 'Laminate', radius: 'float', *, elements_per_ply: 'int' = 4)"
+ },
  "laminate_constitutive_model.CohesiveLaw": {
   "kind": "class",
   "members": {
@@ -228,6 +241,13 @@
    "evaluate": "(self, stress, strength)"
   },
   "signature": "(variant: 'str' = '3d')"
+ },
+ "laminate_constitutive_model.HoleDelamination": {
+  "kind": "class",
+  "members": {
+   "critical": ""
+  },
+  "signature": "(angles: 'np.ndarray', distance: 'float', index: 'np.ndarray', strength_ratio: 'np.ndarray') -> None"
  },
  "laminate_constitutive_model.HygrothermalEngine": {
   "kind": "class",
