@@ -508,6 +508,9 @@ These results are checked by `tests/test_failure_criteria.py`,
 | (R9.9) | the Hashin modes, the plane stress compression mode, and the array form | `test_hashin_mode_identification`, `test_hashin_2d_matrix_compression_formula`, `test_hashin_tension_modes_match_the_3d_criterion` |
 | (R9.10) | compression is ignored by default and weighted by $c$ | `test_delamination_onset_ignores_compression_by_default` |
 | (R9.12), (R9.13) | Puck at the uniaxial strengths, mode B in plane stress, and mode C with its fracture angle under transverse compression | `test_puck_uniaxial_strengths`, `test_puck_plane_stress_mode_b_and_c` |
+| (R9.3), (R9.5) | Kaw's published loads on a 60° lamina, by maximum stress and Tsai–Hill | `test_max_stress_matches_kaw_lamina`, `test_tsai_hill_matches_kaw_lamina` |
+| (R9.9) | the matrix modes on a published envelope of E-glass/LY556 | `test_hashin_matrix_modes_match_nasa_envelope` |
+| (R9.11)–(R9.13) | published exposures and fracture planes of three 3D states | `test_puck_matches_published_3d_states` |
 | Section 3.1 | every exposure scales linearly with the load | `test_exposures_scale_linearly_with_load` |
 | Section 3.8 | regression against stored exposures, modes and fracture angles of eight 3D states (from 1d-fem's ply failure module) | `test_matches_onedfem_reference` |
 | (R9.14) | Euler's identity for every gradient | `test_euler_identity`, `test_euler_identity_hashin_puck` |

@@ -16,6 +16,7 @@ All notable changes to this project are listed here. The format follows
 ### Documentation
 
 - The features of 0.9.0 to 0.12.0 have how-tos, validation checks and worked examples. U3 gains recipes for per-ply profiles and cure shrinkage, layup derivatives, ply damping, the sandwich shear correction and a general 6 x 6 stiffness, and U4 their conventions, defaults and errors. The V manual gains 30 measured checks, with a new page V8 for the layup derivatives. Examples 11 to 15: moisture soaking into one face of a cured laminate, the warp caused by layup tolerances, the damping of a laminate from its plies, a foam-core sandwich plate against Pagano's solution, and a repeating block of plies smeared into one material. The bug log records EX-002, the shared plot style that no example applies (#136, #139).
+- V3 and V4: published reference cases for maximum stress and Tsai–Hill (Kaw's 60° lamina), Hashin's matrix modes (the E-glass/LY556 envelope of NASA/TM-2003-212663), Puck (three 3D states of Wirawan et al. 2024) and the curvature of [0n/90n] laminates after cure (Hyer 1981), each with a test. No change to the code (#33, #34, #142).
 
 ### Changed
 

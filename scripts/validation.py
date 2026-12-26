@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import argparse
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, Dict, List
 
@@ -62,6 +62,7 @@ from laminate_constitutive_model import (  # noqa: E402
     first_ply_failure,
     free_resultant_derivatives,
     hashin_exposure,
+    hashin_mode_exposures,
     integrate_abd,
     interlaminar_stress,
     interlaminar_stress_from_resultants,
@@ -594,6 +595,15 @@ def _():
     return float(np.abs(np.linalg.solve(integrate_abd(lam), np.concatenate([N, M]))[3:]).max() / 100.0)
 
 
+@check("V3", "Hyer's [0_2/90_2] and [0_4/90_4] after cure: κx = -κy, 6.05 and 3.05 1/m",
+       "published (Hyer 1981, Figs. 2 and 3, read from the plots)", 2e-2, "test_cured_curvature_matches_hyer")
+def _():
+    card = replace(CFRP, hygrothermal=HygrothermalProperties(alpha1=-0.106e-6, alpha2=25.6e-6))
+    state = HygrothermalState(delta_temperature=21.0 - 177.0)
+    return max(rel(solve_strains(Laminate.from_angles(card, [0] * n + [90] * n, 0.125e-3), state=state)[1],
+                   [-ref, ref, 0.0]) for n, ref in ((2, 6.05), (4, 3.05)))
+
+
 @check("V3", "symmetric [0/90]s under uniform ΔT: M^ht = 0, in N·m/m", "zero", 1e-9,
        "test_symmetric_laminate_uniform_state_has_no_thermal_moment", unit="abs.")
 def _():
@@ -604,7 +614,6 @@ def _():
 @check("V3", "example 07: first-ply Nx from a temperature table at 20 and 120 °C against the base and hand-knocked-down cards",
        "independent computation", 1e-12, "examples/07_hot_wet_knockdown")
 def _():
-    from dataclasses import replace
 
     base = create_default_library().get("IM7/8552")
     f = dict(E2=0.80, G12=0.70)
@@ -625,7 +634,6 @@ def _():
 @check("V3", "α12 term: rotated full expansion tensor at 0° against the orthotropic ply at 35°, 3D free strain",
        "independent computation", 1e-12, "test_rotated_expansion_tensor_gives_rotated_free_strain")
 def _():
-    from dataclasses import replace
 
     T_inv = np.linalg.inv(strain_rotation_3d(35.0))
     hp = CFRP.hygrothermal
@@ -850,6 +858,63 @@ def _():
     fpf = first_ply_failure(lam, N=[1e6, 0.0, 0.0], state=HygrothermalState(delta_temperature=-75.0))
     zero_ply = fpf.load_factors[fpf.sample_ply_index == 0].min()
     return max(rel(fpf.load_factor, 4.278762324), rel(zero_ply, 10.99660719))
+
+
+KAW_LAMINA = StrengthProperties3D(Xt=1500e6, Xc=1500e6, Yt=40e6, Yc=246e6, S12=68e6)
+
+
+def _kaw_lamina_stress(sx, sy, txy):
+    return stress_rotation_3d(60.0) @ _voigt(s1=sx * 1e6, s2=sy * 1e6, t12=txy * 1e6)
+
+
+@check("V4", "Kaw's 60° lamina, maximum stress: S = 16.33 MPa, shear strengths 136.0 and -46.19 MPa",
+       "published (Kaw 2006)", 5e-4, "test_max_stress_matches_kaw_lamina")
+def _():
+    cases = (((2, -3, 4), 16.33), ((0, 0, 1), 136.0), ((0, 0, -1), 46.19))
+    return max(rel(MaximumStressCriterion().evaluate(_kaw_lamina_stress(*s), KAW_LAMINA).strength_ratio, ref)
+               for s, ref in cases)
+
+
+@check("V4", "Kaw's 60° lamina, Tsai–Hill: S = 16.06 MPa, and 10.94 MPa with Yt in place of Yc",
+       "published (Kaw 2006)", 5e-4, "test_tsai_hill_matches_kaw_lamina")
+def _():
+    stress = _kaw_lamina_stress(2, -3, 4)
+    tension_only = StrengthProperties3D(Xt=1500e6, Xc=1500e6, Yt=40e6, Yc=40e6, S12=68e6)
+    return max(rel(TsaiHillCriterion().evaluate(stress, st).strength_ratio, ref)
+               for st, ref in ((KAW_LAMINA, 16.06), (tension_only, 10.94)))
+
+
+@check("V4", "Hashin matrix modes: exposure 1 at eight points of the published E-glass/LY556 envelope",
+       "published (Dávila & Camanho 2003, Fig. 11, read from the plot)", 1.5e-2,
+       "test_hashin_matrix_modes_match_nasa_envelope")
+def _():
+    st = StrengthProperties3D(Xt=1140e6, Xc=570e6, Yt=40e6, Yc=138e6, S12=61e6, S23=0.378 * 138e6)
+    points = ((-121.28, 33.71), (-99.84, 48.49), (-79.16, 56.79), (-50.25, 62.43), (-20.06, 63.73),
+              (15.82, 56.34), (26.37, 46.12), (33.67, 33.79))
+    return max(abs(float(hashin_mode_exposures(_voigt(s2=s * 1e6, t12=t * 1e6), st)["MT" if s > 0 else "MC"]) - 1)
+               for s, t in points)
+
+
+IM7_8552 = StrengthProperties3D(Xt=2323.5e6, Xc=1200.1e6, Yt=62.3e6, Yc=199.8e6, S12=92.3e6)
+PUCK_3D = (([0, 0, 30, -40, 10, 5], 0.929, -56), ([0, 4, -38, 46, -33, 20], 0.6746, 72),
+           ([0, -66, -55, 70, -13, -4], 0.745, 85))
+
+
+def _puck_3d(stress):
+    f, _, angle = puck_exposure(1e6 * np.array(stress, float), IM7_8552, PuckParameters(0.35, 0.30, 0.30))
+    return float(f), float(angle)
+
+
+@check("V4", "Puck exposure of three 3D states of IM7/8552: 0.929, 0.6746, 0.745",
+       "published (Wirawan et al. 2024)", 6e-4, "test_puck_matches_published_3d_states", unit="abs.")
+def _():
+    return max(abs(_puck_3d(s)[0] - f) for s, f, _ in PUCK_3D)
+
+
+@check("V4", "Puck fracture plane of the same states: -56°, 72°, 85° from a 1° search",
+       "published (Wirawan et al. 2024)", 0.6, "test_puck_matches_published_3d_states", unit="deg")
+def _():
+    return max(abs(_puck_3d(s)[1] - a) for s, _, a in PUCK_3D)
 
 
 @check("V4", "first-ply failure with a residual stress against the Tsai–Wu quadratic root", "closed form", 1e-11,
