@@ -17,6 +17,7 @@ It has no mesh, no solver and no geometry, and it needs NumPy alone.
 | Section stiffness of CLPT, FSDT, refined zig-zag and layerwise theories | `CLPTModel`, `FSDTModel`, `RefinedZigZagModel`, `LayerwiseModel` | R4 to R6 |
 | Thermal and moisture expansion, resultants, temperature-dependent properties | `HygrothermalEngine`, `HygrothermalState`, `TemperatureDependentMaterial` | R7 |
 | Ply stress and strain from mid-plane strain and curvature | `ply_stress_strain` | R8 |
+| Interlaminar shear and normal stress from 3D equilibrium | `interlaminar_stress`, `interlaminar_stress_from_resultants` | R8 |
 | Failure criteria and array exposures | `create_criterion`, `ply_exposures` | R9 |
 | Pagano's exact 3D solution of a cross-ply plate, as a benchmark | `PaganoPlate` | R10 |
 

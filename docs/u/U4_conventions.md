@@ -12,6 +12,10 @@
 | Ply angle | Degrees, counter-clockwise about the laminate normal, from the global x axis to the fibre. In shell-fem, x is the element's `material_axis` projected onto the element plane. |
 | Stacking | Plies are listed bottom to top. |
 | Thickness coordinate | z is measured from the reference surface, which is the mid-plane unless the laminate has an `offset`. |
+| Face stresses | [σz, τyz, τxz], stress components on both faces: a pressure p on the top is σz = −p. |
+| Ply coordinate | ζ from −1 at the bottom of a ply to +1 at its top, for a `ThroughThicknessProfile`. |
+| Layup derivatives | Per degree of ply angle and per unit thickness, first axis the ply; the mid-plane stays fixed under a thickness change unless `fixed_surface` says otherwise. |
+| Loss factors | One per modulus in material axes, in 3D Voigt order; `None` on a card means undamped. |
 | Resultants | N in force per unit width, M in moment per unit width; ABD relates [N; M] to [ε⁰; κ]. |
 | Strengths | Positive magnitudes, compressive ones included. |
 | Exposure | 1 / strength ratio: linear in the load, 1 at failure. Margin = 1 / exposure − 1. |
@@ -37,10 +41,17 @@ verification. Use certified allowables for design.
 | `Ply` | `angle` | 0.0 | degrees |
 | `Laminate`, `Laminate.from_angles` | `offset` | 0.0 | reference surface at the mid-plane |
 | `CLPTModel` | `penalty` | 1000 | shear penalty factor on Σ Q̄_s h |
-| `FSDTModel` | `shear_correction` | 5/6 | must lie in (0, 1] |
+| `FSDTModel` | `shear_correction` | 5/6 | a number in (0, 1], or `"equilibrium"` for the energy-consistent factor of the stack |
+| `MaterialCard` | `damping` | `None` | undamped |
+| `DampingProperties` | every loss factor | 0.0 | no loss in that component |
+| `abd_derivatives`, `free_resultant_derivatives`, `transverse_shear_derivatives` | `fixed_surface` | `"mid-plane"` | the surface a thickness change leaves in place |
 | `RefinedZigZagModel` | `condensed` | False | zig-zag amplitudes kept as extra DOFs |
 | `LayerwiseModel` | `condensed`, `sublayers` | False, 1 | interface DOFs kept; one sub-layer per ply |
 | `ply_stress_strain` | `positions` | `("bottom", "mid", "top")` | where in each ply |
+| `ply_stress_strain` | `section`, `grad_a` | None | no enrichment strains: ε(z) = ε⁰ + zκ |
+| `interlaminar_stress`, `interlaminar_stress_from_resultants` | `bottom`, `top` | 0, None | a free bottom face; no correction at the top |
+| the same | second gradients | None | `sigma_z` is not recovered |
+| the same | `points_per_ply` | 3 | bottom, middle and top, the rows of `ply_stress_strain` |
 | `TsaiWuCriterion`, `tsai_wu_exposure`, `ply_exposures`, the exposure gradients | `interaction` | `"tsai-wu"` | F12 = −½ √(F11 F22), the textbook form; `"hoffman"` gives F12 = −1/(2 Xt Xc) ([decision 0001](../decisions/0001-tsai-wu-default.md)) |
 | `MaximumStrainCriterion`, `max_strain_exposure` and its gradient | `through_thickness` | False | ε33 is not checked, as in the usual lamina criterion (R9 Section 3.11) |
 | `HashinCriterion` | `variant` | `"3d"` | `"2d"` for the plane-stress form |
@@ -57,19 +68,27 @@ Every error is raised when an object is built or a function is called, never lat
 | Error | Raised by | When |
 |---|---|---|
 | `ValueError` | `ElasticProperties3D` | a modulus is not positive and finite, a Poisson ratio is not finite, or the compliance matrix is not positive definite |
+| `ValueError` | `AnisotropicProperties3D` | the stiffness is not 6 × 6, finite, symmetric and positive definite |
+| `ValueError` | `DampingProperties` | a loss factor is negative or not finite; `from_vector` without six values; loss factors that give an indefinite loss stiffness (raised by `loss_stiffness`) |
 | `ValueError` | `StrengthProperties3D` | a strength is not positive and finite |
 | `ValueError` | `MaterialCard` | the name is empty or the density is negative |
 | `DuplicateMaterialError` (a `ValueError`) | `MaterialLibrary.register` | the name is taken and `overwrite` is False |
 | `MaterialNotFoundError` (a `KeyError`) | `MaterialLibrary.get`, `remove` | no card has that name |
 | `TypeError`, `ValueError` | `Ply` | the material is not a `MaterialCard`, or the thickness is not positive |
+| `ValueError` | `Ply` | a stiffness that is not monoclinic about the laminate normal, or a free expansion with 23 or 13 shear terms |
 | `TypeError`, `ValueError` | `Laminate` | no plies, a ply that is not a `Ply`, or a non-finite offset |
 | `ValueError` | `Laminate.ply_index_at` | z is outside the laminate, or `side` is not `"above"` or `"below"` |
-| `ValueError` | the model constructors | `penalty` ≤ 0, `shear_correction` outside (0, 1], or `sublayers` < 1 |
-| `ValueError` | `ply_stress_strain` | a position other than bottom, mid or top |
+| `ValueError` | `ply_stress_strain` | a position other than bottom, mid or top; `grad_a` missing, of the wrong shape or without a `section`; a section built for other ply interfaces |
+| `ValueError` | `interlaminar_stress`, `interlaminar_stress_from_resultants` | a gradient of the wrong shape or not finite; only some of the three second gradients; `points_per_ply` below 2; a section built for other ply interfaces |
+| `ValueError` | `InterlaminarStress.with_in_plane` | σz was not recovered, or the in-plane stress has other samples |
+| `ValueError` | the model constructors | `penalty` ≤ 0, `shear_correction` neither in (0, 1] nor `"equilibrium"`, or `sublayers` < 1 |
 | `ValueError` | `HygrothermalProperties` | a coefficient is not finite |
-| `ValueError` | `TemperatureDependentMaterial` | no cards, hygrothermal data on some cards only, or a temperature outside the table |
+| `TypeError`, `ValueError` | `PlyProfile`, `ThroughThicknessProfile` | a coefficient that is not finite, an eigenstrain without six components, per-ply lists of different lengths, no plies, or a laminate with another number of plies |
+| `ValueError` | `TemperatureDependentMaterial` | no cards, hygrothermal data or damping on some cards only, or a temperature outside the table |
 | `ValueError` | the criteria | a stress with other than 3 or 6 components; an unknown `interaction` or `variant`; a numeric interaction outside (−1, 1); a negative `compression_factor`; `MaximumStrainCriterion` evaluated without elastic constants |
 | `TypeError` | `MaximumStrainCriterion`, `max_strain_exposure` and its gradient | `elastic` has no compliance matrix |
 | `ValueError` | the exposures | stresses not of shape `(..., 6)`; a Puck parameter outside [0, 1); a criterion without a gradient in `ply_exposure_gradients` |
 | `KeyError`, `TypeError` | `register_criterion`, `create_criterion` | a name already taken, an unknown name, or a factory that is not callable or returns something other than a `FailureCriterion` |
-| `ValueError` | `PaganoPlate` | a ply that is not at 0° or 90° |
+| `ValueError` | `PaganoPlate`, `NavierPlate` | a ply that is not at 0° or 90°, or a stiffness that is not orthotropic |
+| `ValueError` | the layup derivatives | a `fixed_surface` other than `"mid-plane"`, `"bottom"` or `"top"` |
+| `NotImplementedError` | `transverse_shear_derivatives` | a model other than `FSDTModel` or `CLPTModel` |

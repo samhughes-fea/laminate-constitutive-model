@@ -18,6 +18,11 @@ tolerance. The same check runs in `scripts/validation.py`, so it appears in the
 | 08 | [Exposures at scale](08_exposures_at_scale.md) | Every criterion on 40 000 stress states in one call, and exact gradients |
 | 09 | [Building a material card](09_material_card_3d.md) | A card from ply constants, and its 3D stiffness turned about the normal and onto an inclined wall |
 | 10 | [Plug in your own criterion or theory](10_plug_in_your_own.md) | A design strain limit and a CLPT written from scratch, registered and used by name |
+| 11 | [Through-thickness profiles](11_through_thickness_profiles.md) | Moisture soaking into one face, with cure shrinkage: a symmetric plate warps, then recovers |
+| 12 | [Layup tolerances](12_layup_tolerances.md) | The warp each ply's angle or thickness error causes, from the layup derivatives and by Monte Carlo |
+| 13 | [Ply damping](13_ply_damping.md) | The flexural loss factor of a laminate from the loss factors of its ply |
+| 14 | [Sandwich shear](14_sandwich_shear.md) | 5/6 against the equilibrium shear correction for a foam core, with Pagano's exact solution |
+| 15 | [General stiffness](15_general_stiffness.md) | A repeating block of plies smeared into one material with a monoclinic 6 × 6 stiffness |
 
 Run them all from the repository root:
 
@@ -45,4 +50,9 @@ beam-section examples are in
 08_exposures_at_scale
 09_material_card_3d
 10_plug_in_your_own
+11_through_thickness_profiles
+12_layup_tolerances
+13_ply_damping
+14_sandwich_shear
+15_general_stiffness
 ```

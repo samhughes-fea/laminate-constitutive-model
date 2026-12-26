@@ -10,12 +10,19 @@
 - **Failure is evaluated, not followed.** The criteria report an index, a strength
   ratio and a mode at one stress state; what happens after first-ply failure is the
   caller's choice.
+- **Zig-zag and layerwise ply stresses** need the section and the gradients of its
+  extra fields; from ε⁰ and κ alone `ply_stress_strain` gives ε⁰ + zκ, which is wrong
+  for those theories [R8].
+- **Plane stress in ply recovery.** `ply_stress_strain` returns the in-plane
 - **Maximum strain checks the in-plane and shear strains only,** unless
   `through_thickness=True`, and its allowables are strength / modulus (R9 Section 6).
-- **Plane stress in CLPT recovery.** `ply_stress_strain` returns the in-plane
   stress. Transverse shear stress through the thickness comes from each theory's
-  recovery (`transverse_shear_stress`) [R4 to R6]; through-thickness normal stress
-  σ33 comes only from Pagano's solution.
+  recovery (`transverse_shear_stress`) [R4 to R6]. For interlaminar shear and
+  through-thickness normal stress σz use `interlaminar_stress`.
+- **Interlaminar stress** needs the in-plane gradients of the strains or resultants, and
+  second gradients for σz. It does not hold within about one thickness of a free edge,
+  hole or ply drop, and leaves out the σz caused by the curvature of a curved laminate
+  [R8].
 - **Pagano's solution** covers simply supported cross-ply plates (plies at 0° and
   90°) under a sinusoidal load.
 - **Temperature dependence** is linear interpolation between tabulated cards, with

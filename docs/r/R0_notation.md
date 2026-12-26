@@ -89,6 +89,8 @@ table in the same change.
 | $\mathbf{f}^{ht}$ | Generalised hygrothermal load | N/m, N | (R7.9) |
 | $\boldsymbol\varepsilon^m$ | Mechanical strain, $\boldsymbol\varepsilon - \boldsymbol\varepsilon^{ht}$ | – | [R8](R8_ply_recovery.md), (R8.2) |
 | $\boldsymbol\sigma'$ | Stress in material axes, $[\sigma_1, \sigma_2, \sigma_3, \tau_{23}, \tau_{13}, \tau_{12}]$ | Pa | (R8.3), [R9](R9_failure.md) |
+| $\boldsymbol\tau$; $\sigma_z$ | Interlaminar shear stress $[\tau_{yz}, \tau_{xz}]$; through-thickness normal stress | Pa | (R8.6) |
+| $\mathbf{d}$; $g$ | Divergence of the in-plane stress; its own divergence (in R8; in R10 $\mathbf{d}$ holds the amplitudes) | Pa/m; Pa/m² | (R8.6), (R8.7) |
 | $X_t, X_c, Y_t, Y_c, Z_t, Z_c$ | Tensile and compressive strengths along 1, 2 and 3 | Pa | R9 |
 | $S_{12}, S_{13}, S_{23}$ | Shear strengths | Pa | R9 |
 | $I$; $R$; $f$ | Failure index; strength ratio; exposure $1/R$ | – | (R9.1) |

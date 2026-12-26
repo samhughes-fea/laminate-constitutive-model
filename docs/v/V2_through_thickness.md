@@ -3,14 +3,14 @@
 ## Scope
 
 Checks the transverse shear of CLPT ([R3](../r/R3_clpt_abd.md)), the generalised
-section and first-order shear deformation ([R4](../r/R4_generalised_fsdt.md)), the
+section, first-order shear deformation and its energy-consistent shear correction ([R4](../r/R4_generalised_fsdt.md)), the
 refined zig-zag theory ([R5](../r/R5_refined_zigzag.md)) and layerwise theory and
 its condensation ([R6](../r/R6_layerwise.md)).
 
 ## Method
 
-The laminate is the unsymmetric $[0/30/{-60}/90]$ T300/5208 stack, 1 mm thick, so
-that every coupling block is non-zero.
+Unless stated, the laminate is the unsymmetric $[0/30/{-60}/90]$ T300/5208 stack, 1 mm
+thick, so that every coupling block is non-zero.
 
 - **Numerical integration.** The parabolic CLPT shear stress (R3.12) is integrated
   through the thickness by the trapezoidal rule on 2001 points and compared with
@@ -25,6 +25,12 @@ that every coupling block is non-zero.
   layerwise theory with and without sub-layers; the layerwise membrane projection
   against the CLPT ABD; and condensed layerwise against condensed RZT, which (R6.10)
   shows are the same matrix.
+- **Energy-consistent shear correction (R4.13).** One 30° ply must give $5/6$ in both
+  directions. A mixed carbon and aluminium stack is compared with the same energy on a
+  fine grid (midpoint rule, 4000 points per ply), and a foam-core sandwich with
+  the closed form of a symmetric three-layer section
+  ([example 14](../examples/14_sandwich_shear.md)) and with the classical
+  $G_cd^2/t_c$.
 
 ## Results
 
@@ -35,8 +41,10 @@ The two numerical integrations carry the trapezoidal rule's error. For the
 parabolic profile on 2001 points it is $O(n^{-2})$, a few times $10^{-7}$. The
 energy integrand $(1 - 4\zeta^2/h^2)^2$ has zero slope at both faces, so the
 rule's leading error term vanishes and the error falls as $O(n^{-4})$: $10^{-4}$
-on 11 points, $4\times10^{-7}$ on 41 and round-off on 4001. Everything else
-agrees to round-off.
+on 11 points, $4\times10^{-7}$ on 41 and round-off on 4001. The midpoint rule leaves
+a few times $10^{-9}$ in the mixed stack. $G_cd^2/t_c$ neglects the bending
+stiffness of the core and the shear of the faces, so its 0.4 % is the approximation of
+the classical formula, not an error of the code. Everything else agrees to round-off.
 
 ## Limits
 
