@@ -75,6 +75,7 @@ from laminate_constitutive_model import (  # noqa: E402
     transform_reduced_stiffness,
     tsai_wu_exposure,
 )
+from laminate_constitutive_model.laminate_kinematics import strain_operators_at
 
 OUT = ROOT / "docs" / "v" / "measured"
 trapezoid = getattr(np, "trapezoid", None) or np.trapz  # type: ignore[attr-defined]
@@ -947,6 +948,58 @@ def _():
         M += (zt - zb) / 6.0 * (sb * (2 * zb + zt) + st * (zb + 2 * zt))
     nm = integrate_abd(UNSYM) @ np.concatenate([eps0, kappa])
     return max(rel(N, nm[:3]), rel(M, nm[3:]))
+
+
+@check("V6", "RZT and layerwise: enriched stress integrates to C_ee e, offset [0/30/-60/90] (R8.5)",
+       "independent computation (R8 Section 3.6)", 1e-10, "test_enriched_stress_rebuilds_the_generalised_resultants")
+def _():
+    lam = Laminate.from_angles(CFRP, [0, 30, -60, 90], 0.25e-3, offset=0.4e-3)
+    errs = []
+    for model in (RefinedZigZagModel(), LayerwiseModel()):
+        section = model.generalized_section(lam)
+        m = section.n_functions
+        rng = np.random.default_rng(39)
+        eps0, kappa, grad_a = 1e-4 * rng.normal(size=3), rng.normal(size=3), rng.normal(size=(m, 4))
+        rec = ply_stress_strain(lam, eps0, kappa, section=section, grad_a=grad_a)
+        res = np.zeros(6 + 4 * m)
+        for i, (k, z) in enumerate(zip(rec.ply_index, rec.z)):
+            E, _ = strain_operators_at(section.basis, z, "below" if rec.position[i] == "top" else "above")
+            res += lam.plies[k].thickness * (4 if rec.position[i] == "mid" else 1) / 6 * E.T @ rec.stress_global[i]
+        ref = section.C_ee @ np.concatenate([eps0, kappa, grad_a.ravel()])
+        errs += [np.abs(res[p] - ref[p]).max() / np.abs(ref[p]).max() for p in (slice(3), slice(3, 6), slice(6, None))]
+    return max(errs)
+
+
+def enriched_plate_error(model, S: float) -> float:
+    """Largest error of ply_stress_strain (bottom, mid, top of every ply) against Pagano's plate, both stacks.
+
+    sigma_x and sigma_y at the plate centre and tau_xy at a corner, each relative to its
+    largest value through the thickness.
+    """
+    worst = 0.0
+    for angles in ([0, 90, 90, 0], [0, 90, 0]):
+        lam = Laminate.from_angles(PAGANO_CARD, angles, 1.0 / len(angles))
+        plate, exact = NavierPlate(model, lam, S, S), PaganoPlate(lam, S, S).profile(3)
+        p, q = plate.p, plate.q
+        U, V, _, X, Y = plate.amplitudes[:5]
+        ax, ay = plate.amplitudes[5:].reshape(-1, 2).T
+        o = np.zeros_like(ax)
+        centre = ply_stress_strain(lam, [-p * U, -q * V, 0], [-p * X, -q * Y, 0], section=plate.section,
+                                   grad_a=np.stack([-p * ax, o, o, -q * ay], axis=1)).stress_global
+        corner = ply_stress_strain(lam, [0, 0, q * U + p * V], [0, 0, q * X + p * Y], section=plate.section,
+                                   grad_a=np.stack([o, q * ax, p * ay, o], axis=1)).stress_global
+        for got, ref in ((centre[:, 0], exact.sigma_x), (centre[:, 1], exact.sigma_y), (corner[:, 2], exact.tau_xy)):
+            worst = max(worst, float(np.abs(got - ref).max() / np.abs(ref).max()))
+    return worst
+
+
+for _name, _model, _S, _tol in (("RZT", RefinedZigZagModel(), 4, 0.16), ("RZT", RefinedZigZagModel(), 10, 0.035),
+                                ("layerwise, 4 per ply", LayerwiseModel(sublayers=4), 4, 0.04),
+                                ("layerwise, 4 per ply", LayerwiseModel(sublayers=4), 10, 0.01)):
+    @check("V6", f"{_name}: σx, σy, τxy in every ply at a/h = {_S}, both V7 stacks", "Pagano (exact 3D)", _tol,
+           "test_enriched_ply_stress_against_pagano")
+    def _(model=_model, S=_S):
+        return enriched_plate_error(model, S)
 
 
 # --- V7 Plate theories against Pagano's exact solution --------------------------------

@@ -9,6 +9,7 @@ All notable changes to this project are listed here. The format follows
 ### Added
 
 - `max_stress_mode_exposures` and `hashin_mode_exposures`: the exposure of each failure mode for an array of stress states, for a caller that reports fibre and matrix failure separately; `tsai_hill_exposure`: the array form of `TsaiHillCriterion`. `max_stress_exposure` and `hashin_exposure` return what they did. The API snapshot records the three functions (#140, #141).
+- `ply_stress_strain` recovers the full in-plane strain of the zig-zag and layerwise theories (R8 Section 3.6): pass the `section` (a `SectionModel` or `GeneralizedSection`) and `grad_a`, the gradients of its enrichment amplitudes. Before, it could only give eps0 + z kappa, which for these theories is 57-69 % off the exact ply stress on Pagano's plates at a/h = 4; it is now within 15 % (RZT) and 4 % (layerwise, 4 layers per ply), and within 4 % and 1 % at a/h = 10 (V6). Missing or mismatched gradients raise `ValueError`. Calls without `section` are unchanged. The API snapshot records the two new optional arguments (#39, #137).
 
 ### Changed
 
