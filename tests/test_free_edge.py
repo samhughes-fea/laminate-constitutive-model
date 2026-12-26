@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from laminate_constitutive_model import (
+    EdgeDelamination,
     ElasticProperties3D,
     FreeEdge,
     HygrothermalProperties,
@@ -243,9 +244,18 @@ def test_delamination_uses_the_averaged_stress(cfrp):
     mid = (max(peel, 0.0) / s.Zt) ** 2 + (ttz / s.S23) ** 2 + (tnz / s.S13) ** 2
     assert onset.index[1] == pytest.approx(mid, rel=1e-9)
     assert onset.distance == 0.125e-3
-    assert onset.critical_interface == int(np.argmin(onset.strength_ratio))
+    assert onset.strength_ratio[onset.critical_interface] == pytest.approx(onset.strength_ratio.min(), rel=1e-9)
     other = field.delamination(0.125e-3, MaximumStressCriterion())
     assert other.index.shape == (3,) and not np.allclose(other.index, onset.index)
+
+
+def test_tied_interfaces_give_the_lowest(cfrp):
+    """The two halves of a symmetric laminate differ by rounding only, whichever way it falls."""
+    lam = Laminate.from_angles(cfrp, STACKS["angle-ply"], 0.125e-3)
+    onset = FreeEdge(lam).solve([1e-3, 0.0, 0.0]).delamination(0.125e-3)
+    for nudge in (-1e-14, 1e-14):
+        ratio = onset.strength_ratio * np.array([1.0 + nudge, 1.0, 1.0])
+        assert EdgeDelamination(onset.distance, onset.index, ratio, onset.stress).critical_interface == 0
 
 
 def test_load_scales_the_strength_ratio(cfrp):

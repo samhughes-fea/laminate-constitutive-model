@@ -42,6 +42,8 @@ _GRADING = 0.35
 _N_ZERO = 8
 #: The zero eigenvalues must be this much smaller than the slowest decaying one
 _ZERO_GAP = 0.1
+#: Strength ratios this close, relatively, are equal but for rounding
+_TIE = 1e-9
 
 
 def _shape(t: float) -> Tuple[np.ndarray, np.ndarray]:
@@ -123,8 +125,12 @@ class EdgeDelamination:
 
     @property
     def critical_interface(self) -> int:
-        """The interface with the smallest strength ratio; k is between plies k and k + 1."""
-        return int(np.argmin(self.strength_ratio))
+        """The interface with the smallest strength ratio; k is between plies k and k + 1.
+
+        The lowest one where several tie, as the two halves of a symmetric laminate do.
+        """
+        ratio = self.strength_ratio
+        return int(np.flatnonzero(ratio <= ratio.min() * (1.0 + _TIE))[0])
 
 
 class FreeEdge:
