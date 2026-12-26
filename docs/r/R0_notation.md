@@ -91,6 +91,7 @@ table in the same change.
 | $\boldsymbol\sigma'$ | Stress in material axes, $[\sigma_1, \sigma_2, \sigma_3, \tau_{23}, \tau_{13}, \tau_{12}]$ | Pa | (R8.3), [R9](R9_failure.md) |
 | $X_t, X_c, Y_t, Y_c, Z_t, Z_c$ | Tensile and compressive strengths along 1, 2 and 3 | Pa | R9 |
 | $S_{12}, S_{13}, S_{23}$ | Shear strengths | Pa | R9 |
+| $p$; $\eta$ | Through-thickness compression $\langle-\sigma_3\rangle_+$; rise in interlaminar shear strength per unit of it | Pa; – | (R9.20) |
 | $I$; $R$; $f$ | Failure index; strength ratio; exposure $1/R$ | – | (R9.1) |
 | $F_i, F_{ij}$ | Tsai–Wu strength tensors | 1/Pa, 1/Pa² | (R9.6) |
 | $\theta$; $\sigma_n, \tau_{nt}, \tau_{n1}$ | Puck action-plane angle; stresses on that plane | rad; Pa | (R9.11) |

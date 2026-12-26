@@ -201,6 +201,30 @@ I = \left(\frac{\langle\sigma_3\rangle_+}{Z_t}\right)^2
 Only through-thickness tension opens an interface, so the compression weight $c$
 is zero by default. $I$ is a homogeneous quadratic.
 
+Compression also makes an interface stronger in shear, as friction would. Tests show a
+rise close to linear under moderate compression {cite:p}`li2008,gan2013`, so with
+$p = \langle-\sigma_3\rangle_+$ the shear strengths in (R9.10) become
+
+\begin{equation*}
+S_{13}(p) = S_{13} + \eta\,p,\qquad S_{23}(p) = S_{23} + \eta\,p .
+\tag{R9.20}
+\end{equation*}
+
+The enhancement coefficient $\eta$ is a measured material property and is zero by
+default. With $\eta p > 0$ the index is no longer homogeneous, because the strength grows
+along the load path too. With $x = 1/R$, the condition $I(R\boldsymbol\sigma') = 1$ is
+
+\begin{equation*}
+\left(\frac{\tau_{13}}{xS_{13} + \eta p}\right)^2 + \left(\frac{\tau_{23}}{xS_{23} + \eta p}\right)^2
++ c\left(\frac{p}{xZ_c}\right)^2 = 1 .
+\tag{R9.21}
+\end{equation*}
+
+Its left side falls as $x$ grows, so there is at most one positive root. With one shear
+stress and $c = 0$ it gives $R = S/(|\tau| - \eta p)$. There is no root, and $R = \infty$, when
+$c = 0$ and $\tau_{13}^2 + \tau_{23}^2 \le (\eta p)^2$: the strength then rises at least as fast as
+the shear.
+
 ### 3.7 Puck
 
 {cite:t}`puck2002` judges inter-fibre failure on an action plane parallel to the
@@ -357,7 +381,9 @@ its index, its strength ratio, the governing mode and the index of each mode. Th
 strength ratio is $1/I$ for a linear index, $1/\sqrt{I}$ for a homogeneous
 quadratic, and the positive root of $aR^2 + bR = 1$ otherwise. Hashin fits $a$ and
 $b$ of each mode exactly from its index at $\lambda = 1$ and $\lambda = 2$, and
-takes the smallest positive root over the modes.
+takes the smallest positive root over the modes. Delamination onset with $\eta p > 0$
+solves (R9.21) by Newton steps from a lower bound of the root; the left side is convex,
+so they rise to it without overshoot.
 
 **Arrays of states.** The exposure functions take stresses of shape $(\ldots, 6)$
 and return exposures of shape $(\ldots)$, with modes. Puck searches $\theta$ in 1°
@@ -390,6 +416,7 @@ position, criterion and the mode at the failure stress are returned.
 | (R9.6)–(R9.8) | {py:class}`~laminate_constitutive_model.TsaiWuCriterion` and its {py:meth}`coefficients <laminate_constitutive_model.TsaiWuCriterion.coefficients>`, {py:func}`~laminate_constitutive_model.tsai_wu_exposure` |
 | (R9.9) | {py:class}`~laminate_constitutive_model.HashinCriterion` (`"2d"`, `"3d"`), {py:func}`~laminate_constitutive_model.hashin_exposure`, {py:func}`~laminate_constitutive_model.hashin_mode_exposures` |
 | (R9.10) | {py:class}`~laminate_constitutive_model.DelaminationOnsetCriterion` |
+| (R9.20), (R9.21) | the same class with `shear_enhancement` |
 | (R9.11)–(R9.13) | {py:func}`~laminate_constitutive_model.puck_exposure`, {py:class}`~laminate_constitutive_model.PuckCriterion`, {py:class}`~laminate_constitutive_model.PuckParameters` and its {py:meth}`R_TT <laminate_constitutive_model.PuckParameters.R_TT>` |
 | Section 3.8 | {py:func}`~laminate_constitutive_model.ply_exposures`, {py:class}`~laminate_constitutive_model.MaterialStrength` |
 | (R9.14), (R9.15), Section 3.9 | {py:func}`~laminate_constitutive_model.max_stress_exposure_gradient`, {py:func}`~laminate_constitutive_model.tsai_wu_exposure_gradient`, {py:func}`~laminate_constitutive_model.hashin_exposure_gradient`, {py:func}`~laminate_constitutive_model.puck_exposure_gradient`, and all four with their mode gaps in {py:func}`~laminate_constitutive_model.ply_exposure_gradients` |
@@ -400,7 +427,8 @@ position, criterion and the mode at the failure stress are returned.
 
 1. **Index scales differ.** `FailureResult.index` is the criterion's own $I$:
    linear for maximum stress and Puck, quadratic for Tsai–Hill, Hashin and
-   delamination onset, and neither for Tsai–Wu. Compare criteria by
+   delamination onset, and neither for Tsai–Wu or for delamination onset with
+   $\eta p > 0$. Compare criteria by
    `strength_ratio` or by exposure, not by index.
 2. **Two Hashin forms.** `HashinCriterion("3d")` has the interlaminar mode (R9.10)
    with both signs of $\sigma_3$; `hashin_exposure` and so `ply_exposures` do not.
@@ -425,6 +453,11 @@ position, criterion and the mode at the failure stress are returned.
    delamination onset never governs. It predicts the first ply to fail, not the
    ultimate load; progressive failure is out of scope
    ([decision 0003](../decisions/0003-no-progressive-damage.md)).
+9. **Shear strength under compression.** (R9.20) has no upper limit, so it holds only
+   over the compression that was tested. The strength ratio scales the compression with
+   the shear. Under a fixed clamping stress use the index instead: with $c = 0$ the shear
+   alone can grow by $1/\sqrt{I}$. One $\eta$ serves both shear directions. The interlaminar
+   mode of `HashinCriterion("3d")` does not have this term.
 
 ## 7. Verification
 
@@ -444,6 +477,8 @@ These results are checked by `tests/test_failure_criteria.py`,
 | (R9.2) | the Tsai–Wu exposure is $1/R$ for each interaction | `test_tsai_wu_is_the_inverse_strength_ratio` |
 | (R9.9) | the Hashin modes, the plane stress compression mode, and the array form | `test_hashin_mode_identification`, `test_hashin_2d_matrix_compression_formula`, `test_hashin_tension_modes_match_the_3d_criterion` |
 | (R9.10) | compression is ignored by default and weighted by $c$ | `test_delamination_onset_ignores_compression_by_default` |
+| (R9.20) | compression raises both shear strengths; no change in tension or with $\eta = 0$; measured strengths between two fitted end points | `test_shear_enhancement_raises_both_shear_strengths_under_compression`, `test_shear_enhancement_matches_measured_strengths` |
+| (R9.21) | $R$ for one shear stress, no failure when the strength outgrows the shear, and $I(R\boldsymbol\sigma') = 1$ | `test_shear_enhancement_strength_ratio` |
 | (R9.12), (R9.13) | Puck at the uniaxial strengths, mode B in plane stress, and mode C with its fracture angle under transverse compression | `test_puck_uniaxial_strengths`, `test_puck_plane_stress_mode_b_and_c` |
 | Section 3.1 | every exposure scales linearly with the load | `test_exposures_scale_linearly_with_load` |
 | Section 3.8 | regression against stored exposures, modes and fracture angles of eight 3D states (from 1d-fem's ply failure module) | `test_matches_onedfem_reference` |
@@ -459,6 +494,6 @@ These results are checked by `tests/test_failure_criteria.py`,
 Cited above: {cite:t}`hill1948` and {cite:t}`azzi1965` for Tsai–Hill;
 {cite:t}`tsai1971` for the tensor polynomial; {cite:t}`hoffman1967` for its
 interaction terms; {cite:t}`hashin1980`; {cite:t}`brewer1988` for delamination
-onset; {cite:t}`puck2002` for the action-plane criterion; {cite:t}`kaw2006` for the
+onset; {cite:t}`li2008` and {cite:t}`gan2013` for the shear strength under compression; {cite:t}`puck2002` for the action-plane criterion; {cite:t}`kaw2006` for the
 first-ply failure of a thermally loaded laminate. Full entries are in the
 [bibliography](R0_notation.md#bibliography).

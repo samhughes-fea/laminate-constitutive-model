@@ -23,7 +23,12 @@ $S_{23} = 80$ MPa, Puck's $R_{\perp\perp}^A$ for the default parameters.
   Puck in plane stress, where his paper gives closed forms: mode B under shear and
   small compression, and mode C under pure transverse compression, which fails at
   $\sigma_2 = -Y_c$ on the plane $\theta = \arccos\sqrt{R_{\perp\perp}^A/Y_c}$.
-
+- **Measured shear strength under compression.** {cite:t}`lideng2020` test pultruded
+  carbon/vinyl ester double-notch specimens under a clamping stress and give the normal
+  and shear stress at failure, with the clamp's friction taken out by a finite element
+  model (their Table 4). Five of the seven states are in compression, from 0.9 to
+  26.4 MPa. $S_{13} = 34.98$ MPa and $\eta = 0.55$ come from the first and last, and
+  (R9.20) then predicts the three between.
 - **First-ply failure.** {cite:t}`kaw2006` finds the Tsai–Wu first-ply failure of
   a T300/5208 $[0/90/0]$ laminate with 5 mm plies, cooled by 75 K and then loaded
   by $N_x$: the 90° ply fails at $N_x = 4.278762324$ MN/m and the 0° plies would at
@@ -38,7 +43,8 @@ $S_{23} = 80$ MPa, Puck's $R_{\perp\perp}^A$ for the default parameters.
 
 The Puck mode C exposure and angle carry the error of the 1° search and its
 parabolic refinement (R9.13), and Kaw's first-ply failure loads the ten figures he
-prints; every other check agrees to round-off.
+prints. The measured shear strengths are predicted 2 to 4 % high, which is the
+departure of the tests from a straight line. Every other check agrees to round-off.
 
 ## Limits
 
