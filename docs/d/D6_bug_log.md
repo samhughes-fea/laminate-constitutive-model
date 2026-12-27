@@ -10,6 +10,8 @@ is not a bug.
 | ID | Area | Summary | Status | Issue |
 |---|---|---|---|---|
 | [LM-001](#lm-001) | laminate | Pagano plate: thick-plate centre deflection 0.8–0.9 % below published values | Not a defect | [#29](https://github.com/samhughes-fea/laminate-constitutive-model/issues/29) |
+| [MT-001](#mt-001) | materials | `ElasticProperties3D`: rounding decides whether a Poisson's ratio of exactly 0.5 is refused | Fixed | [#172](https://github.com/samhughes-fea/laminate-constitutive-model/issues/172) |
+| [MT-002](#mt-002) | materials | `AnisotropicProperties3D.from_compliance`: a singular compliance fails in three different ways | Open | [#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173) |
 | [FC-001](#fc-001) | failure | `HashinCriterion`: `strength_ratio` is inf under transverse compression below Yc | Fixed | [#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87) |
 | [FC-002](#fc-002) | failure | `ply_exposure_gradients`: Puck gradient differs from a central difference under transverse compression | Not a defect | [#83](https://github.com/samhughes-fea/laminate-constitutive-model/issues/83) |
 | [EX-001](#ex-001) | examples | Example 08's committed figure changes on every run | Fixed | [#103](https://github.com/samhughes-fea/laminate-constitutive-model/issues/103) |
@@ -50,6 +52,43 @@ and no change of $G_{23}$ or $\nu_{23}$ fits 1.954, 0.743 and 0.517 together.
 and its V6 row (relative error $1.1\times10^{-5}$). The four-layer $\bar w$ at
 $a/h = 4$, 10 and 20 stays out of the V6 check, with the reason given there. The
 original table of {cite:t}`pagano1972` has still not been read.
+
+## Materials (MT)
+
+### MT-001
+
+**Status:** Fixed, found 2026-12-27 by a downstream analysis that ran on one machine and
+stopped on another.
+
+**Symptom.** An isotropic material with a Poisson's ratio of exactly 0.5 is refused with
+`ValueError` for some moduli and processors. For others it is accepted, and
+`stiffness_matrix()` then raises `LinAlgError: Singular matrix` or returns terms about
+$10^{15}$ times the modulus.
+
+**Evidence.** The smallest eigenvalue of its compliance is exactly zero, and the check
+for a value at or below zero had no tolerance, so rounding decided. Of 1505 moduli,
+1280 were refused, 200 gave the singular matrix and 25 a meaningless stiffness. Setting
+`OPENBLAS_CORETYPE` changes which
+([#172](https://github.com/samhughes-fea/laminate-constitutive-model/issues/172)).
+
+**Fix.** The smallest eigenvalue of the compliance, scaled to a unit diagonal, must
+exceed $10^{-12}$ (R1.4), so 0.5 is always refused and an isotropic ratio below
+$0.5 - 5\times10^{-13}$ is accepted. Verified by
+`test_rounding_does_not_decide_a_poisson_ratio_of_one_half`, which imposes rounding of
+either sign and fails before the fix (#174).
+
+### MT-002
+
+**Status:** Open, found 2026-12-27 while fixing MT-001.
+
+**Symptom.** `AnisotropicProperties3D.from_compliance` with a singular compliance raises
+`LinAlgError` or `ValueError`, or returns a material with terms about $10^{15}$ times
+the modulus.
+
+**Evidence.** It inverts the compliance before anything checks it. Of 500 isotropic
+compliances with a Poisson's ratio of 0.5, 442 gave `LinAlgError`, 28 `ValueError` and
+30 a material
+([#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173)).
 
 ## Failure criteria (FC)
 

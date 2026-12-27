@@ -6,6 +6,10 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `ElasticProperties3D` always refuses an isotropic Poisson's ratio of exactly 0.5, with the existing "not thermodynamically admissible" `ValueError`. Rounding used to decide, so on some processors the material was accepted and `stiffness_matrix` then raised `LinAlgError: Singular matrix`. Ratios below 0.5 - 5e-13 are accepted as before, and the check no longer depends on how far apart the moduli are (R1.4, D6 MT-001). `ElasticProperties3D.from_ply_constants` now always falls back to `v23 = 0` for `E1 = E2`, `v12 = 0.5` and `G23 = E / 3`, where rounding used to choose; the laminate stiffness is the same either way, and the 3D stiffness is usable (#172, #174).
+
 ## [0.14.0] - 2026-12-26
 
 ### Added

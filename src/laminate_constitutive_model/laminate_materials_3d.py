@@ -26,6 +26,10 @@ from numpy.typing import ArrayLike
 
 VOIGT_LABELS_3D = ("11", "22", "33", "23", "13", "12")
 
+# Smallest admissible eigenvalue of the normalised compliance (R1.4). An isotropic
+# material has 1 - 2 nu, so rounding (about 1e-15) cannot decide nu = 0.5.
+_ADMISSIBILITY_TOLERANCE = 1e-12
+
 
 def _require_positive(name: str, value: float) -> None:
     if not np.isfinite(value) or value <= 0.0:
@@ -56,7 +60,8 @@ class ElasticProperties3D:
     ------
     ValueError
         If a modulus is not positive and finite, a Poisson ratio is not finite, or
-        the compliance matrix is not positive definite (the constants are not
+        the compliance matrix is not positive definite, or is singular to rounding, as
+        for an isotropic material with a Poisson ratio of 0.5 (the constants are not
         thermodynamically admissible).
 
     Examples
@@ -84,8 +89,13 @@ class ElasticProperties3D:
             value = getattr(self, name)
             if not np.isfinite(value):
                 raise ValueError(f"{name} must be finite, got {value!r}")
-        eigenvalues = np.linalg.eigvalsh(self.compliance_matrix())
-        if np.min(eigenvalues) <= 0.0:
+        # The normal block of S scaled to a unit diagonal, so that the tolerance does not
+        # depend on how far apart the moduli are; the shear terms are positive already.
+        n12 = -self.v12 * np.sqrt(self.E2 / self.E1)
+        n13 = -self.v13 * np.sqrt(self.E3 / self.E1)
+        n23 = -self.v23 * np.sqrt(self.E3 / self.E2)
+        eigenvalues = np.linalg.eigvalsh([[1.0, n12, n13], [n12, 1.0, n23], [n13, n23, 1.0]])
+        if np.min(eigenvalues) <= _ADMISSIBILITY_TOLERANCE:
             raise ValueError(
                 "Elastic constants are not thermodynamically admissible: the 3D "
                 "compliance matrix is not positive definite."
