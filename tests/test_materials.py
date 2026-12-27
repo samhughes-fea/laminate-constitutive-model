@@ -58,6 +58,29 @@ def test_invalid_elastic_constants_are_rejected(cfrp, bad):
         cfrp.elastic.with_updates(**bad)
 
 
+@pytest.mark.parametrize("rounding", [-1e-15, 0.0, 1e-15])
+def test_rounding_does_not_decide_a_poisson_ratio_of_one_half(monkeypatch, rounding):
+    """D6 MT-001: the smallest eigenvalue is exactly 0 at 0.5; rounding gave it either sign."""
+    exact = np.linalg.eigvalsh
+
+    def rounded(a):
+        w = exact(a)
+        w[np.abs(w) < 1e-14 * np.max(np.abs(w))] = 0.0
+        return w + rounding * np.max(np.abs(w))
+
+    monkeypatch.setattr(np.linalg, "eigvalsh", rounded)
+    for E in (1.0, 2.0e6, 3.0e9, 2.0e11):
+        with pytest.raises(ValueError, match="not thermodynamically admissible"):
+            ElasticProperties3D.isotropic(E, 0.5)
+        nearly = ElasticProperties3D.isotropic(E, 0.5 - 1e-9)
+        assert np.all(np.isfinite(nearly.stiffness_matrix()))
+
+
+def test_widely_different_moduli_stay_admissible():
+    e = ElasticProperties3D(1e12, 1.0, 1.0, 0.3, 0.4, 0.3, 1.0, 1.0, 1.0)
+    assert e.reduced_stiffness()[0, 0] == pytest.approx(1e12)
+
+
 def test_elastic_properties_are_frozen(cfrp):
     with pytest.raises(Exception):
         cfrp.elastic.E1 = 1.0

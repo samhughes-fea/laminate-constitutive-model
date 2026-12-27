@@ -26,7 +26,8 @@ library.register(my_card)
 
 `transversely_isotropic(E1, E2, v12, G12, v23)` sets E3 = E2, G13 = G12 and
 G23 = E2 / (2(1 + v23)). Constants that give a compliance matrix that is not
-positive definite raise `ValueError`. Strengths are positive magnitudes; the
+positive definite raise `ValueError`; so does an isotropic Poisson's ratio of
+exactly 0.5. Strengths are positive magnitudes; the
 through-thickness strengths default to Zt = Yt, Zc = Yc and S13 = S23 = S12.
 Registering a name twice raises `DuplicateMaterialError` unless `overwrite=True`.
 

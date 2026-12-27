@@ -102,6 +102,13 @@ positive definite $\mathbf{S}$ is invertible, and the stiffness is
 \tag{R1.5}
 \end{equation*}
 
+The check is made on the normal-stress block scaled to a unit diagonal, with
+off-diagonal terms $-\nu_{ij}(E_j/E_i)^{1/2}$. The scaling does not change whether the
+matrix is positive definite, and the shear terms are positive already. The smallest
+eigenvalue must exceed $10^{-12}$, because at the limit it is zero and rounding would
+decide its sign. For an isotropic material it is $1 - 2\nu$, so $\nu = 0.5$ is always
+refused and any $\nu$ below $0.5 - 5\times10^{-13}$ passes.
+
 ### 3.3 Isotropic and transversely isotropic materials
 
 An isotropic material has one modulus $E$ and one Poisson's ratio $\nu$ in every
@@ -489,7 +496,7 @@ These results are checked by `tests/test_materials.py`, `tests/test_mechanics.py
 | Result | Check | Test |
 |---|---|---|
 | (R1.2), (R1.5) | $\mathbf{S}$ symmetric and $\mathbf{S}\mathbf{C} = \mathbf{I}$ | `test_compliance_is_symmetric_and_inverse_of_stiffness` |
-| (R1.4) | inadmissible constants are rejected | `test_invalid_elastic_constants_are_rejected` |
+| (R1.4) | inadmissible constants are rejected | `test_invalid_elastic_constants_are_rejected`, `test_rounding_does_not_decide_a_poisson_ratio_of_one_half`, `test_widely_different_moduli_stay_admissible` |
 | (R1.6) | $\mathbf{C}$ equals the Lamé form | `test_isotropic_stiffness_matches_lame_constants` |
 | (R1.7) | $G_{23} = E_2/(2(1+\nu_{23}))$ | `test_transversely_isotropic_shear_modulus` |
 | (R1.13), (R1.14) | $\mathbf{T}_\varepsilon^{-1} = \mathbf{T}_\sigma^\mathsf{T}$; rotating by $\theta$ then $-\theta$ recovers $\mathbf{C}$ | `test_3d_rotations_are_consistent` |
