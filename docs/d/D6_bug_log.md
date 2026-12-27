@@ -11,7 +11,7 @@ is not a bug.
 |---|---|---|---|---|
 | [LM-001](#lm-001) | laminate | Pagano plate: thick-plate centre deflection 0.8–0.9 % below published values | Not a defect | [#29](https://github.com/samhughes-fea/laminate-constitutive-model/issues/29) |
 | [MT-001](#mt-001) | materials | `ElasticProperties3D`: rounding decides whether a Poisson's ratio of exactly 0.5 is refused | Fixed | [#172](https://github.com/samhughes-fea/laminate-constitutive-model/issues/172) |
-| [MT-002](#mt-002) | materials | `AnisotropicProperties3D.from_compliance`: a singular compliance fails in three different ways | Open | [#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173) |
+| [MT-002](#mt-002) | materials | `AnisotropicProperties3D.from_compliance`: a singular compliance fails in three different ways | Fixed | [#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173) |
 | [FC-001](#fc-001) | failure | `HashinCriterion`: `strength_ratio` is inf under transverse compression below Yc | Fixed | [#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87) |
 | [FC-002](#fc-002) | failure | `ply_exposure_gradients`: Puck gradient differs from a central difference under transverse compression | Not a defect | [#83](https://github.com/samhughes-fea/laminate-constitutive-model/issues/83) |
 | [EX-001](#ex-001) | examples | Example 08's committed figure changes on every run | Fixed | [#103](https://github.com/samhughes-fea/laminate-constitutive-model/issues/103) |
@@ -79,7 +79,7 @@ either sign and fails before the fix (#174).
 
 ### MT-002
 
-**Status:** Open, found 2026-12-27 while fixing MT-001.
+**Status:** Fixed, found 2026-12-27 while fixing MT-001.
 
 **Symptom.** `AnisotropicProperties3D.from_compliance` with a singular compliance raises
 `LinAlgError` or `ValueError`, or returns a material with terms about $10^{15}$ times
@@ -89,6 +89,11 @@ the modulus.
 compliances with a Poisson's ratio of 0.5, 442 gave `LinAlgError`, 28 `ValueError` and
 30 a material
 ([#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173)).
+
+**Fix.** The compliance is checked before it is inverted, with the scaling and tolerance
+of MT-001, and a singular one raises `ValueError`. Verified by
+`test_from_compliance_refuses_a_singular_compliance_whatever_the_rounding`, which fails
+before the fix (#175).
 
 ## Failure criteria (FC)
 
