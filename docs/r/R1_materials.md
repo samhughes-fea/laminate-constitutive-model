@@ -107,7 +107,9 @@ off-diagonal terms $-\nu_{ij}(E_j/E_i)^{1/2}$. The scaling does not change wheth
 matrix is positive definite, and the shear terms are positive already. The smallest
 eigenvalue must exceed $10^{-12}$, because at the limit it is zero and rounding would
 decide its sign. For an isotropic material it is $1 - 2\nu$, so $\nu = 0.5$ is always
-refused and any $\nu$ below $0.5 - 5\times10^{-13}$ passes.
+refused and any $\nu$ below $0.5 - 5\times10^{-13}$ passes. A compliance given to
+`AnisotropicProperties3D.from_compliance` is checked in the same way, over all six
+components.
 
 ### 3.3 Isotropic and transversely isotropic materials
 
