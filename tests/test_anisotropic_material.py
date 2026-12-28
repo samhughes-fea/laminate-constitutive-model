@@ -130,6 +130,41 @@ def test_inadmissible_stiffness_is_refused(C, match):
         AnisotropicProperties3D(C)
 
 
+@pytest.mark.parametrize("rounding", [-1e-15, 0.0, 1e-15])
+def test_from_compliance_refuses_a_singular_compliance_whatever_the_rounding(monkeypatch, rounding):
+    """D6 MT-002: at a Poisson's ratio of 0.5 an eigenvalue is exactly 0; rounding gives it either sign."""
+    exact = np.linalg.eigvalsh
+
+    def rounded(a):
+        w = exact(a)
+        w[np.abs(w) < 1e-14 * np.max(np.abs(w))] = 0.0
+        return w + rounding * np.max(np.abs(w))
+
+    def isotropic(E, nu):
+        S = np.diag([1.0, 1.0, 1.0, *3 * [2.0 * (1.0 + nu)]])
+        S[:3, :3] -= nu * (np.ones((3, 3)) - np.eye(3))
+        return S / E
+
+    monkeypatch.setattr(np.linalg, "eigvalsh", rounded)
+    for E in (1.0, 2.0e6, 3.0e9, 2.0e11):
+        with pytest.raises(ValueError, match="not thermodynamically admissible"):
+            AnisotropicProperties3D.from_compliance(isotropic(E, 0.5))
+        assert np.all(np.isfinite(AnisotropicProperties3D.from_compliance(isotropic(E, 0.5 - 1e-9)).C))
+
+
+@pytest.mark.parametrize(
+    "S, match",
+    [
+        (np.eye(5), "6 x 6"),
+        (np.diag([1.0, 1.0, 1.0, 1.0, 1.0, np.inf]), "non-finite"),
+        (np.diag([1.0, 1.0, 1.0, 1.0, 1.0, 0.0]), "positive definite"),
+    ],
+)
+def test_inadmissible_compliance_is_refused(S, match):
+    with pytest.raises(ValueError, match=match):
+        AnisotropicProperties3D.from_compliance(S)
+
+
 def test_stiffness_is_stored_read_only_and_compared_by_value(cfrp):
     C = cfrp.elastic.stiffness_matrix()
     a = AnisotropicProperties3D(C)

@@ -487,11 +487,33 @@ class AnisotropicProperties3D:
         Returns
         -------
         AnisotropicProperties3D
+
+        Raises
+        ------
+        ValueError
+            If S is not 6 x 6, has a non-finite entry, or is not positive definite. A
+            singular S, as for an isotropic material with a Poisson ratio of 0.5, is
+            refused too (R1.4).
         """
         S = np.asarray(S, dtype=np.float64)
         if S.shape != (6, 6):
             raise ValueError(f"from_compliance needs a 6 x 6 compliance, got shape {S.shape}")
-        return cls(np.linalg.inv(0.5 * (S + S.T)))
+        if not np.all(np.isfinite(S)):
+            raise ValueError("from_compliance: the compliance has a non-finite entry")
+        S = 0.5 * (S + S.T)
+        diagonal = np.diag(S)
+        admissible = bool(np.all(diagonal > 0.0))
+        if admissible:
+            # Scaled to a unit diagonal, as in ElasticProperties3D.
+            scale = 1.0 / np.sqrt(diagonal)
+            eigenvalues = np.linalg.eigvalsh(scale[:, None] * S * scale)
+            admissible = bool(np.min(eigenvalues) > _ADMISSIBILITY_TOLERANCE)
+        if not admissible:
+            raise ValueError(
+                "from_compliance: the compliance is not positive definite "
+                "(not thermodynamically admissible)"
+            )
+        return cls(np.linalg.inv(S))
 
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, AnisotropicProperties3D):
