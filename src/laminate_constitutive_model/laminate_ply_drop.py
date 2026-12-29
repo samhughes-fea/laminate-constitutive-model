@@ -150,10 +150,25 @@ class PlyDrop:
         self._thin = FreeEdge(thin, front_angle + 180.0, elements_per_ply=elements_per_ply)
         self._assemble()
 
-    laminate = property(lambda self: self._thick.laminate, doc="The thick laminate.")
-    thin_laminate = property(lambda self: self._thin.laminate, doc="The laminate past the drop, at its own height.")
-    dropped = property(lambda self: self._dropped, doc="The plies that stop, from the bottom.")
-    front_angle = property(lambda self: self._thick.edge_angle, doc="Direction of the front from the x axis [deg].")
+    @property
+    def laminate(self) -> Laminate:
+        """The thick laminate."""
+        return self._thick.laminate
+
+    @property
+    def thin_laminate(self) -> Laminate:
+        """The laminate past the drop, at its own height."""
+        return self._thin.laminate
+
+    @property
+    def dropped(self) -> Tuple[int, ...]:
+        """The plies that stop, from the bottom."""
+        return self._dropped
+
+    @property
+    def front_angle(self) -> float:
+        """Direction of the front from the x axis [deg]."""
+        return self._thick.edge_angle
 
     def _assemble(self) -> None:
         """The joined system (R17.3): equal displacements on the continuing plies, equal forces on every node."""
@@ -281,17 +296,22 @@ class PlyDropField:
         self._state = state
         self._engine = engine
 
-    source = property(lambda self: self._source, doc="The :class:`PlyDrop` that was solved.")
-    thick = property(
-        lambda self: self._thick,
-        doc="The thick side as a :class:`FreeEdgeField`. Distances run from the drop into it, and its "
-            "``edge_resultants`` are those that cross the drop.",
-    )
-    thin = property(
-        lambda self: self._thin,
-        doc="The thin side likewise, with distances the other way. Its axes t and n are turned half round, and "
-            "its plies are numbered in ``source.thin_laminate``.",
-    )
+    @property
+    def source(self) -> PlyDrop:
+        """The :class:`PlyDrop` that was solved."""
+        return self._source
+
+    @property
+    def thick(self) -> FreeEdgeField:
+        """The thick side as a :class:`FreeEdgeField`. Distances run from the drop into it, and its
+        ``edge_resultants`` are those that cross the drop."""
+        return self._thick
+
+    @property
+    def thin(self) -> FreeEdgeField:
+        """The thin side likewise, with distances the other way. Its axes t and n are turned half round, and
+        its plies are numbered in ``source.thin_laminate``."""
+        return self._thin
 
     def long_delamination(self) -> DelaminatedEdgeField:
         """The front of a long delamination that has run from the drop into the thick laminate.

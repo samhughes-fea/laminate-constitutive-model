@@ -115,8 +115,15 @@ class CircularHole:
         self._mu = _roots(self._a / np.abs(self._a).max())
         self._edges: Dict[float, FreeEdge] = {}
 
-    laminate = property(lambda self: self._laminate, doc="The laminate.")
-    radius = property(lambda self: self._radius, doc="Radius of the hole [m].")
+    @property
+    def laminate(self) -> Laminate:
+        """The laminate."""
+        return self._laminate
+
+    @property
+    def radius(self) -> float:
+        """Radius of the hole [m]."""
+        return self._radius
 
     @staticmethod
     def edge_angle(angle: float) -> float:

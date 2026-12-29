@@ -220,8 +220,15 @@ class FreeEdge:
         self._nodes = np.concatenate([a + (b - a) * cuts[:-1] for a, b in zip(z[:-1], z[1:])] + [z[-1:]])
         self._solve_modes()
 
-    laminate = property(lambda self: self._laminate, doc="The laminate.")
-    edge_angle = property(lambda self: self._angle, doc="Direction of the edge from the laminate x axis [deg].")
+    @property
+    def laminate(self) -> Laminate:
+        """The laminate."""
+        return self._laminate
+
+    @property
+    def edge_angle(self) -> float:
+        """Direction of the edge from the laminate x axis [deg]."""
+        return self._angle
 
     @property
     def decay_length(self) -> float:
@@ -363,15 +370,20 @@ class FreeEdgeField:
         self._far = far
         self._corner = corner
 
-    edge = property(lambda self: self._edge, doc="The :class:`FreeEdge` that was solved.")
-    strain = property(
-        lambda self: self._strain.copy(),
-        doc="[eps_t, eps_n, gamma_tn, kappa_t, kappa_n, kappa_tn] away from the edge, in edge axes [-, 1/m].",
-    )
-    edge_resultants = property(
-        lambda self: self._resultants.copy(),
-        doc="[N_n, N_tn, M_n] of the strain that was given, zero on an exact free edge [N/m, N/m, N].",
-    )
+    @property
+    def edge(self) -> FreeEdge:
+        """The :class:`FreeEdge` that was solved."""
+        return self._edge
+
+    @property
+    def strain(self) -> np.ndarray:
+        """[eps_t, eps_n, gamma_tn, kappa_t, kappa_n, kappa_tn] away from the edge, in edge axes [-, 1/m]."""
+        return self._strain.copy()
+
+    @property
+    def edge_resultants(self) -> np.ndarray:
+        """[N_n, N_tn, M_n] of the strain that was given, zero on an exact free edge [N/m, N/m, N]."""
+        return self._resultants.copy()
 
     def _weights(self, distance: float, average: bool) -> np.ndarray:
         """Amplitude of each decaying solution at, or averaged from the edge to, a distance."""
@@ -501,13 +513,15 @@ class FreeEdgeField:
         plies = self._edge._laminate.plies
         if len(plies) < 2:
             raise ValueError("a laminate of one ply has no interface to delaminate")
-        if any(p.material.strength is None for p in plies):
+        strengths = [p.material.strength for p in plies if p.material.strength is not None]
+        if len(strengths) < len(plies):
             raise ValueError("every ply needs a strength to check delamination")
         check = criterion or DelaminationOnsetCriterion()
         index, ratio = np.zeros(len(plies) - 1), np.zeros(len(plies) - 1)
         for k in range(len(plies) - 1):
-            both = [check.for_material(p.material).evaluate(s[k], p.material.strength)
-                    for p, s in ((plies[k], stress.below), (plies[k + 1], stress.above))]
+            both = [check.for_material(p.material).evaluate(s[k], strength)
+                    for p, strength, s in ((plies[k], strengths[k], stress.below),
+                                           (plies[k + 1], strengths[k + 1], stress.above))]
             index[k] = max(r.index for r in both)
             ratio[k] = min(r.strength_ratio for r in both)
         return index, ratio

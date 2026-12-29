@@ -261,21 +261,56 @@ class Ply:
             array.setflags(write=False)
 
     # -------------------------------------------------------------- properties
-    material = property(lambda self: self._material, doc="The ply material (:class:`MaterialCard`).")
-    thickness = property(lambda self: self._thickness, doc="Ply thickness [m].")
-    angle = property(lambda self: self._angle, doc="Ply angle [deg].")
-    name = property(lambda self: self._name, doc="Ply label.")
-    Q = property(lambda self: self._Q, doc="Reduced stiffness in material axes, 3 x 3, order [11, 22, 12] [Pa].")
-    Q_s = property(
-        lambda self: self._Q_s,
-        doc="Transverse shear stiffness in material axes, 2 x 2, order [23, 13]; diag(G23, G13) if orthotropic [Pa].",
-    )
-    Q_bar = property(lambda self: self._Q_bar, doc="Reduced stiffness in global axes, 3 x 3, order [x, y, xy] [Pa].")
-    Q_bar_s = property(
-        lambda self: self._Q_bar_s, doc="Transverse shear stiffness in global axes, 2 x 2, order [yz, xz] [Pa]."
-    )
-    T = property(lambda self: self._T, doc="In-plane stress rotation from global to material axes (3 x 3).")
-    T_s = property(lambda self: self._T_s, doc="Transverse shear rotation from global to material axes (2 x 2).")
+
+    @property
+    def material(self) -> MaterialCard:
+        """The ply material (:class:`MaterialCard`)."""
+        return self._material
+
+    @property
+    def thickness(self) -> float:
+        """Ply thickness [m]."""
+        return self._thickness
+
+    @property
+    def angle(self) -> float:
+        """Ply angle [deg]."""
+        return self._angle
+
+    @property
+    def name(self) -> str:
+        """Ply label."""
+        return self._name
+
+    @property
+    def Q(self) -> np.ndarray:
+        """Reduced stiffness in material axes, 3 x 3, order [11, 22, 12] [Pa]."""
+        return self._Q
+
+    @property
+    def Q_s(self) -> np.ndarray:
+        """Transverse shear stiffness in material axes, 2 x 2, order [23, 13]; diag(G23, G13) if orthotropic [Pa]."""
+        return self._Q_s
+
+    @property
+    def Q_bar(self) -> np.ndarray:
+        """Reduced stiffness in global axes, 3 x 3, order [x, y, xy] [Pa]."""
+        return self._Q_bar
+
+    @property
+    def Q_bar_s(self) -> np.ndarray:
+        """Transverse shear stiffness in global axes, 2 x 2, order [yz, xz] [Pa]."""
+        return self._Q_bar_s
+
+    @property
+    def T(self) -> np.ndarray:
+        """In-plane stress rotation from global to material axes (3 x 3)."""
+        return self._T
+
+    @property
+    def T_s(self) -> np.ndarray:
+        """Transverse shear rotation from global to material axes (2 x 2)."""
+        return self._T_s
 
     @property
     def T_strain(self) -> np.ndarray:
@@ -431,11 +466,20 @@ class Laminate:
     def _sequence(angles: Sequence[float]) -> str:
         return "[" + "/".join(f"{a:g}" for a in angles) + "]"
 
-    plies = property(lambda self: self._plies, doc="The plies, bottom to top (tuple of :class:`Ply`).")
-    name = property(
-        lambda self: self._name or self.stacking_sequence, doc="Label; the stacking sequence when none was given."
-    )
-    offset = property(lambda self: self._offset, doc="Mid-plane height above the reference surface [m].")
+    @property
+    def plies(self) -> Tuple[Ply, ...]:
+        """The plies, bottom to top (tuple of :class:`Ply`)."""
+        return self._plies
+
+    @property
+    def name(self) -> str:
+        """Label; the stacking sequence when none was given."""
+        return self._name or self.stacking_sequence
+
+    @property
+    def offset(self) -> float:
+        """Mid-plane height above the reference surface [m]."""
+        return self._offset
 
     @property
     def mid_plane(self) -> float:
@@ -579,7 +623,7 @@ class Laminate:
         -------
         bool
         """
-        A = sum(p.Q_bar * p.thickness for p in self._plies)
+        A = sum((p.Q_bar * p.thickness for p in self._plies), np.zeros((3, 3)))
         scale = abs(A[0, 0])
         return abs(A[0, 2]) <= tol * scale and abs(A[1, 2]) <= tol * scale
 

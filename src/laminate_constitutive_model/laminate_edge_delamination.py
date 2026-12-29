@@ -187,9 +187,20 @@ class DelaminatedEdge:
             for a, b in zip(cuts[:-1], cuts[1:])]
         self._assemble()
 
-    laminate = property(lambda self: self._whole.laminate, doc="The laminate.")
-    interfaces = property(lambda self: self._cracks, doc="The delaminated interfaces, from the bottom.")
-    length = property(lambda self: self._length, doc="Length of the delamination [m]; ``None`` when long.")
+    @property
+    def laminate(self) -> Laminate:
+        """The laminate."""
+        return self._whole.laminate
+
+    @property
+    def interfaces(self) -> Tuple[int, ...]:
+        """The delaminated interfaces, from the bottom."""
+        return self._cracks
+
+    @property
+    def length(self) -> Optional[float]:
+        """Length of the delamination [m]; ``None`` when long."""
+        return self._length
 
     def _with_length(self, length: float) -> "DelaminatedEdge":
         """The same edge and interfaces with another length; the eigenproblems are not solved again."""
@@ -359,12 +370,16 @@ class DelaminatedEdgeField:
             tip.append((k0 @ (U @ (lam * ahead)) + k1 @ (U @ ahead)).real - self._behind_force(i) - tops[i])
         self._traction, self._tip = traction, tip
 
-    source = property(lambda self: self._source, doc="The :class:`DelaminatedEdge` that was solved.")
-    classical_total = property(
-        lambda self: self._classical_total,
-        doc="Energy release rate of all the delaminations together by laminate theory, exact for a long one "
-            "[J/m^2]; ``None`` at a finite length (R14.7).",
-    )
+    @property
+    def source(self) -> DelaminatedEdge:
+        """The :class:`DelaminatedEdge` that was solved."""
+        return self._source
+
+    @property
+    def classical_total(self) -> Optional[float]:
+        """Energy release rate of all the delaminations together by laminate theory, exact for a long one
+        [J/m^2]; ``None`` at a finite length (R14.7)."""
+        return self._classical_total
 
     def _behind_force(self, i: int) -> np.ndarray:
         """Force on the top node of part i at the front, the classical stresses left out."""
