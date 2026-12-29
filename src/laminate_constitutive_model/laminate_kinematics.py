@@ -336,12 +336,36 @@ class GeneralizedSection:
         return 2 * self.n_functions
 
     # condensed views kept for callers that only need ABD / A_s
-    abd = property(lambda self: self.condensed.abd, doc="ABD of the 6-DOF section (6 x 6).")
-    shear = property(lambda self: self.condensed.shear, doc="A_s of the 6-DOF section (2 x 2) [N/m].")
-    A = property(lambda self: self.condensed.A, doc="Extensional stiffness A [N/m].")
-    B = property(lambda self: self.condensed.B, doc="Coupling stiffness B [N].")
-    D = property(lambda self: self.condensed.D, doc="Bending stiffness D [N m].")
-    model_name = property(lambda self: self.condensed.model_name, doc="Name of the theory.")
+
+    @property
+    def abd(self) -> np.ndarray:
+        """ABD of the 6-DOF section (6 x 6)."""
+        return self.condensed.abd
+
+    @property
+    def shear(self) -> np.ndarray:
+        """A_s of the 6-DOF section (2 x 2) [N/m]."""
+        return self.condensed.shear
+
+    @property
+    def A(self) -> np.ndarray:
+        """Extensional stiffness A [N/m]."""
+        return self.condensed.A
+
+    @property
+    def B(self) -> np.ndarray:
+        """Coupling stiffness B [N]."""
+        return self.condensed.B
+
+    @property
+    def D(self) -> np.ndarray:
+        """Bending stiffness D [N m]."""
+        return self.condensed.D
+
+    @property
+    def model_name(self) -> str:
+        """Name of the theory."""
+        return self.condensed.model_name
 
 
 def generalized_section(model: "SectionModel", laminate: Laminate) -> GeneralizedSection:
@@ -662,7 +686,7 @@ def integrate_shear(laminate: Laminate) -> np.ndarray:
     numpy.ndarray
         2 x 2 matrix [N/m].
     """
-    return sum(p.Q_bar_s * p.thickness for p in laminate.plies)
+    return sum((p.Q_bar_s * p.thickness for p in laminate.plies), np.zeros((2, 2)))
 
 
 def harmonic_shear_stiffness(laminate: Laminate) -> np.ndarray:

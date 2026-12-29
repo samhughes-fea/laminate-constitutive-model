@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import fields, replace
-from typing import Mapping, Optional
+from typing import Mapping, Optional, Tuple
 
 import numpy as np
 
@@ -107,7 +107,7 @@ class TemperatureDependentMaterial:
             raise ValueError("Either every card or no card must have strengths")
 
     @property
-    def temperature_range(self):
+    def temperature_range(self) -> Tuple[float, float]:
         """Lowest and highest tabulated temperatures, as a tuple."""
         return float(self.temperatures[0]), float(self.temperatures[-1])
 

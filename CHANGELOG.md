@@ -9,6 +9,7 @@ All notable changes to this project are listed here. The format follows
 ### Changed
 
 - The public API check runs the current shared version: a parameter whose type hint alone changes is listed for the reviewer, and no longer needs the `breaking` label (#176, #178).
+- Every public property states its return type, so the API check sees a change of one. 39 had none. No result changes (#177, #PRNUM).
 
 ### Fixed
 

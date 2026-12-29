@@ -48,8 +48,8 @@
     "edge_angle": "staticmethod (angle: 'float') -> 'float'",
     "edge_field": "(self, angle: 'float', N: 'ArrayLike', *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'FreeEdgeField'",
     "edge_strain": "(self, angle: 'float', N: 'ArrayLike', *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> 'np.ndarray'",
-    "laminate": "property",
-    "radius": "property",
+    "laminate": "property -> Laminate",
+    "radius": "property -> float",
     "resultants": "(self, distance: 'float', angle: 'float', N: 'ArrayLike') -> 'np.ndarray'"
    }
   },
@@ -120,9 +120,9 @@
    "kind": "class",
    "signature": "(laminate: 'Laminate', interfaces: 'Union[int, Sequence[int]]', edge_angle: 'float' = 0.0, *, length: 'Optional[float]' = None, elements_per_ply: 'int' = 4)",
    "members": {
-    "interfaces": "property",
-    "laminate": "property",
-    "length": "property",
+    "interfaces": "property -> Tuple[int, ...]",
+    "laminate": "property -> Laminate",
+    "length": "property -> Optional[float]",
     "solve": "(self, eps0: 'ArrayLike', kappa: 'ArrayLike' = (0.0, 0.0, 0.0), *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> \"'DelaminatedEdgeField'\""
    }
   },
@@ -130,10 +130,10 @@
    "kind": "class",
    "signature": "(source: 'DelaminatedEdge', x: 'np.ndarray', changes: 'List[np.ndarray]', tops: 'List[np.ndarray]', classical_total: 'Optional[float]')",
    "members": {
-    "classical_total": "property",
+    "classical_total": "property -> Optional[float]",
     "energy_release_rate": "(self, closure_length: 'float') -> 'EnergyReleaseRate'",
     "opening": "(self, distance: 'ArrayLike') -> 'np.ndarray'",
-    "source": "property"
+    "source": "property -> DelaminatedEdge"
    }
   },
   "laminate_constitutive_model.DelaminationOnsetCriterion": {
@@ -358,8 +358,8 @@
    "signature": "(laminate: 'Laminate', edge_angle: 'float' = 0.0, *, elements_per_ply: 'int' = 4)",
    "members": {
     "decay_length": "property -> float",
-    "edge_angle": "property",
-    "laminate": "property",
+    "edge_angle": "property -> float",
+    "laminate": "property -> Laminate",
     "solve": "(self, eps0: 'ArrayLike', kappa: 'ArrayLike' = (0.0, 0.0, 0.0), *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> \"'FreeEdgeField'\""
    }
   },
@@ -368,10 +368,10 @@
    "signature": "(edge: 'FreeEdge', amplitudes: 'np.ndarray', strain: 'np.ndarray', resultants: 'np.ndarray', far: 'Callable[[int, float], np.ndarray]', corner: 'np.ndarray')",
    "members": {
     "delamination": "(self, averaging_distance: 'float', criterion: 'Optional[FailureCriterion]' = None) -> 'EdgeDelamination'",
-    "edge": "property",
-    "edge_resultants": "property",
+    "edge": "property -> FreeEdge",
+    "edge_resultants": "property -> np.ndarray",
     "interface_stress": "(self, distance: 'float', *, average: 'bool' = False) -> 'InterfaceStress'",
-    "strain": "property",
+    "strain": "property -> np.ndarray",
     "stress": "(self, distance: 'float', z: 'float', side: 'str' = 'above', *, average: 'bool' = False) -> 'np.ndarray'"
    }
   },
@@ -383,14 +383,14 @@
    "kind": "class",
    "signature": "(C_ee: 'np.ndarray', C_ss: 'np.ndarray', basis: 'Optional[ThroughThicknessBasis]', condensed: 'SectionStiffness') -> None",
    "members": {
-    "A": "property",
-    "B": "property",
-    "D": "property",
-    "abd": "property",
-    "model_name": "property",
+    "A": "property -> np.ndarray",
+    "B": "property -> np.ndarray",
+    "D": "property -> np.ndarray",
+    "abd": "property -> np.ndarray",
+    "model_name": "property -> str",
     "n_extra_dofs": "property -> int",
     "n_functions": "property -> int",
-    "shear": "property"
+    "shear": "property -> np.ndarray"
    },
    "attributes": [
     "C_ee",
@@ -553,9 +553,9 @@
     "is_symmetric": "(self, tol: 'float' = 1e-09) -> 'bool'",
     "mid_plane": "property -> float",
     "n_plies": "property -> int",
-    "name": "property",
-    "offset": "property",
-    "plies": "property",
+    "name": "property -> str",
+    "offset": "property -> float",
+    "plies": "property -> Tuple[Ply, ...]",
     "ply_bounds": "(self) -> 'List[Tuple[float, float]]'",
     "ply_index_at": "(self, z: 'float', side: 'str' = 'above') -> 'int'",
     "ply_midplanes": "(self) -> 'np.ndarray'",
@@ -772,17 +772,17 @@
    "kind": "class",
    "signature": "(material: 'MaterialCard', thickness: 'float', angle: 'float' = 0.0, name: 'Optional[str]' = None)",
    "members": {
-    "Q": "property",
-    "Q_bar": "property",
-    "Q_bar_s": "property",
-    "Q_s": "property",
-    "T": "property",
-    "T_s": "property",
+    "Q": "property -> np.ndarray",
+    "Q_bar": "property -> np.ndarray",
+    "Q_bar_s": "property -> np.ndarray",
+    "Q_s": "property -> np.ndarray",
+    "T": "property -> np.ndarray",
+    "T_s": "property -> np.ndarray",
     "T_strain": "property -> np.ndarray",
-    "angle": "property",
-    "material": "property",
-    "name": "property",
-    "thickness": "property",
+    "angle": "property -> float",
+    "material": "property -> MaterialCard",
+    "name": "property -> str",
+    "thickness": "property -> float",
     "to_material_shear": "(self, tau_global: 'np.ndarray') -> 'np.ndarray'",
     "to_material_strain": "(self, eps_global: 'np.ndarray') -> 'np.ndarray'",
     "to_material_stress": "(self, sigma_global: 'np.ndarray') -> 'np.ndarray'",
@@ -793,11 +793,11 @@
    "kind": "class",
    "signature": "(laminate: 'Laminate', dropped: 'Union[int, Sequence[int]]', front_angle: 'float' = 0.0, *, filler: 'Optional[MaterialCard]' = None, elements_per_ply: 'int' = 4)",
    "members": {
-    "dropped": "property",
-    "front_angle": "property",
-    "laminate": "property",
+    "dropped": "property -> Tuple[int, ...]",
+    "front_angle": "property -> float",
+    "laminate": "property -> Laminate",
     "solve": "(self, eps0: 'ArrayLike', kappa: 'ArrayLike' = (0.0, 0.0, 0.0), *, state: 'Optional[ThroughThicknessState]' = None, engine: 'Optional[HygrothermalEngine]' = None) -> \"'PlyDropField'\"",
-    "thin_laminate": "property"
+    "thin_laminate": "property -> Laminate"
    }
   },
   "laminate_constitutive_model.PlyDropField": {
@@ -805,9 +805,9 @@
    "signature": "(source: 'PlyDrop', thick: 'FreeEdgeField', thin: 'FreeEdgeField', given: 'np.ndarray', state: 'Optional[ThroughThicknessState]', engine: 'HygrothermalEngine')",
    "members": {
     "long_delamination": "(self) -> 'DelaminatedEdgeField'",
-    "source": "property",
-    "thick": "property",
-    "thin": "property"
+    "source": "property -> PlyDrop",
+    "thick": "property -> FreeEdgeField",
+    "thin": "property -> FreeEdgeField"
    }
   },
   "laminate_constitutive_model.PlyProfile": {
@@ -958,7 +958,7 @@
    "signature": "(cards: 'Mapping[float, MaterialCard]', name: 'Optional[str]' = None, extrapolate: 'bool' = False)",
    "members": {
     "at_temperature": "(self, temperature: 'float') -> 'MaterialCard'",
-    "temperature_range": "property"
+    "temperature_range": "property -> Tuple[float, float]"
    },
    "attributes": [
     "cards",
