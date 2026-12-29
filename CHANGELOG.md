@@ -8,7 +8,7 @@ All notable changes to this project are listed here. The format follows
 
 ### Changed
 
-- The public API check runs the current shared version: a parameter whose type hint alone changes is listed for the reviewer, and no longer needs the `breaking` label (#176, #PRNUM).
+- The public API check runs the current shared version: a parameter whose type hint alone changes is listed for the reviewer, and no longer needs the `breaking` label (#176, #178).
 
 ### Fixed
 
