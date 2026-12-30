@@ -1,7 +1,7 @@
 # 14 · Transverse shear of a sandwich plate
 
 First-order shear theory needs a shear correction factor, and the usual 5/6 is for a
-solid section. In a sandwich the stiff faces carry almost none of the shear force but
+homogeneous section. In a sandwich the stiff faces carry almost none of the shear force but
 make up most of $\sum\bar{\mathbf{Q}}_s h$, so 5/6 makes the plate far too stiff. This
 example compares it with the factor from equilibrium, against Pagano's exact solution.
 
@@ -33,8 +33,8 @@ A_s = FSDTModel("equilibrium").transverse_shear_matrix(sandwich)
 `"equilibrium"` works out the shear stress that balances the bending stress, and picks
 the stiffness that stores the same energy ([R4](../../docs/r/R4_generalised_fsdt.md),
 R4.13). It gives a separate factor in each direction, which
-`equilibrium_shear_correction` returns as $(k_{yz}, k_{xz})$. For a solid section both
-are 5/6 again.
+`equilibrium_shear_correction` returns as $(k_{yz}, k_{xz})$. For one material at one
+angle both are 5/6 again.
 
 ## Reading the figure
 

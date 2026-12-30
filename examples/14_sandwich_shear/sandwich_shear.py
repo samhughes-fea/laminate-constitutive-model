@@ -1,7 +1,7 @@
 """Transverse shear of a foam-core sandwich plate: which shear correction to use.
 
 First-order theory multiplies the shear stiffness of the section by a correction
-factor. The usual 5/6 is right for a solid section, but in a sandwich it counts the
+factor. The usual 5/6 is right for a homogeneous section, but in a sandwich it counts the
 stiff faces, which carry almost no transverse shear. ``FSDTModel("equilibrium")``
 takes the factor from the shear stress that balances the bending stress instead.
 
