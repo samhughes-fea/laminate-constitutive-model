@@ -166,7 +166,7 @@ richer theory's shear stiffness; `sublayers=n` splits each layerwise ply. Each c
 
 ## Get the shear stiffness of a sandwich right
 
-The default factor, k = 5/6, is for a solid section. With stiff faces on a soft core
+The default factor, k = 5/6, is for a homogeneous section. With stiff faces on a soft core
 it can overstate the shear stiffness many times. Ask for the factor from equilibrium:
 
 ```python
@@ -176,11 +176,15 @@ A_s = FSDTModel("equilibrium").transverse_shear_matrix(sandwich)     # order [yz
 k_yz, k_xz = equilibrium_shear_correction(sandwich)                  # 0.108, 0.058
 ```
 
-By name it is `create_section_model("fsdt", shear_correction="equilibrium")`. For a
-solid section it gives 5/6 again, so it is safe for any stack. In
+By name it is `create_section_model("fsdt", shear_correction="equilibrium")`. In
 [example 14](../examples/14_sandwich_shear.md) it brings the deflection of a sandwich
 plate from a fifth of the exact value to within 1 %, at a span of ten thicknesses. It
 corrects the stiffness, not the shear stress FSDT recovers [R4].
+
+It gives 5/6 again for one material at one angle, or at ±θ. A solid stack of other mixed
+angles gets its own factors: 0.71 and 0.68 for T300/5208 [0/90/90/0]. Example 14 has its
+faces at 0°. No check against an exact solution covers angled plies, so compare with
+another theory where their shear stiffness matters.
 
 ## Use a theory in a shell element
 

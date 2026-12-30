@@ -258,7 +258,9 @@ their enrichment.
    For sandwich or strongly graded stacks it can be far from the energetically
    consistent value; `shear_correction` accepts any value in $(0, 1]$, or
    `"equilibrium"` for (R4.13). (R4.13) assumes cylindrical bending in each
-   direction separately; the off-diagonal entry is scaled by $\sqrt{k_i k_j}$.
+   direction separately; the off-diagonal entry is scaled by $\sqrt{k_i k_j}$. It is
+   compared with an exact solution for 0° faces on a foam core only (V7), not for
+   angled plies.
 4. **Tabulation must include the interfaces.** (R4.8) is exact only if no interval
    spans two plies; every basis in the package is tabulated at the ply interfaces
    or a refinement of them.

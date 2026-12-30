@@ -10,6 +10,7 @@ is not a bug.
 | ID | Area | Summary | Status | Issue |
 |---|---|---|---|---|
 | [LM-001](#lm-001) | laminate | Pagano plate: thick-plate centre deflection 0.8–0.9 % below published values | Not a defect | [#29](https://github.com/samhughes-fea/laminate-constitutive-model/issues/29) |
+| [LM-002](#lm-002) | laminate | U3 calls the equilibrium shear correction safe for any stack | Fixed | [#181](https://github.com/samhughes-fea/laminate-constitutive-model/issues/181) |
 | [MT-001](#mt-001) | materials | `ElasticProperties3D`: rounding decides whether a Poisson's ratio of exactly 0.5 is refused | Fixed | [#172](https://github.com/samhughes-fea/laminate-constitutive-model/issues/172) |
 | [MT-002](#mt-002) | materials | `AnisotropicProperties3D.from_compliance`: a singular compliance fails in three different ways | Fixed | [#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173) |
 | [FC-001](#fc-001) | failure | `HashinCriterion`: `strength_ratio` is inf under transverse compression below Yc | Fixed | [#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87) |
@@ -52,6 +53,22 @@ and no change of $G_{23}$ or $\nu_{23}$ fits 1.954, 0.743 and 0.517 together.
 and its V6 row (relative error $1.1\times10^{-5}$). The four-layer $\bar w$ at
 $a/h = 4$, 10 and 20 stays out of the V6 check, with the reason given there. The
 original table of {cite:t}`pagano1972` has still not been read.
+
+### LM-002
+
+**Status:** Fixed, found 2026-12-30 while measuring a change of the default shear
+correction ([#180](https://github.com/samhughes-fea/laminate-constitutive-model/issues/180)).
+Affects the text of 0.13.0 and 0.14.0. No computed result is affected.
+
+**Symptom.** U3 says of `FSDTModel("equilibrium")`: "For a solid section it gives 5/6
+again, so it is safe for any stack." Example 14 repeats the first half.
+
+**Evidence.** A solid T300/5208 $[0/90/90/0]$ gets factors of 0.707 and 0.680, not 5/6.
+The only comparison with an exact solution has 0° faces on a foam core (V7); for angled
+plies the tests check the arithmetic of (R4.13), not its assumptions ([#181](https://github.com/samhughes-fea/laminate-constitutive-model/issues/181)).
+
+**Fix.** U3 and example 14 say when the factor is 5/6, and U3 and R4 Section 6 say what
+is validated (#182). The defect is in the text, so no test covers it.
 
 ## Materials (MT)
 
