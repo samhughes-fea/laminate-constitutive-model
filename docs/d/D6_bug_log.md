@@ -24,6 +24,9 @@ is not a bug.
 | [MT-002](#mt-002) | materials | `AnisotropicProperties3D.from_compliance`: a singular compliance fails in three different ways | Fixed | [#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173) |
 | [MT-003](#mt-003) | materials | `DampingProperties`: the plane-stress loss stiffness can be indefinite, unrefused | Open | [#197](https://github.com/samhughes-fea/laminate-constitutive-model/issues/197) |
 | [MT-004](#mt-004) | materials | `DampingProperties.transversely_isotropic`: isotropy in the 2-3 plane overstated | Fixed | [#198](https://github.com/samhughes-fea/laminate-constitutive-model/issues/198) |
+| [MT-005](#mt-005) | materials | `laminate_at_temperature`: a second evaluation keeps the first temperature when the table's name is not its key | Open | [#201](https://github.com/samhughes-fea/laminate-constitutive-model/issues/201) |
+| [MT-006](#mt-006) | materials | `ElasticProperties3D.from_ply_constants`: the start of the fallback misstated, the growth of the 3D stiffness before it unstated | Fixed | [#202](https://github.com/samhughes-fea/laminate-constitutive-model/issues/202) |
+| [MT-007](#mt-007) | materials | `ply_axes_3d`: the tolerance on the length of the directions is unstated | Fixed | [#202](https://github.com/samhughes-fea/laminate-constitutive-model/issues/202) |
 | [FC-001](#fc-001) | failure | `HashinCriterion`: `strength_ratio` is inf under transverse compression below Yc | Fixed | [#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87) |
 | [FC-002](#fc-002) | failure | `ply_exposure_gradients`: Puck gradient differs from a central difference under transverse compression | Not a defect | [#83](https://github.com/samhughes-fea/laminate-constitutive-model/issues/83) |
 | [FC-003](#fc-003) | failure | `first_ply_failure`: with Hashin and a residual stress, the first failure can be stepped over | Fixed | [#183](https://github.com/samhughes-fea/laminate-constitutive-model/issues/183) |
@@ -271,6 +274,51 @@ fibre changes it by up to 49 % of $C''_{44}$ ([#198](https://github.com/samhughe
 
 **Fix.** The docstring and R1 Section 3.10 say when it holds (#199).
 `test_default_loss_factors_are_isotropic_in_the_transverse_plane` holds both statements.
+
+### MT-005
+
+**Status:** Open, found 2026-12-31 in a review of the interlaminar stresses, the zig-zag and layerwise
+sections, the temperature tables and the 3D rotations. Affects at least 0.6.0 to 0.14.0.
+
+**Symptom.** `laminate_at_temperature` leaves a laminate that it has already evaluated at the first
+temperature, without an error, when the name of the table is not its key in `tables`.
+
+**Evidence.** The new ply takes the name of the table, and the next call looks that name up. The two
+names differ when `name=` is given, and by default when the coldest card has its own name, such as
+"T300 RT". With $E_2 = 10.3$ GPa at 20 °C and 6 GPa at 120 °C, a laminate evaluated at 20 and then at
+120 °C keeps 10.3 GPa, which is unsafe. The first evaluation is right, and so is every one when the
+names agree ([#201](https://github.com/samhughes-fea/laminate-constitutive-model/issues/201)).
+
+### MT-006
+
+**Status:** Fixed, found 2026-12-31 in the same review. Affects the text of 0.7.0 to 0.14.0. No computed
+result is affected.
+
+**Symptom.** `ElasticProperties3D.from_ply_constants` says that $\nu_{23} = 0$ is taken for a $G_{23}$
+well below $E_2/4$, and nothing says how large the 3D stiffness gets before that.
+
+**Evidence.** It is taken from $\nu_{23} = 1 - 2\nu_{13}^2E_3/E_1$ on, a $G_{23}$ just above $E_2/4$, and
+$C_{33}$ has no upper limit on the way there. For $E_1 = 40$, $E_2 = 10$ GPa and $\nu_{12} = 0.3$ it is
+12.6 GPa at $G_{23} = 3.57$ GPa, 95 GPa at 2.63 and 1018 GPa at 2.564, then 10.2 GPa at 2.55.
+$\mathbf{Q}$ and $\mathbf{Q}_s$ do not change ([#202](https://github.com/samhughes-fea/laminate-constitutive-model/issues/202)).
+
+**Fix.** The docstring and R1 Section 3.8 say so (#203). The defect is in the text, so
+`test_ply_constants_near_the_fallback_give_a_large_3d_stiffness` holds the documented behaviour and also
+passes before the fix.
+
+### MT-007
+
+**Status:** Fixed, found 2026-12-31 in the same review. Affects the text of 0.7.0 to 0.14.0.
+
+**Symptom.** `ply_axes_3d` says that it refuses directions that are not orthonormal, but accepts a length
+up to $5\times10^{-6}$ away from 1 and does not correct it.
+
+**Evidence.** The check uses NumPy's default relative tolerance beside its absolute $10^{-12}$. Two such
+directions change a turned stiffness by up to $4\times10^{-5}$ of its value
+([#202](https://github.com/samhughes-fea/laminate-constitutive-model/issues/202)).
+
+**Fix.** The docstring states the tolerance and its effect (#203). A stricter check would refuse directions
+that callers may already pass. The defect is in the text, so no test covers it.
 
 ## Failure criteria (FC)
 
