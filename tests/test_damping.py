@@ -58,6 +58,14 @@ def test_loss_stiffness_rotates_like_the_stiffness():
                                rtol=1e-12, atol=1e-12 * CARBON.E1)
 
 
+def test_default_loss_factors_are_isotropic_in_the_transverse_plane():
+    """C''_44 = (C''_22 - C''_23) / 2 with the default G23 loss factor, and not with another one (D6 MT-004)."""
+    L = UD.loss_stiffness(CARBON)
+    assert L[3, 3] == pytest.approx(0.5 * (L[1, 1] - L[1, 2]), rel=1e-12)
+    L = DampingProperties.transversely_isotropic(0.002, 0.010, 0.015, 0.020).loss_stiffness(CARBON)
+    assert L[3, 3] == pytest.approx(L[1, 1] - L[1, 2], rel=1e-3)
+
+
 def test_zero_loss_is_undamped():
     np.testing.assert_array_equal(DampingProperties().loss_stiffness(CARBON), np.zeros((6, 6)))
 
