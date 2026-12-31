@@ -161,25 +161,27 @@ the root is real; the code clamps $a$ at zero, against round-off and for an open
 ### 3.5 Hashin
 
 {cite:t}`hashin1980` separates fibre and matrix failure. With the longitudinal
-shear $\tau_L^2 = \tau_{12}^2 + \tau_{13}^2$ over $S_{12}^2$, the transverse normal
+shear term $e_L = (\tau_{12}/S_{12})^2 + (\tau_{13}/S_{13})^2$, the transverse normal
 stress $\sigma_n = \sigma_2 + \sigma_3$ and the transverse shear invariant
 $\tau_T^2 = \tau_{23}^2 - \sigma_2\sigma_3$, the 3D modes are
 
 \begin{equation*}
 \begin{aligned}
-I_{FT} &= \left(\frac{\sigma_1}{X_t}\right)^2 + \frac{\tau_L^2}{S_{12}^2}
+I_{FT} &= \left(\frac{\sigma_1}{X_t}\right)^2 + e_L
   && \sigma_1 \ge 0, \\
 I_{FC} &= \left(\frac{\sigma_1}{X_c}\right)^2 && \sigma_1 < 0, \\
-I_{MT} &= \left(\frac{\sigma_n}{Y_t}\right)^2 + \frac{\tau_T^2}{S_{23}^2} + \frac{\tau_L^2}{S_{12}^2}
+I_{MT} &= \left(\frac{\sigma_n}{Y_t}\right)^2 + \frac{\tau_T^2}{S_{23}^2} + e_L
   && \sigma_n \ge 0, \\
 I_{MC} &= \left[\left(\frac{Y_c}{2S_{23}}\right)^2 - 1\right]\frac{\sigma_n}{Y_c}
-  + \frac{\sigma_n^2}{4S_{23}^2} + \frac{\tau_T^2}{S_{23}^2} + \frac{\tau_L^2}{S_{12}^2}
+  + \frac{\sigma_n^2}{4S_{23}^2} + \frac{\tau_T^2}{S_{23}^2} + e_L
   && \sigma_n < 0 .
 \end{aligned}
 \tag{R9.9}
 \end{equation*}
 
-$S_{23}$ plays the part of Hashin's transverse shear strength $S_T$. The plane
+Hashin takes the ply as transversely isotropic, with one axial shear strength; here each
+shear stress is divided by its own strength, which is the same for the default
+$S_{13} = S_{12}$. $S_{23}$ plays the part of his transverse shear strength $S_T$. The plane
 stress variant is (R9.9) with $\sigma_3 = \tau_{13} = \tau_{23} = 0$, and the 3D
 variant of {py:class}`~laminate_constitutive_model.HashinCriterion` adds the
 interlaminar mode (R9.10) with $Z = Z_t$ or $Z_c$ by the sign of $\sigma_3$ and
