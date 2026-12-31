@@ -107,6 +107,21 @@ def test_mirror_images_agree():
     assert both.interfaces == (0, 2) and both.strength_ratio > 0.0
 
 
+def test_unlike_interfaces_pay_their_own_toughness():
+    # interface 0 slides and interface 2 mostly opens: one common mode ratio would charge a third too much energy
+    angles, pair, tough = [45, -45, 0, 90], (0, 2), InterlaminarToughness(150.0, 500.0, 1.5)
+    onset = _onset(angles, pair, tough=tough)
+    lam = Laminate.from_angles(_card(), angles, H)
+    x, w = np.polynomial.legendre.leggauss(6)
+    G = np.zeros((2, 3))
+    for a, weight in zip(0.5 * onset.length * (1.0 + x), 0.5 * w):
+        rate = DelaminatedEdge(lam, pair, length=a).solve([1e-3, 0.0, 0.0]).energy_release_rate(min(0.25 * H, a))
+        G += weight * np.stack([rate.G_I, rate.G_II, rate.G_III], axis=1)
+    share = G[:, 1:].sum(axis=1) / G.sum(axis=1)
+    assert share[0] - share[1] > 0.3
+    assert onset.strength_ratio**2 * G.sum() == pytest.approx(benzeggagh_kenane(share, tough).sum(), rel=0.02)
+
+
 def test_averaged_stress_is_met_over_a_longer_length():
     point, mean = _onset(), _onset(average=True)
     assert mean.length > point.length and mean.strength_ratio < point.strength_ratio

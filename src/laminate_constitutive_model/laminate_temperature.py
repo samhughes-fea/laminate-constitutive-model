@@ -185,6 +185,7 @@ def laminate_at_temperature(
     A ply whose material name, without any ``" [T=...]"`` suffix, is a key of
     ``tables`` gets the card at ``temperature``; other plies are kept. A laminate
     already evaluated at one temperature can therefore be re-evaluated at another.
+    The new card is named ``"<key> [T=<temperature>]"``, whatever the table's own name.
 
     Parameters
     ----------
@@ -207,11 +208,14 @@ def laminate_at_temperature(
     """
     plies = []
     for ply in laminate.plies:
-        table = tables.get(_base_name(ply.material))
+        key = _base_name(ply.material)
+        table = tables.get(key)
         if table is None:
             plies.append(ply)
         else:
-            plies.append(ply.with_material(table.at_temperature(temperature)))
+            # named by its key, not by the table, so that the next evaluation finds the table again
+            card = table.at_temperature(temperature)
+            plies.append(ply.with_material(replace(card, name=f"{key} [T={float(temperature):g}]")))
     return laminate.with_plies(plies)
 
 

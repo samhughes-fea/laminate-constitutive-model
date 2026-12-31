@@ -122,6 +122,18 @@ def test_hashin_tension_modes_match_the_3d_criterion():
     assert checked >= 3
 
 
+def test_both_hashin_forms_divide_each_shear_stress_by_its_own_strength():
+    """FC-004: the class divided t13 by S12, the array functions by S13."""
+    strength = StrengthProperties3D(1500e6, 1200e6, 50e6, 200e6, 70e6, S13=90e6, S23=80e6)
+    f = hashin_mode_exposures(STATES, strength)
+    for i, s in enumerate(STATES):
+        modes = HashinCriterion("3d").evaluate(s, strength).mode_indices
+        for key, name in (("FT", "fiber_tension"), ("MT", "matrix_tension")):
+            if name in modes:
+                assert f[key][i] ** 2 == pytest.approx(modes[name], rel=1e-12)
+    assert HashinCriterion("3d").evaluate([0, 0, 0, 0, 90e6, 0], strength).index == pytest.approx(1.0, rel=1e-12)
+
+
 def test_exposures_scale_linearly_with_load():
     out1 = ply_exposures(STATES, STRENGTH)
     out3 = ply_exposures(3.0 * STATES, STRENGTH)
