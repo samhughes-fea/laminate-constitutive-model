@@ -20,7 +20,7 @@ is not a bug.
 | [FC-002](#fc-002) | failure | `ply_exposure_gradients`: Puck gradient differs from a central difference under transverse compression | Not a defect | [#83](https://github.com/samhughes-fea/laminate-constitutive-model/issues/83) |
 | [FC-003](#fc-003) | failure | `first_ply_failure`: with Hashin and a residual stress, the first failure can be stepped over | Open | [#183](https://github.com/samhughes-fea/laminate-constitutive-model/issues/183) |
 | [FC-004](#fc-004) | failure | The two Hashin forms divide τ13 by different shear strengths | Open | [#184](https://github.com/samhughes-fea/laminate-constitutive-model/issues/184) |
-| [FC-005](#fc-005) | failure | `TsaiWuCriterion("hoffman")`: wrong strength ratio when the surface is open | Open | [#185](https://github.com/samhughes-fea/laminate-constitutive-model/issues/185) |
+| [FC-005](#fc-005) | failure | `TsaiWuCriterion("hoffman")`: wrong strength ratio when the surface is open | Fixed | [#185](https://github.com/samhughes-fea/laminate-constitutive-model/issues/185) |
 | [EX-001](#ex-001) | examples | Example 08's committed figure changes on every run | Fixed | [#103](https://github.com/samhughes-fea/laminate-constitutive-model/issues/103) |
 | [EX-002](#ex-002) | examples | The shared plot style is never applied to the example figures | Fixed | [#138](https://github.com/samhughes-fea/laminate-constitutive-model/issues/138) |
 | [PK-001](#pk-001) | packaging | The `v0.3.0` tag reports `__version__` 0.2.0 | Open | [#20](https://github.com/samhughes-fea/laminate-constitutive-model/issues/20) |
@@ -230,7 +230,7 @@ affected. Which strength to use is the maintainer's decision
 
 ### FC-005
 
-**Status:** Open, found 2026-12-31 in the same review. Affects at least 0.9.0 to 0.14.0.
+**Status:** Fixed (documented), found 2026-12-31 in the same review. Affects at least 0.9.0 to 0.14.0.
 
 **Symptom.** With `"hoffman"` and through-thickness strengths unlike the transverse ones,
 the stress scaled by `strength_ratio` does not have an index of 1.
@@ -240,8 +240,13 @@ for T300/5208) the quadratic form is indefinite and the failure surface is open.
 $a < 0$ the code takes $a = 0$. At $[830, 110, 20]$ MPa with $Z_t = 48$ and $Z_c = 295$ MPa
 it returns 0.434, where the index is 0.764. The value was always too low in a random sample,
 by up to a factor of 2, so it is conservative. The default interaction, and Hoffman with the
-default $Z_t$ and $Z_c$, are not affected. The fix is the maintainer's decision
+default $Z_t$ and $Z_c$, are not affected
 ([#185](https://github.com/samhughes-fea/laminate-constitutive-model/issues/185)).
+
+**Fix.** The maintainer chose to keep the value and document it (2026-12-31), because the
+exact root would be less safe: R9 Sections 3.4 and 6 and the class docstring state it. No
+result changes. `test_hoffman_strength_ratio_is_conservative_on_an_open_surface` holds the
+documented behaviour (#187).
 
 ## Examples (EX)
 

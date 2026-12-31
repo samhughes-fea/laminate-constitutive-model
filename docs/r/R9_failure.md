@@ -133,7 +133,7 @@ available; the `interaction` argument picks one of three closures:
   the quadratic form that of a von Mises criterion in scaled stresses
   {cite:p}`tsai1971`.
 - **A number $f^*$ in $(-1, 1)$**, $F_{ij} = f^*\sqrt{F_{ii}F_{jj}}$ for every pair;
-  the bound keeps the surface closed.
+  the bound keeps the surface closed in plane stress; in 3D that needs $f^* \ge -\tfrac12$.
 - **Hoffman (`"hoffman"`)** {cite:p}`hoffman1967`. Hoffman's criterion has the
   quadratic part $C_1(\sigma_2 - \sigma_3)^2 + C_2(\sigma_3 - \sigma_1)^2 +
   C_3(\sigma_1 - \sigma_2)^2$. Matching its $\sigma_1^2$, $\sigma_2^2$ and
@@ -155,7 +155,8 @@ that use these criteria ([decision 0001](../decisions/0001-tsai-wu-default.md)).
 Along a load path
 (R9.6) has the third form of Section 3.1, with $a = F_{ij}\sigma_i\sigma_j$ and
 $b = F_i\sigma_i$, so the exposure is (R9.2). Since $a \ge 0$ for a closed surface,
-the root is real; the code clamps $a$ at zero against round-off.
+the root is real; the code clamps $a$ at zero, against round-off and for an open surface
+(Section 6, item 12).
 
 ### 3.5 Hashin
 
@@ -521,6 +522,13 @@ position, criterion and the mode at the failure stress are returned.
     the shear. Under a fixed clamping stress use the index instead: with $c = 0$ the shear
     alone can grow by $1/\sqrt{I}$. One $\eta$ serves both shear directions. The interlaminar
     mode of `HashinCriterion("3d")` does not have this term.
+12. **Open Tsai–Wu surfaces.** With `"hoffman"`, through-thickness strengths unlike the
+    transverse ones can make the quadratic form of (R9.6) indefinite, in plane stress too:
+    10 % on each of $Z_t$ and $Z_c$ is enough for T300/5208. A number $f^* < -\tfrac12$ does
+    the same in 3D. The surface is then open. Where $a < 0$ the code uses $a = 0$, so
+    $R = 1/b$ for $b > 0$. That is below the load factor at which $I = 1$, or finite where $I$
+    never reaches 1, so it is conservative, and $I(R\boldsymbol\sigma') < 1$. The default
+    interaction, and `"hoffman"` with the default $Z_t$ and $Z_c$, are not affected.
 
 ## 7. Verification
 
