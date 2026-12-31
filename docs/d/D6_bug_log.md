@@ -18,7 +18,7 @@ is not a bug.
 | [MT-002](#mt-002) | materials | `AnisotropicProperties3D.from_compliance`: a singular compliance fails in three different ways | Fixed | [#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173) |
 | [FC-001](#fc-001) | failure | `HashinCriterion`: `strength_ratio` is inf under transverse compression below Yc | Fixed | [#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87) |
 | [FC-002](#fc-002) | failure | `ply_exposure_gradients`: Puck gradient differs from a central difference under transverse compression | Not a defect | [#83](https://github.com/samhughes-fea/laminate-constitutive-model/issues/83) |
-| [FC-003](#fc-003) | failure | `first_ply_failure`: with Hashin and a residual stress, the first failure can be stepped over | Open | [#183](https://github.com/samhughes-fea/laminate-constitutive-model/issues/183) |
+| [FC-003](#fc-003) | failure | `first_ply_failure`: with Hashin and a residual stress, the first failure can be stepped over | Fixed | [#183](https://github.com/samhughes-fea/laminate-constitutive-model/issues/183) |
 | [FC-004](#fc-004) | failure | The two Hashin forms divide τ13 by different shear strengths | Open | [#184](https://github.com/samhughes-fea/laminate-constitutive-model/issues/184) |
 | [FC-005](#fc-005) | failure | `TsaiWuCriterion("hoffman")`: wrong strength ratio when the surface is open | Fixed | [#185](https://github.com/samhughes-fea/laminate-constitutive-model/issues/185) |
 | [EX-001](#ex-001) | examples | Example 08's committed figure changes on every run | Fixed | [#103](https://github.com/samhughes-fea/laminate-constitutive-model/issues/103) |
@@ -201,7 +201,7 @@ explains `*_mode_gap` and the tie.
 
 ### FC-003
 
-**Status:** Open, found 2026-12-31 in a review of the core results. Affects at least 0.9.0 to 0.14.0.
+**Status:** Fixed, found 2026-12-31 in a review of the core results. Affects at least 0.9.0 to 0.14.0.
 
 **Symptom.** With `state` given, `first_ply_failure` with `"hashin_2d"` or `"hashin_3d"` can
 return a load factor above the first one at which a ply fails, which is unsafe.
@@ -214,6 +214,12 @@ zero can fail and be safe again. In random cooled laminates this happened only i
 unsymmetric stack, in about 1 % of the loads, by up to a factor of 1.5. Without `state`,
 and with the other built-in criteria, no case was found
 ([#183](https://github.com/samhughes-fea/laminate-constitutive-model/issues/183)).
+
+**Fix.** The load path is split where a stress component changes sign, and the first part
+that fails is bisected (R9 Section 3.10); the example gives 0.6065. A load factor that was
+already the first one is unchanged to the last bit. Verified by
+`test_first_ply_failure_stops_at_the_first_failure_of_a_non_convex_envelope`, which fails
+before the fix (#PRNUM).
 
 ### FC-004
 
