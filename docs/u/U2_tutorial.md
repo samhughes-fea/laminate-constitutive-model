@@ -16,7 +16,7 @@ from laminate_constitutive_model import (
 card = create_default_library().get("T300/5208")
 ```
 
-`create_default_library` returns five handbook materials (U4 lists them). A
+`create_default_library` returns five published materials (U4 lists them). A
 `MaterialCard` holds the 3D elastic constants, the strengths and the thermal and
 moisture expansion coefficients of one unidirectional ply [R1].
 

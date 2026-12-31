@@ -105,3 +105,16 @@ def test_from_ply_constants_plane_stress_q_is_that_of_the_ply_constants():
 def test_from_ply_constants_refuses_inadmissible_in_plane_constants():
     with pytest.raises(ValueError):
         ElasticProperties3D.from_ply_constants(10e9, 10e9, 1.5, 4e9)
+
+
+def test_ply_constants_near_the_fallback_give_a_large_3d_stiffness():
+    """C33 grows as v23 nears 1 - 2 v12^2 E2 / E1 and drops at the fallback; Q and Q_s do not move (D6 MT-006)."""
+    E1, E2, v12 = 40e9, 10e9, 0.3
+    limit = 1.0 - 2.0 * v12**2 * E2 / E1
+    near, past = (
+        ElasticProperties3D.from_ply_constants(E1, E2, v12, 4e9, 3.5e9, E2 / (2.0 * (1.0 + v23)))
+        for v23 in (limit - 0.005, limit + 0.005)
+    )
+    assert near.v23 == pytest.approx(limit - 0.005) and past.v23 == 0.0
+    assert near.stiffness_matrix()[2, 2] > 100.0 * E2 > 90.0 * past.stiffness_matrix()[2, 2]
+    assert np.array_equal(near.reduced_stiffness(), past.reduced_stiffness())

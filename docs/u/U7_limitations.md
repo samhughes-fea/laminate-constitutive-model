@@ -40,12 +40,15 @@
   drop is left out. The energy release rate is that of a long delamination, without a filler [R17].
 - **The coupled onset criterion** has not been compared with measured onset loads here. It takes one
   interface, or one group that delaminates together, per call, and some seconds for 10 plies or more [R15].
+  For a group of unlike interfaces its load can be too high by some 10 % ([LM-006](../d/D6_bug_log.md#lm-006), open);
+  the mirror-image pair of a symmetric laminate is not affected.
 - **Pagano's solution** covers simply supported cross-ply plates (plies at 0° and
   90°) under a sinusoidal load.
 - **Temperature dependence** is linear interpolation between tabulated cards, with
   no extrapolation by default.
-- **Material library.** The default cards are handbook values for examples and
-  verification, not design allowables.
+- **Material library.** The default cards are typical published values for examples and
+  verification, not design allowables, and some of their constants have no known source
+  ([U4](U4_conventions.md)).
 - **`apply_operating_temperature`** is deprecated: it expects shell-fem's mesh and
   load case, and shell-fem now has its own. Use `laminate_at_temperature` here.
 

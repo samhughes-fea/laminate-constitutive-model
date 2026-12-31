@@ -407,7 +407,9 @@ class FreeEdgeField:
         """The full stress at a point, or averaged from the edge to it, in edge axes.
 
         Between ply interfaces this is the stress of the displacement field. At an
-        interface :meth:`interface_stress` gives a better interlaminar stress.
+        interface :meth:`interface_stress` gives a better interlaminar stress. Near mid-ply the
+        interlaminar components are 2 to 4 % off whatever ``elements_per_ply``; split the
+        ply into two of the same angle for better ones [R13].
 
         Parameters
         ----------

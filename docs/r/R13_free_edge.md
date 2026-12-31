@@ -245,6 +245,10 @@ Steps 1 to 3 are done once for a laminate and an edge direction.
    | 6 | 0.01 % | 0.05 % | 0.7 % |
    | 8 | under 0.01 % | 0.01 % | 0.03 % |
 
+   Inside a ply more elements do not help beyond 4: they gather at the faces, and the two middle ones always span
+   a third of the ply each. At mid-ply the interlaminar components of a point stress stay 2 to 4 % of
+   their largest value in the laminate off in [45/−45]s and [30/−60/90/0]. Splitting each ply into two
+   of the same angle brings that under 1 %.
 4. **Cost.** The eigenproblem grows as the cube of the number of elements: at the default
    mesh about 0.03 s for 4 plies, 0.1 s for 8, 0.5 s for 16 and 5 s for 50.
 5. **Onset only.** Nothing is computed after a delamination starts

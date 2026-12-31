@@ -132,7 +132,8 @@ release rate of a long delamination alone would give (R15.5) at every thickness.
    mirror-image pair of a symmetric laminate both alone and together.
 5. **Accuracy.** Going from 4 to 8 elements per ply changes the load by under 0.6 % and the length by
    under 1 % in [45/−45]s, [30/−60/90/0] and [0/90]s laminates of 0.125 mm plies; the step between trial lengths adds up to
-   0.4 %. Thick plies need more elements, because their first length is a small part of a ply.
+   0.8 % for plies of 0.02 to 0.2 mm, and up to 1.3 % at the mid-plane of a symmetric laminate of thinner ones, where
+   the peel stress falls to zero soon after the onset length. Its error raises the load. Thick plies need more elements, because their first length is a small part of a ply.
 6. **Cost.** About 25 solutions at a finite length: 0.5 s for 4 plies and 3 to 4 s for 10.
 7. **No measured load is compared yet.** The criterion has been compared with onset tests of
    angle-ply laminates by {cite:t}`martin2010`; this implementation has not.
