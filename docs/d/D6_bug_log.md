@@ -340,7 +340,7 @@ unsafe. Nothing in this repository computes with the card
 ([#205](https://github.com/samhughes-fea/laminate-constitutive-model/issues/205)).
 
 **Fix.** The card takes the second set, the maintainer's choice: $E_1 = 147$ GPa, $G_{12} = 7.0$ GPa and
-1580 kg/m³, with $\beta_1 = 0.01$ (#PRNUM). The strengths do not change. Results computed with the card in 0.14.0 or
+1580 kg/m³, with $\beta_1 = 0.01$ (#208). The strengths do not change. Results computed with the card in 0.14.0 or
 earlier change and need a new run. Verified by `test_library_cards_hold_their_published_values` and
 `test_as4_card_expands_along_the_fibre_with_moisture`, which fail before the fix.
 
