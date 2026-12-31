@@ -76,3 +76,20 @@ def test_apply_operating_temperature_is_deprecated_and_still_works(cfrp, table):
     with pytest.warns(DeprecationWarning, match="shell_fem.apply_operating_temperature"):
         apply_operating_temperature(mesh, LoadCase(), {cfrp.name: table}, reference_temperature=20.0)
     assert mesh.elements[0].laminate.plies[0].material.elastic.E2 == pytest.approx(0.6 * cfrp.elastic.E2)
+
+
+@pytest.mark.parametrize("named_by", ["table", "coldest card"])
+def test_laminate_is_evaluated_again_when_the_table_has_another_name(cfrp, table, named_by):
+    """The second temperature replaces the first, whatever the table is called (D6 MT-005)."""
+    from dataclasses import replace
+
+    cards = dict(zip((20.0, 120.0), table.cards))
+    if named_by == "table":
+        other = TemperatureDependentMaterial(cards, name="table A")
+    else:
+        other = TemperatureDependentMaterial({**cards, 20.0: replace(cfrp, name="RT card")})
+    tables = {cfrp.name: other}
+    cold = laminate_at_temperature(Laminate.from_angles(cfrp, [0, 90], 0.25e-3), tables, 20.0)
+    hot = laminate_at_temperature(cold, tables, 120.0)
+    assert all(p.material.elastic.E2 == pytest.approx(0.6 * cfrp.elastic.E2) for p in hot.plies)
+    assert {p.material.name for p in hot.plies} == {f"{cfrp.name} [T=120]"}

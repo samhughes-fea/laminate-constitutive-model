@@ -24,7 +24,7 @@ is not a bug.
 | [MT-002](#mt-002) | materials | `AnisotropicProperties3D.from_compliance`: a singular compliance fails in three different ways | Fixed | [#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173) |
 | [MT-003](#mt-003) | materials | `DampingProperties`: the plane-stress loss stiffness can be indefinite, unrefused | Open | [#197](https://github.com/samhughes-fea/laminate-constitutive-model/issues/197) |
 | [MT-004](#mt-004) | materials | `DampingProperties.transversely_isotropic`: isotropy in the 2-3 plane overstated | Fixed | [#198](https://github.com/samhughes-fea/laminate-constitutive-model/issues/198) |
-| [MT-005](#mt-005) | materials | `laminate_at_temperature`: a second evaluation keeps the first temperature when the table's name is not its key | Open | [#201](https://github.com/samhughes-fea/laminate-constitutive-model/issues/201) |
+| [MT-005](#mt-005) | materials | `laminate_at_temperature`: a second evaluation keeps the first temperature when the table's name is not its key | Fixed | [#201](https://github.com/samhughes-fea/laminate-constitutive-model/issues/201) |
 | [MT-006](#mt-006) | materials | `ElasticProperties3D.from_ply_constants`: the start of the fallback misstated, the growth of the 3D stiffness before it unstated | Fixed | [#202](https://github.com/samhughes-fea/laminate-constitutive-model/issues/202) |
 | [MT-007](#mt-007) | materials | `ply_axes_3d`: the tolerance on the length of the directions is unstated | Fixed | [#202](https://github.com/samhughes-fea/laminate-constitutive-model/issues/202) |
 | [MT-008](#mt-008) | materials | The AS4/3501-6 card mixes two published sets of values and has no longitudinal moisture expansion | Open | [#205](https://github.com/samhughes-fea/laminate-constitutive-model/issues/205) |
@@ -290,7 +290,7 @@ fibre changes it by up to 49 % of $C''_{44}$ ([#198](https://github.com/samhughe
 
 ### MT-005
 
-**Status:** Open, found 2026-12-31 in a review of the interlaminar stresses, the zig-zag and layerwise
+**Status:** Fixed, found 2026-12-31 in a review of the interlaminar stresses, the zig-zag and layerwise
 sections, the temperature tables and the 3D rotations. Affects at least 0.6.0 to 0.14.0.
 
 **Symptom.** `laminate_at_temperature` leaves a laminate that it has already evaluated at the first
@@ -301,6 +301,10 @@ names differ when `name=` is given, and by default when the coldest card has its
 "T300 RT". With $E_2 = 10.3$ GPa at 20 °C and 6 GPa at 120 °C, a laminate evaluated at 20 and then at
 120 °C keeps 10.3 GPa, which is unsafe. The first evaluation is right, and so is every one when the
 names agree ([#201](https://github.com/samhughes-fea/laminate-constitutive-model/issues/201)).
+
+**Fix.** The new card is named by the key, so the next evaluation finds the table again; with equal names
+nothing changes. Verified by
+`test_laminate_is_evaluated_again_when_the_table_has_another_name`, which fails before the fix (#204).
 
 ### MT-006
 
