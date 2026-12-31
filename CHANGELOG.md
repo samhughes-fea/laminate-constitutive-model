@@ -19,6 +19,7 @@ All notable changes to this project are listed here. The format follows
 - A laminate made without a name is labelled by its current stacking sequence after `replace_ply` or `with_plies`, not by the first one (D6 LM-003). `Laminate.is_symmetric` applies its thickness tolerance as a fraction of the ply thickness, as documented; it was 1e-9 m for every ply thinner than 1 m (D6 LM-004). U7 no longer runs two limitations together (D6 LM-005). No stiffness, stress or failure result changes (#186, #187).
 - R9 and `TsaiWuCriterion` state that `"hoffman"` can give an open failure surface when Zt and Zc differ from Yt and Yc, and that the strength ratio is then conservative. No result changes (D6 FC-005) (#185, #187).
 - `first_ply_failure` with Hashin and a hygrothermal state no longer steps over the first failure when a ply's fibre stress changes sign along the load path. It returned a load factor that was too high, by up to 1.5 times in the cases found. Every other load factor is unchanged (R9 Section 3.10, D6 FC-003) (#183, #188).
+- R15 and R13 state the measured accuracy of the coupled onset load (the step between trial lengths adds up to 0.8 %, or 1.3 % for very thin plies, not 0.4 %) and of a point stress inside a ply (D6 LM-008), and `CircularHole.edge_field` says which sign t23 and t13 have in ply axes (D6 LM-009). D6 logs two open faults in `coupled_delamination_onset` with unlike interfaces (LM-006) and `PlyDrop` with a filler (LM-007). No result changes (#192, #193).
 
 ## [0.14.0] - 2026-12-26
 

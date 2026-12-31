@@ -212,7 +212,9 @@ class CircularHole:
 
         In the field's axes t runs along the hole edge, clockwise seen from +z, and n is the
         outward radius. The solution for each angle is kept for later load cases; opposite
-        positions share one, so ``field.edge.edge_angle`` is between 0 and 180.
+        positions share one, so ``field.edge.edge_angle`` is between 0 and 180. For ``angle``
+        from -90 up to 90 that is the edge direction opposite, and t23 and t13 in ply axes
+        have the sign they have there; no onset check depends on it.
 
         Parameters
         ----------

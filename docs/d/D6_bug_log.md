@@ -14,6 +14,10 @@ is not a bug.
 | [LM-003](#lm-003) | laminate | A laminate without a name keeps the label of its first stack | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
 | [LM-004](#lm-004) | laminate | `Laminate.is_symmetric`: the thickness tolerance is absolute, not relative | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
 | [LM-005](#lm-005) | laminate | U7: one limitation inserted in the middle of another | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
+| [LM-006](#lm-006) | laminate | `coupled_delamination_onset`: unlike interfaces are charged the toughness of one common mode ratio | Open | [#190](https://github.com/samhughes-fea/laminate-constitutive-model/issues/190) |
+| [LM-007](#lm-007) | laminate | `PlyDrop` with a filler ignores the transverse shear of an eigenstrain | Open | [#191](https://github.com/samhughes-fea/laminate-constitutive-model/issues/191) |
+| [LM-008](#lm-008) | laminate | Accuracy of the coupled onset and of the stress inside a ply overstated | Fixed | [#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192) |
+| [LM-009](#lm-009) | laminate | `CircularHole.edge_field`: the sign of τ23 and τ13 is that of the opposite position, unstated | Fixed | [#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192) |
 | [MT-001](#mt-001) | materials | `ElasticProperties3D`: rounding decides whether a Poisson's ratio of exactly 0.5 is refused | Fixed | [#172](https://github.com/samhughes-fea/laminate-constitutive-model/issues/172) |
 | [MT-002](#mt-002) | materials | `AnisotropicProperties3D.from_compliance`: a singular compliance fails in three different ways | Fixed | [#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173) |
 | [FC-001](#fc-001) | failure | `HashinCriterion`: `strength_ratio` is inf under transverse compression below Yc | Fixed | [#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87) |
@@ -113,6 +117,61 @@ stress in ply recovery.
 
 **Fix.** The two bullets are separate again (#187). The defect is in the text, so no test
 covers it.
+
+### LM-006
+
+**Status:** Open, found 2026-12-31 in a review of the free-edge family. Affects 0.14.0, the
+first version with this function.
+
+**Symptom.** `coupled_delamination_onset` with two or more unlike interfaces can return a load
+that is too high, which is unsafe.
+
+**Evidence.** Every interface is charged the toughness at the mode ratio of their summed energy,
+not at its own. For [45/−45/0/90] in 0.125 mm carbon/epoxy plies, $G_{\mathrm{I}c} = 150$ and
+$G_{\mathrm{II}c} = 500$ J/m², interfaces 0 and 2 get a factor of 45.5; with the mode ratio of
+each it is 40.7. Four laminates were 2 to 12 % too high. One interface alone, and the
+mirror-image pair of a symmetric laminate, are not affected ([#190](https://github.com/samhughes-fea/laminate-constitutive-model/issues/190)).
+
+### LM-007
+
+**Status:** Open, found 2026-12-31 in the same review. Affects 0.14.0, the first version with
+this class.
+
+**Symptom.** `PlyDrop` with a `filler` gives no stress for an eigenstrain that has only
+transverse shear components (23 and 13).
+
+**Evidence.** The free shear strain of the two sides differs, so their faces do not fit, and (R17.2)
+leaves that out. For 0.2 % and 0.1 % in one ply of a [45/−45/30/−60] laminate an independent
+section mesh gives up to 2.4 MPa at 0.8 plies from the drop. Temperature, moisture and drops
+without a filler are not affected ([#191](https://github.com/samhughes-fea/laminate-constitutive-model/issues/191)).
+
+### LM-008
+
+**Status:** Fixed, found 2026-12-31 in the same review. Affects the text of 0.14.0. No computed
+result is affected.
+
+**Symptom.** R15 says that the step between trial lengths adds up to 0.4 % to the onset load.
+R13 does not say that a stress inside a ply stops improving with `elements_per_ply`.
+
+**Evidence.** With steps of 6 % instead of 35 % the load at the mid-plane of [30/−30/90]s and
+[25/−25/90]s falls by up to 0.8 % for plies of 0.02 to 0.2 mm, and by up to 1.3 % for thinner ones. The
+two middle elements of a ply span a third of it each at any setting, and interlaminar stresses near
+mid-ply stay 2 to 4 % off ([#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192)).
+
+**Fix.** R13 and R15 Section 6 and the docstring of `FreeEdgeField.stress` give the measured
+accuracy, and how to improve it (#193). The defect is in the text, so no test covers it.
+
+### LM-009
+
+**Status:** Fixed, found 2026-12-31 in the same review. Affects the text of 0.14.0.
+
+**Symptom.** From −90° up to 90° round a hole, the $\tau_{23}$ and $\tau_{13}$ that
+`CircularHole.edge_field` gives in ply axes have the opposite sign from a `FreeEdge` at that position.
+
+**Evidence.** Opposite positions share one solution, whose edge is turned by 180° there. The
+stresses in edge axes agree, and no onset check depends on the sign ([#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192)).
+
+**Fix.** The docstring and R16 Section 4 say so (#193). The defect is in the text, so no test covers it.
 
 ## Materials (MT)
 
