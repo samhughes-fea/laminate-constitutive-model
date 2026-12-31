@@ -8,6 +8,7 @@ from laminate_constitutive_model import (
     Laminate,
     MaterialCard,
     PaganoPlate,
+    Ply,
     StrengthProperties3D,
     integrate_abd,
 )
@@ -102,3 +103,37 @@ def test_rectangular_three_layer_plate_matches_independent_exact_solution():
     exact = {2: 8.1659, 4: 2.8211, 10: 0.91891, 100: 0.50766}
     for S, w in exact.items():
         assert PaganoPlate(lam, S, 3 * S).nondimensional()["w"] == pytest.approx(w, rel=1e-4), S
+
+
+@pytest.mark.parametrize("angles", [[0], [0, 90, 90, 0]])
+@pytest.mark.parametrize("wavelength", [0.5, 0.3, 0.1])
+def test_short_load_wavelength_meets_the_face_tractions(cfrp, angles, wavelength):
+    """The solution holds when the load's half-wave is short against the thickness (D6 LM-010)."""
+    lam = Laminate.from_angles(cfrp, angles, 1e-3 / len(angles))
+    prof = PaganoPlate(lam, 1e-3 * wavelength, 1e-3 * wavelength).profile(3)
+    assert prof.sigma_z[0] == pytest.approx(0.0, abs=1e-12)
+    assert prof.sigma_z[-1] == pytest.approx(1.0, rel=1e-10)
+    assert max(abs(prof.tau_xz[-1]), abs(prof.tau_yz[-1])) < 1e-10
+    # a high half-wave number on a larger plate is the same problem
+    harmonic = PaganoPlate(lam, 7e-3 * wavelength, 7e-3 * wavelength, m=7, n=7).profile(3)
+    np.testing.assert_allclose(harmonic.w, prof.w, rtol=1e-9, atol=1e-12 * np.abs(prof.w).max())
+
+
+def test_short_load_wavelength_approaches_the_half_space():
+    """Isotropic plate, sinusoidal load of wavenumber k: w = 2 (1 - nu^2) q0 / (E k) on a half-space (D6 LM-010)."""
+    E, nu = 70e9, 0.3
+    card = MaterialCard("iso", ElasticProperties3D.isotropic(E, nu), None)
+    a = 0.05
+    plate = PaganoPlate(Laminate.from_angles(card, [0], 1.0), a, a)
+    top = plate.state_at(0.5)[0]
+    assert top[2] == pytest.approx(2.0 * (1.0 - nu**2) / (E * np.sqrt(2.0) * np.pi / a), rel=1e-10)
+
+
+def test_nondimensional_shear_is_taken_on_the_mid_plane(cfrp):
+    """Unequal plies whose mid-plane is not a sample point of the profile (D6 LM-011)."""
+    lam = Laminate([Ply(cfrp, 0.3e-3, 0.0), Ply(cfrp, 0.7e-3, 90.0)])
+    plate = PaganoPlate(lam, 10e-3, 10e-3)
+    state, _ = plate.state_at(lam.mid_plane)
+    nd = plate.nondimensional()
+    assert nd["tau_xz_mid"] == pytest.approx(state[3] / 10.0, rel=1e-8)
+    assert nd["tau_yz_mid"] == pytest.approx(state[4] / 10.0, rel=1e-8)
