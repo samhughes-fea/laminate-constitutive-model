@@ -357,9 +357,10 @@ def create_default_library() -> MaterialLibrary:
 
     T300/5208, AS4/3501-6 and IM7/8552 carbon/epoxy, E-glass/epoxy and the
     isotropic aluminium alloy Al-6061-T6 (yield used as strength), with typical
-    handbook values (Tsai and Hahn; Daniel and Ishai; Herakovich). They are for
-    examples and verification; use certified allowables for design. U4 lists the
-    values.
+    published values. They are for examples and verification; use certified
+    allowables for design. U4 lists the values, their sources and the constants
+    without a known source, which include ``v23`` (so ``G23``) and ``S23`` of most
+    composite cards.
 
     Returns
     -------

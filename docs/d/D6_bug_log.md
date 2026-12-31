@@ -27,6 +27,8 @@ is not a bug.
 | [MT-005](#mt-005) | materials | `laminate_at_temperature`: a second evaluation keeps the first temperature when the table's name is not its key | Fixed | [#201](https://github.com/samhughes-fea/laminate-constitutive-model/issues/201) |
 | [MT-006](#mt-006) | materials | `ElasticProperties3D.from_ply_constants`: the start of the fallback misstated, the growth of the 3D stiffness before it unstated | Fixed | [#202](https://github.com/samhughes-fea/laminate-constitutive-model/issues/202) |
 | [MT-007](#mt-007) | materials | `ply_axes_3d`: the tolerance on the length of the directions is unstated | Fixed | [#202](https://github.com/samhughes-fea/laminate-constitutive-model/issues/202) |
+| [MT-008](#mt-008) | materials | The AS4/3501-6 card mixes two published sets of values and has no longitudinal moisture expansion | Open | [#205](https://github.com/samhughes-fea/laminate-constitutive-model/issues/205) |
+| [MT-009](#mt-009) | materials | The sources given for the default material library are incomplete or wrong | Fixed | [#206](https://github.com/samhughes-fea/laminate-constitutive-model/issues/206) |
 | [FC-001](#fc-001) | failure | `HashinCriterion`: `strength_ratio` is inf under transverse compression below Yc | Fixed | [#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87) |
 | [FC-002](#fc-002) | failure | `ply_exposure_gradients`: Puck gradient differs from a central difference under transverse compression | Not a defect | [#83](https://github.com/samhughes-fea/laminate-constitutive-model/issues/83) |
 | [FC-003](#fc-003) | failure | `first_ply_failure`: with Hashin and a residual stress, the first failure can be stepped over | Fixed | [#183](https://github.com/samhughes-fea/laminate-constitutive-model/issues/183) |
@@ -323,6 +325,39 @@ directions change a turned stiffness by up to $4\times10^{-5}$ of its value
 
 **Fix.** The docstring states the tolerance and its effect (#203). A stricter check would refuse directions
 that callers may already pass. The defect is in the text, so no test covers it.
+
+### MT-008
+
+**Status:** Open, found 2026-12-31 in a check of the default library against its published sources. Affects
+every version to 0.14.0.
+
+**Symptom.** The `AS4/3501-6` card, given as Daniel and Ishai's, matches no single published set, and its
+`beta1` is zero.
+
+**Evidence.** $E_1 = 142$ and $G_{12} = 7.2$ GPa are the 1994 edition's, as reprinted by
+{cite:t}`halawa2019`, which gives $S_{12} = 71$ MPa, $\beta_1 = 0.01$ and 1580 kg/m³. The card has 76 MPa, 0
+and 1600. A second reprint has 76 MPa and $X_c = 1725$ MPa, as the card does, but with $E_1 = 147$ and
+$G_{12} = 7.0$ GPa. The book itself could not be opened. Against the second set with $\beta_1 = 0.01$, the
+modulus of a [0/90] is 3 % low, and the moisture expansion of a [0/90] or quasi-isotropic laminate 34 % too
+small (166 against 253 microstrain for 1 % moisture). Against the first, $S_{12}$ is 7 % too high, which is
+unsafe. Nothing in this repository computes with the card
+([#205](https://github.com/samhughes-fea/laminate-constitutive-model/issues/205)).
+
+### MT-009
+
+**Status:** Fixed, found 2026-12-31 in the same check. Affects the text of every version to 0.14.0. No computed
+result is affected.
+
+**Symptom.** `create_default_library` names Herakovich as a source, U4 calls IM7/8552 a handbook card, and
+neither says which constants have no source.
+
+**Evidence.** No card has Herakovich's values: his AS4/3501-6 has $E_1 = 148$ GPa and his T300/5208 132 GPa. The
+IM7/8552 moduli and strengths are measured values of {cite:t}`camanho2007`. No public source was found for
+$\nu_{23}$ and $S_{23}$ of most cards ([#206](https://github.com/samhughes-fea/laminate-constitutive-model/issues/206)).
+
+**Fix.** The docstring and U4 say which values are published, by whom, and which are assumed (#207). The
+defect is in the text, so `test_library_cards_hold_their_published_values`, which holds the three cards and the
+alloy to those sources, also passes before the fix.
 
 ## Failure criteria (FC)
 

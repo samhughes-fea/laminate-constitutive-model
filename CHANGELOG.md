@@ -23,6 +23,7 @@ All notable changes to this project are listed here. The format follows
 - `DampingProperties.transversely_isotropic` and R1 say that the loss stiffness is isotropic in the 2-3 plane only when G23 has the loss factor of E2 (D6 MT-004). D6 logs three open faults: `PaganoPlate` for a load wavelength shorter than the thickness (LM-010) and at the mid-plane of some unequal plies (LM-011), and an indefinite plane-stress loss stiffness that is not refused (MT-003). No result changes (#198, #199).
 - `ElasticProperties3D.from_ply_constants` and R1 say where the fallback `v23 = 0` starts and how large the 3D stiffness is just before it (D6 MT-006), and `ply_axes_3d` states its tolerance on the length of the directions (D6 MT-007). D6 logs an open fault: `laminate_at_temperature` keeps the first temperature on a second evaluation when the table's name is not its key (MT-005). No result changes (#202, #203).
 - `laminate_at_temperature` evaluates a laminate again at a new temperature when the table's name is not its key in `tables`. It kept the first temperature without an error. The replaced card is now named by the key. Properties change only for such a second evaluation (R7 Section 3.5, D6 MT-005) (#201, #204).
+- U4 and `create_default_library` say where each value of the default material library comes from and which have no known source (D6 MT-009). D6 logs an open fault: the AS4/3501-6 card mixes two published sets of values and has no longitudinal moisture expansion (MT-008). No result changes (#205, #206, #207).
 
 ## [0.14.0] - 2026-12-26
 
