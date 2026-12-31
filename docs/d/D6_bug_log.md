@@ -219,7 +219,7 @@ and with the other built-in criteria, no case was found
 that fails is bisected (R9 Section 3.10); the example gives 0.6065. A load factor that was
 already the first one is unchanged to the last bit. Verified by
 `test_first_ply_failure_stops_at_the_first_failure_of_a_non_convex_envelope`, which fails
-before the fix (#PRNUM).
+before the fix (#188).
 
 ### FC-004
 
