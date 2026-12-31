@@ -18,9 +18,9 @@
 - **Zig-zag and layerwise ply stresses** need the section and the gradients of its
   extra fields; from ε⁰ and κ alone `ply_stress_strain` gives ε⁰ + zκ, which is wrong
   for those theories [R8].
-- **Plane stress in ply recovery.** `ply_stress_strain` returns the in-plane
 - **Maximum strain checks the in-plane and shear strains only,** unless
   `through_thickness=True`, and its allowables are strength / modulus (R9 Section 6).
+- **Plane stress in ply recovery.** `ply_stress_strain` returns the in-plane
   stress. Transverse shear stress through the thickness comes from each theory's
   recovery (`transverse_shear_stress`) [R4 to R6]. For interlaminar shear and
   through-thickness normal stress σz use `interlaminar_stress`.

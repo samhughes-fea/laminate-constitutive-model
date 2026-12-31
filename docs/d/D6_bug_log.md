@@ -11,10 +11,16 @@ is not a bug.
 |---|---|---|---|---|
 | [LM-001](#lm-001) | laminate | Pagano plate: thick-plate centre deflection 0.8–0.9 % below published values | Not a defect | [#29](https://github.com/samhughes-fea/laminate-constitutive-model/issues/29) |
 | [LM-002](#lm-002) | laminate | U3 calls the equilibrium shear correction safe for any stack | Fixed | [#181](https://github.com/samhughes-fea/laminate-constitutive-model/issues/181) |
+| [LM-003](#lm-003) | laminate | A laminate without a name keeps the label of its first stack | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
+| [LM-004](#lm-004) | laminate | `Laminate.is_symmetric`: the thickness tolerance is absolute, not relative | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
+| [LM-005](#lm-005) | laminate | U7: one limitation inserted in the middle of another | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
 | [MT-001](#mt-001) | materials | `ElasticProperties3D`: rounding decides whether a Poisson's ratio of exactly 0.5 is refused | Fixed | [#172](https://github.com/samhughes-fea/laminate-constitutive-model/issues/172) |
 | [MT-002](#mt-002) | materials | `AnisotropicProperties3D.from_compliance`: a singular compliance fails in three different ways | Fixed | [#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173) |
 | [FC-001](#fc-001) | failure | `HashinCriterion`: `strength_ratio` is inf under transverse compression below Yc | Fixed | [#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87) |
 | [FC-002](#fc-002) | failure | `ply_exposure_gradients`: Puck gradient differs from a central difference under transverse compression | Not a defect | [#83](https://github.com/samhughes-fea/laminate-constitutive-model/issues/83) |
+| [FC-003](#fc-003) | failure | `first_ply_failure`: with Hashin and a residual stress, the first failure can be stepped over | Open | [#183](https://github.com/samhughes-fea/laminate-constitutive-model/issues/183) |
+| [FC-004](#fc-004) | failure | The two Hashin forms divide τ13 by different shear strengths | Open | [#184](https://github.com/samhughes-fea/laminate-constitutive-model/issues/184) |
+| [FC-005](#fc-005) | failure | `TsaiWuCriterion("hoffman")`: wrong strength ratio when the surface is open | Open | [#185](https://github.com/samhughes-fea/laminate-constitutive-model/issues/185) |
 | [EX-001](#ex-001) | examples | Example 08's committed figure changes on every run | Fixed | [#103](https://github.com/samhughes-fea/laminate-constitutive-model/issues/103) |
 | [EX-002](#ex-002) | examples | The shared plot style is never applied to the example figures | Fixed | [#138](https://github.com/samhughes-fea/laminate-constitutive-model/issues/138) |
 | [PK-001](#pk-001) | packaging | The `v0.3.0` tag reports `__version__` 0.2.0 | Open | [#20](https://github.com/samhughes-fea/laminate-constitutive-model/issues/20) |
@@ -69,6 +75,44 @@ plies the tests check the arithmetic of (R4.13), not its assumptions ([#181](htt
 
 **Fix.** U3 and example 14 say when the factor is 5/6, and U3 and R4 Section 6 say what
 is validated (#182). The defect is in the text, so no test covers it.
+
+### LM-003
+
+**Status:** Fixed, found 2026-12-31 in a review of the core results. Affects every version
+to 0.14.0. No computed result is affected.
+
+**Symptom.** `Laminate.from_angles(card, [0, 90], t).replace_ply(1, Ply(card, t, 45)).name`
+is `"[0/90]"`; `with_plies` does the same.
+
+**Evidence.** `from_angles` stored the stacking sequence as if the caller had given it as
+the name ([#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186)).
+
+**Fix.** It stores the name only when one is given. Verified by
+`test_an_unnamed_laminate_is_labelled_by_its_current_stack`, which fails before the fix (#187).
+
+### LM-004
+
+**Status:** Fixed, found 2026-12-31 in the same review. Affects every version to 0.14.0.
+
+**Symptom.** `Laminate.is_symmetric` accepts two plies of 0.1 nm and 0.9 nm. For a
+0.125 mm ply its tolerance is $8\times10^{-6}$ of the thickness, not the documented $10^{-9}$.
+
+**Evidence.** The tolerance was multiplied by the larger of the thickness and 1, in metres
+([#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186)). No
+stiffness or stress uses the check.
+
+**Fix.** It is relative to the thicker of the two plies. Verified by
+`test_symmetry_tolerance_on_thickness_is_relative`, which fails before the fix (#187).
+
+### LM-005
+
+**Status:** Fixed, found 2026-12-31 in the same review. Affects the text of 0.13.0 and 0.14.0.
+
+**Symptom.** In U7 the limitation on maximum strain splits the sentence of the one on plane
+stress in ply recovery.
+
+**Fix.** The two bullets are separate again (#187). The defect is in the text, so no test
+covers it.
 
 ## Materials (MT)
 
@@ -154,6 +198,50 @@ difference averages the two branches.
 σ = [200, 20, 0, 0, 0, 40] MPa with a mode gap of 0.62, the Puck gradient passes
 the finite-difference check to $10^{-11}$ (example 08, V5). Example 08's README
 explains `*_mode_gap` and the tie.
+
+### FC-003
+
+**Status:** Open, found 2026-12-31 in a review of the core results. Affects at least 0.9.0 to 0.14.0.
+
+**Symptom.** With `state` given, `first_ply_failure` with `"hashin_2d"` or `"hashin_3d"` can
+return a load factor above the first one at which a ply fails, which is unsafe.
+
+**Evidence.** T300/5208 [45/0/-45/90], 0.25 mm plies, cooled by 100 K, under
+$N = [-100, -200, 100]$ kN/m: it returns 0.851, but ply 0 has an index of 1.036 at 0.62.
+The bisection assumes that the safe states along the load path form one interval. Hashin's
+fibre mode counts shear for $\sigma_1 \ge 0$ only, so a ply whose $\sigma_1$ falls through
+zero can fail and be safe again. In random cooled laminates this happened only in that
+unsymmetric stack, in about 1 % of the loads, by up to a factor of 1.5. Without `state`,
+and with the other built-in criteria, no case was found
+([#183](https://github.com/samhughes-fea/laminate-constitutive-model/issues/183)).
+
+### FC-004
+
+**Status:** Open, found 2026-12-31 in the same review. Affects at least 0.9.0 to 0.14.0.
+
+**Symptom.** For $S_{13} \ne S_{12}$ and $\tau_{13} \ne 0$ the array functions
+(`hashin_exposure`, `ply_exposures` and their gradients) and `HashinCriterion("3d")` differ.
+
+**Evidence.** The array functions divide $\tau_{13}$ by $S_{13}$; the class and (R9.9)
+divide it by $S_{12}$. With $S_{12} = 70$ and $S_{13} = \tau_{13} = 90$ MPa the exposures
+are 1.000 and 1.286. Plane stress, and materials with the default $S_{13} = S_{12}$, are not
+affected. Which strength to use is the maintainer's decision
+([#184](https://github.com/samhughes-fea/laminate-constitutive-model/issues/184)).
+
+### FC-005
+
+**Status:** Open, found 2026-12-31 in the same review. Affects at least 0.9.0 to 0.14.0.
+
+**Symptom.** With `"hoffman"` and through-thickness strengths unlike the transverse ones,
+the stress scaled by `strength_ratio` does not have an index of 1.
+
+**Evidence.** When $Z_tZ_c$ differs enough from $Y_tY_c$ (10 % on each strength is enough
+for T300/5208) the quadratic form is indefinite and the failure surface is open. Where
+$a < 0$ the code takes $a = 0$. At $[830, 110, 20]$ MPa with $Z_t = 48$ and $Z_c = 295$ MPa
+it returns 0.434, where the index is 0.764. The value was always too low in a random sample,
+by up to a factor of 2, so it is conservative. The default interaction, and Hoffman with the
+default $Z_t$ and $Z_c$, are not affected. The fix is the maintainer's decision
+([#185](https://github.com/samhughes-fea/laminate-constitutive-model/issues/185)).
 
 ## Examples (EX)
 
