@@ -95,7 +95,11 @@ class DampingProperties:
     @classmethod
     def transversely_isotropic(cls, eta_fibre: float, eta_transverse: float, eta_shear: float,
                                eta_transverse_shear: Optional[float] = None) -> "DampingProperties":
-        """Loss factors of a unidirectional ply, isotropic in the 2-3 plane.
+        """Loss factors of a unidirectional ply, with the same values in the 2 and 3 directions.
+
+        For an elastic law that is isotropic in the 2-3 plane, the loss stiffness is
+        isotropic there too only with the default ``eta_transverse_shear``: (R1.26) gives
+        the 2-3 Poisson term the loss factor of ``E2``, so ``G23`` must have it as well.
 
         Parameters
         ----------

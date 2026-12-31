@@ -420,6 +420,10 @@ at second order in the loss factors, and $\mathbf{C}''$ is first order in them. 
 orthotropic law the shear terms are uncoupled, so $C''_{44} = \eta_{23}G_{23}$, and so
 on, exactly.
 
+For a law that is isotropic in the 2-3 plane, $\mathbf{C}''$ is isotropic there only when
+$\eta_{22} = \eta_{33} = \eta_{23}$: isotropy needs $S^*_{44} = 2(S^*_{22} - S^*_{23})$, and
+(R1.26) gives $S^*_{23}$ the loss factor of $E_2$.
+
 The plane-stress loss stiffnesses follow from the blocks of $\mathbf{S}^*$ as (R1.23)
 and (R1.24) follow from those of $\mathbf{S}$:
 

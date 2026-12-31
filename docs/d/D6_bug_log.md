@@ -18,8 +18,12 @@ is not a bug.
 | [LM-007](#lm-007) | laminate | `PlyDrop` with a filler ignores the transverse shear of an eigenstrain | Open | [#191](https://github.com/samhughes-fea/laminate-constitutive-model/issues/191) |
 | [LM-008](#lm-008) | laminate | Accuracy of the coupled onset and of the stress inside a ply overstated | Fixed | [#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192) |
 | [LM-009](#lm-009) | laminate | `CircularHole.edge_field`: the sign of τ23 and τ13 is that of the opposite position, unstated | Fixed | [#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192) |
+| [LM-010](#lm-010) | laminate | `PaganoPlate`: wrong results when the load wavelength is short against the thickness | Open | [#195](https://github.com/samhughes-fea/laminate-constitutive-model/issues/195) |
+| [LM-011](#lm-011) | laminate | `PaganoPlate.nondimensional`: mid-plane shear stresses taken beside the mid-plane | Open | [#196](https://github.com/samhughes-fea/laminate-constitutive-model/issues/196) |
 | [MT-001](#mt-001) | materials | `ElasticProperties3D`: rounding decides whether a Poisson's ratio of exactly 0.5 is refused | Fixed | [#172](https://github.com/samhughes-fea/laminate-constitutive-model/issues/172) |
 | [MT-002](#mt-002) | materials | `AnisotropicProperties3D.from_compliance`: a singular compliance fails in three different ways | Fixed | [#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173) |
+| [MT-003](#mt-003) | materials | `DampingProperties`: the plane-stress loss stiffness can be indefinite, unrefused | Open | [#197](https://github.com/samhughes-fea/laminate-constitutive-model/issues/197) |
+| [MT-004](#mt-004) | materials | `DampingProperties.transversely_isotropic`: isotropy in the 2-3 plane overstated | Fixed | [#198](https://github.com/samhughes-fea/laminate-constitutive-model/issues/198) |
 | [FC-001](#fc-001) | failure | `HashinCriterion`: `strength_ratio` is inf under transverse compression below Yc | Fixed | [#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87) |
 | [FC-002](#fc-002) | failure | `ply_exposure_gradients`: Puck gradient differs from a central difference under transverse compression | Not a defect | [#83](https://github.com/samhughes-fea/laminate-constitutive-model/issues/83) |
 | [FC-003](#fc-003) | failure | `first_ply_failure`: with Hashin and a residual stress, the first failure can be stepped over | Fixed | [#183](https://github.com/samhughes-fea/laminate-constitutive-model/issues/183) |
@@ -173,6 +177,31 @@ stresses in edge axes agree, and no onset check depends on the sign ([#192](http
 
 **Fix.** The docstring and R16 Section 4 say so (#193). The defect is in the text, so no test covers it.
 
+### LM-010
+
+**Status:** Open, found 2026-12-31 in a review of the layup derivatives, damping and plate
+solutions. Affects every version to 0.14.0.
+
+**Symptom.** `PaganoPlate` gives wrong displacements and stresses, without a warning, for a thick
+plate or a high half-wave number: a small $a/(mh)$. More `sublayers` do not help, though R10 says so.
+
+**Evidence.** Against a solution in 900-digit arithmetic the error is at most about $10^{-8}$ for
+$a/(mh) \ge 1$. For a T300/5208 $[0]$ plate it is $4\times10^{-4}$ at 0.5 and 3 % at 0.4, and at 0.3 the
+values are meaningless; at 0.2 the constructor raises `LinAlgError`. The transfer matrices of the
+whole thickness are multiplied together, and their growth multiplies the round-off
+([#195](https://github.com/samhughes-fea/laminate-constitutive-model/issues/195)). V6, V7 and the examples stay at $a/h \ge 2$.
+
+### LM-011
+
+**Status:** Open, found 2026-12-31 in the same review. Affects every version to 0.14.0.
+
+**Symptom.** `PaganoPlate.nondimensional` gives `tau_xz_mid` and `tau_yz_mid` at the nearest of 41
+points per ply, which for some stacks of unequal plies is not on the mid-plane.
+
+**Evidence.** For [0/90] with plies of 0.3 and 0.7 mm at $a/h = 10$, $\tau_{xz}$ is 0.6 % high and
+$\tau_{yz}$ 1.8 % low against `state_at(mid_plane)`. Stacks of equal plies are not affected
+([#196](https://github.com/samhughes-fea/laminate-constitutive-model/issues/196)).
+
 ## Materials (MT)
 
 ### MT-001
@@ -214,6 +243,34 @@ compliances with a Poisson's ratio of 0.5, 442 gave `LinAlgError`, 28 `ValueErro
 of MT-001, and a singular one raises `ValueError`. Verified by
 `test_from_compliance_refuses_a_singular_compliance_whatever_the_rounding`, which fails
 before the fix (#175).
+
+### MT-003
+
+**Status:** Open, found 2026-12-31 in a review of the layup derivatives, damping and plate
+solutions. Affects 0.11.0, the first version with damping, to 0.14.0.
+
+**Symptom.** `loss_reduced_stiffness` and `loss_transverse_shear_stiffness` return an indefinite
+matrix, a material that releases energy in some strain state, for loss factors that
+`loss_stiffness` refuses.
+
+**Evidence.** A carbon ply with `transversely_isotropic(0.0, 0.010, 0.015)` gives
+$\mathbf{Q}''$ an eigenvalue of −2.0 MPa beside 107.6 MPa. With a fibre loss factor of
+$10^{-4}$ or more it is positive definite ([#197](https://github.com/samhughes-fea/laminate-constitutive-model/issues/197)).
+
+### MT-004
+
+**Status:** Fixed, found 2026-12-31 in the same review. Affects the text of 0.11.0 to 0.14.0. No
+computed result is affected.
+
+**Symptom.** `DampingProperties.transversely_isotropic` says that its loss factors are isotropic in
+the 2-3 plane, also when `eta_transverse_shear` differs from `eta_transverse`.
+
+**Evidence.** Isotropy needs $S^*_{44} = 2(S^*_{22} - S^*_{23})$, and (R1.26) gives $S^*_{23}$ the loss
+factor of $E_2$. With 0.01 for $E_2$ and 0.02 for $G_{23}$, turning $\mathbf{C}''$ by 40° about the
+fibre changes it by up to 49 % of $C''_{44}$ ([#198](https://github.com/samhughes-fea/laminate-constitutive-model/issues/198)).
+
+**Fix.** The docstring and R1 Section 3.10 say when it holds (#199).
+`test_default_loss_factors_are_isotropic_in_the_transverse_plane` holds both statements.
 
 ## Failure criteria (FC)
 
