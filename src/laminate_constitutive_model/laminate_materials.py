@@ -389,11 +389,11 @@ def create_default_library() -> MaterialLibrary:
     library.register(
         _transversely_isotropic_card(
             "AS4/3501-6",
-            142 * GPa, 10.3 * GPa, 0.27, 7.2 * GPa, 0.54,
+            147 * GPa, 10.3 * GPa, 0.27, 7.0 * GPa, 0.54,
             StrengthProperties3D(2280 * MPa, 1725 * MPa, 57 * MPa, 228 * MPa, 76 * MPa, S23=50 * MPa),
-            alpha=(-0.9e-6, 27.0e-6), beta=(0.0, 0.2),
-            density=1600.0,
-            description="Carbon/epoxy (Daniel & Ishai)",
+            alpha=(-0.9e-6, 27.0e-6), beta=(0.01, 0.2),
+            density=1580.0,
+            description="Carbon/epoxy (Balashov et al. 2023; moisture expansion: Daniel & Ishai 1994)",
         )
     )
     library.register(
