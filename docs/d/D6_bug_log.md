@@ -291,7 +291,7 @@ names agree ([#201](https://github.com/samhughes-fea/laminate-constitutive-model
 
 **Fix.** The new card is named by the key, so the next evaluation finds the table again; with equal names
 nothing changes. Verified by
-`test_laminate_is_evaluated_again_when_the_table_has_another_name`, which fails before the fix (#PRNUM).
+`test_laminate_is_evaluated_again_when_the_table_has_another_name`, which fails before the fix (#204).
 
 ### MT-006
 
