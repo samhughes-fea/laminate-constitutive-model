@@ -107,7 +107,9 @@ field. There $\sigma_z$ and $\tau_{zr}$ can be wrong in sign at $R$ of 5 thickne
 1. Form $\boldsymbol a$, solve (R16.2), and separate equal roots.
 2. At each angle evaluate (R16.5) at $r = R$ and (R16.6).
 3. Solve the free edge at $\theta - 90°$ (R13), once per angle for all loads, and evaluate the strain. Angles
-   180° apart have the same solution.
+   180° apart have the same solution, solved with an edge direction between 0 and 180°. For $\theta$ from −90° up to
+   90° that is the direction at the opposite position, so $\tau_{23}$ and $\tau_{13}$ in ply axes have the sign they have
+   there; stresses in edge axes and the onset check are the same.
 
 ## 5. Implementation
 
