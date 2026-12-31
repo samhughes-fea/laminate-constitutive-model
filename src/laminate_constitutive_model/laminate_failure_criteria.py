@@ -356,6 +356,10 @@ class TsaiWuCriterion(FailureCriterion):
       C1 + C3 = 1 / (Yt Yc) and C1 + C2 = 1 / (Zt Zc).
     * a number f*: F_ij = f* sqrt(F_ii F_jj) for every pair.
 
+    ``"hoffman"`` with Zt, Zc unlike Yt, Yc, or f* < -1/2 in 3D, can give an open failure
+    surface. Where the quadratic term is then negative it is taken as zero in
+    ``strength_ratio``, which is conservative [R9, Section 6].
+
     Parameters
     ----------
     interaction : {"tsai-wu", "hoffman"} or float, optional

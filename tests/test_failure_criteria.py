@@ -68,6 +68,19 @@ def test_tsai_hill_reduces_to_plane_stress_form():
     assert TsaiHillCriterion().evaluate([s1, s2, t12], plane).index == pytest.approx(expected)
 
 
+def test_hoffman_strength_ratio_is_conservative_on_an_open_surface():
+    """FC-005: where the quadratic term is negative the ratio is 1 / b, below the load factor to index 1."""
+    strength = StrengthProperties3D(1500e6, 1500e6, 40e6, 246e6, 68e6, Zt=48e6, Zc=295e6, S23=40e6)
+    criterion = TsaiWuCriterion("hoffman")
+    stress = voigt(s1=830e6, s2=110e6, t12=20e6)
+    F, FF = criterion.coefficients(strength)
+    a, b = stress @ FF @ stress, F @ stress
+    exact = 2.0 / (b + np.sqrt(b * b + 4.0 * a))
+    ratio = criterion.evaluate(stress, strength).strength_ratio
+    assert a < 0.0 and criterion.evaluate(exact * stress, strength).index == pytest.approx(1.0, rel=1e-12)
+    assert ratio == pytest.approx(1.0 / b, rel=1e-12) and ratio < exact
+
+
 def test_hashin_mode_identification():
     h3 = HashinCriterion("3d")
     assert h3.evaluate(voigt(s1=1600e6), S).mode is FailureMode.FIBER_TENSION

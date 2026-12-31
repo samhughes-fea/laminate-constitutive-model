@@ -460,7 +460,7 @@ class Laminate:
         Laminate
         """
         angles = list(angles)
-        return cls([Ply(material, ply_thickness, a) for a in angles], name or cls._sequence(angles), offset)
+        return cls([Ply(material, ply_thickness, a) for a in angles], name, offset)
 
     @staticmethod
     def _sequence(angles: Sequence[float]) -> str:
@@ -501,7 +501,7 @@ class Laminate:
         return Laminate(self._plies, self._name, offset)
 
     def with_plies(self, plies: Sequence[Ply]) -> "Laminate":
-        """Copy with new plies and the same name and offset.
+        """Copy with new plies and the same offset, and the same name if one was given.
 
         Parameters
         ----------
@@ -605,7 +605,7 @@ class Laminate:
             a, b = self._plies[k], self._plies[n - 1 - k]
             if (
                 abs(a.angle - b.angle) > tol
-                or abs(a.thickness - b.thickness) > tol * max(a.thickness, 1.0)
+                or abs(a.thickness - b.thickness) > tol * max(a.thickness, b.thickness)
                 or a.material != b.material
             ):
                 return False

@@ -43,6 +43,22 @@ def test_transverse_shear_rotation(cfrp):
     assert Qs[0, 1] == pytest.approx((e.G13 - e.G23) * c * s)
 
 
+def test_an_unnamed_laminate_is_labelled_by_its_current_stack(cfrp):
+    """LM-003: the label of the first stack stayed after its plies were replaced."""
+    lam = Laminate.from_angles(cfrp, [0, 90], 1e-3)
+    assert lam.name == "[0/90]"
+    assert lam.replace_ply(1, Ply(cfrp, 1e-3, 45)).name == "[0/45]"
+    assert lam.with_plies([Ply(cfrp, 1e-3, 30)]).name == "[30]"
+    assert Laminate.from_angles(cfrp, [0, 90], 1e-3, name="skin").replace_ply(1, Ply(cfrp, 1e-3, 45)).name == "skin"
+
+
+def test_symmetry_tolerance_on_thickness_is_relative(cfrp):
+    """LM-004: the tolerance was 1e-9 m for every ply thinner than 1 m."""
+    t = 0.125e-3
+    assert Laminate([Ply(cfrp, t), Ply(cfrp, t * (1 + 1e-10))]).is_symmetric()
+    assert not Laminate([Ply(cfrp, t), Ply(cfrp, t * (1 + 1e-6))]).is_symmetric()
+
+
 def test_ply_matrices_are_read_only(cfrp):
     ply = Ply(cfrp, 1e-3, 45)
     with pytest.raises(ValueError):
