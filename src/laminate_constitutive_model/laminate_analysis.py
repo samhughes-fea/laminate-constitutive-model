@@ -21,6 +21,7 @@ from .laminate_mechanics import Laminate
 
 _MAX_LOAD_FACTOR = 1.0e15
 _BISECTION_RTOL = 1.0e-13
+_SIGN_CHANGE_RTOL = 1.0e-12
 
 
 # ---------------------------------------------------------------------------
@@ -305,6 +306,22 @@ def _load_factor(criterion: FailureCriterion, strength, s_mech: np.ndarray, s_fi
         return 0.0
     if not np.any(s_mech):
         return float("inf")
+    end = _last_crossing(criterion, strength, s_mech, s_fixed)
+    # A criterion may change form where a stress component changes sign (Hashin's fibre
+    # mode has shear for s1 >= 0 only), so a ply can fail there and be safe again further
+    # on. Between two sign changes the safe states are one interval: test both ends of each.
+    crossings = np.unique([-f / m for f, m in zip(s_fixed, s_mech) if m != 0.0 and 0.0 < -f / m < end])
+    lo = 0.0
+    for crossing in crossings:
+        for lam in (crossing * (1.0 - _SIGN_CHANGE_RTOL), crossing * (1.0 + _SIGN_CHANGE_RTOL)):
+            if lam < end and _reached(criterion, lam * s_mech + s_fixed, strength):
+                return _bisect(criterion, strength, s_mech, s_fixed, lo, lam)
+            lo = lam
+    return end
+
+
+def _last_crossing(criterion: FailureCriterion, strength, s_mech: np.ndarray, s_fixed: np.ndarray) -> float:
+    """A lambda at which the criterion reaches 1, found by doubling and bisection; the only one if the safe set is convex."""
     hi = criterion.evaluate(s_mech, strength).strength_ratio
     hi = 1.0 if not np.isfinite(hi) or hi <= 0.0 else float(hi)
     lo = 0.0
@@ -312,8 +329,11 @@ def _load_factor(criterion: FailureCriterion, strength, s_mech: np.ndarray, s_fi
         lo, hi = hi, 2.0 * hi
         if hi > _MAX_LOAD_FACTOR:
             return float("inf")
-    # The failure envelopes are convex in stress, so along the load path the safe
-    # set is one interval [0, lambda*]; bisect on it.
+    return _bisect(criterion, strength, s_mech, s_fixed, lo, hi)
+
+
+def _bisect(criterion: FailureCriterion, strength, s_mech: np.ndarray, s_fixed: np.ndarray, lo: float, hi: float) -> float:
+    """The lambda between a safe ``lo`` and a failed ``hi`` at which the criterion reaches 1."""
     while hi - lo > _BISECTION_RTOL * hi:
         mid = 0.5 * (lo + hi)
         if _reached(criterion, mid * s_mech + s_fixed, strength):
@@ -344,8 +364,9 @@ def first_ply_failure(
     first-ply failure load factor [R9].
 
     Without a hygrothermal state lambda is the criterion's strength ratio. With
-    one it is found by bisection to a relative 1e-13, which assumes, as every
-    built-in criterion satisfies, that the failure envelope is convex.
+    one it is found by bisection to a relative 1e-13. This assumes that the safe
+    stresses form a convex set as long as no stress component changes sign, as they do
+    for every built-in criterion with a closed surface.
 
     Parameters
     ----------

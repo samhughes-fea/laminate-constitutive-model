@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 from laminate_constitutive_model import (
+    create_criterion,
     FailureMode,
     HygrothermalEngine,
     HygrothermalState,
@@ -261,6 +262,22 @@ def test_first_ply_failure_with_bisection_matches_tsai_wu_quadratic(cfrp):
         a, b, c = m @ FF @ m, F @ m + 2 * t @ FF @ m, F @ t + t @ FF @ t - 1.0
         roots.append((-b + np.sqrt(b * b - 4 * a * c)) / (2 * a))
     assert fpf.load_factors == pytest.approx(roots, rel=1e-11)
+
+
+@pytest.mark.parametrize("criterion", ["hashin_2d", "hashin_3d"])
+def test_first_ply_failure_stops_at_the_first_failure_of_a_non_convex_envelope(cfrp, criterion):
+    """FC-003: a ply that fails before s1 falls through zero is safe again after it."""
+    lam = Laminate.from_angles(cfrp, [45, 0, -45, 90], 0.25e-3)
+    state, N = HygrothermalState(delta_temperature=-100.0), np.array([-1e5, -2e5, 1e5])
+    fpf = first_ply_failure(lam, N, criterion=criterion, state=state)
+
+    def index(factor):
+        s = ply_stress_strain(lam, *solve_strains(lam, factor * N, state=state), state=state).stress_material
+        return max(create_criterion(criterion).evaluate(x, cfrp.strength).index for x in s)
+
+    assert index(fpf.load_factor) == pytest.approx(1.0, rel=1e-9)
+    assert max(index(f) for f in np.linspace(0.0, 0.9999, 200) * fpf.load_factor) < 1.0
+    assert index(0.62) > 1.0 and fpf.load_factor < 0.62 and fpf.ply_index == 0
 
 
 def test_first_ply_failure_edge_cases(cfrp, kaw_laminate):

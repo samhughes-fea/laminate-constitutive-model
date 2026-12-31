@@ -365,10 +365,13 @@ $a\lambda^2 + b\lambda + c = 0$ with $a = \boldsymbol\sigma_m'^\mathsf{T}\mathbf
 $b = \mathbf{F}_1\cdot\boldsymbol\sigma'_m + 2\boldsymbol\sigma_{ht}'^\mathsf{T}\mathbf{F}_2\boldsymbol\sigma'_m$ and
 $c = \mathbf{F}_1\cdot\boldsymbol\sigma'_{ht} + \boldsymbol\sigma_{ht}'^\mathsf{T}\mathbf{F}_2\boldsymbol\sigma'_{ht} - 1$,
 which is how {cite:t}`kaw2006` finds the first-ply failure of a cooled cross-ply.
-The package solves every criterion the same way, by bisection on $\lambda$. Each
-built-in failure envelope bounds a convex set of stresses, so along the line
-(R9.16) the safe states form one interval $[0, \lambda^*]$ and the bisection
-converges to its end. A state that already fails at $\lambda = 0$ gives
+The package solves every criterion the same way, by bisection on $\lambda$. As long as
+no stress component changes sign, a closed built-in envelope bounds a convex set of
+stresses, so on that part of the line (R9.16) the safe states form one interval. They need
+not over the whole line: Hashin's fibre mode (R9.9) counts the shear stress for
+$\sigma_1 \ge 0$ only, so a ply can fail before $\sigma_1$ falls through zero and be safe
+again after it. The line is therefore split where a component changes sign, and the first
+part that fails is bisected. A state that already fails at $\lambda = 0$ gives
 $\lambda_{FPF} = 0$.
 
 In a CLPT laminate the stress is linear in $z$ within a ply. For maximum stress and maximum strain the
@@ -453,7 +456,8 @@ each at the bottom, middle and top of every ply (R8). At each sample the load
 factor is the strength ratio when there is no residual stress. Otherwise it is 0 if
 the residual stress alone fails the ply; else the bracket $[0, \lambda]$ is doubled,
 starting from the strength ratio of $\boldsymbol\sigma'_m$, until the far end fails,
-and bisected to a relative width of $10^{-13}$. The smallest factor, its ply,
+and bisected to a relative width of $10^{-13}$. The criterion is then tested on both sides
+of each sign change below that factor, and the first one that fails gives a new bracket. The smallest factor, its ply,
 position, criterion and the mode at the failure stress are returned.
 
 ## 5. Implementation
