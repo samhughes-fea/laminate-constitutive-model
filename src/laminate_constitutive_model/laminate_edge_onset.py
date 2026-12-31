@@ -42,7 +42,7 @@ class CoupledOnset:
     length : float
         Length of the delamination that appears [m]; ``nan`` when none does.
     mode_ratio : float
-        Shear share of the energy it releases, from 0 (opening) to 1 (shear) [-].
+        Shear share of the energy it releases, all interfaces together, from 0 (opening) to 1 (shear) [-].
     overlap : bool
         The faces would pass through each other at that length. Contact is not modelled, so
         the energy and the mode ratio are not to be trusted then.
@@ -159,16 +159,16 @@ def coupled_delamination_onset(
         # the strength must be exceeded everywhere on the way to the end of the length
         stress = np.maximum.accumulate(stress)
 
-    modes, overlap = np.zeros((trials, 3)), np.zeros(trials, dtype=bool)
+    modes, overlap = np.zeros((trials, len(at), 3)), np.zeros(trials, dtype=bool)
     for i, a in enumerate(lengths):
         source = first if i == 0 else first._with_length(float(a))
         G = source.solve(eps0, kappa, state=state, engine=engine).energy_release_rate(min(closure, float(a)))
         overlap[i] = G.overlap.any()
-        modes[i] = [G.G_I.sum(), G.G_II.sum(), G.G_III.sum()]
-    released = _mean_from_zero(lengths, modes)
-    total = released.sum(axis=1)
-    share = np.clip(np.divide(released[:, 1:].sum(axis=1), total, out=np.zeros(trials), where=total > 0.0), 0.0, 1.0)
-    needed = len(at) * benzeggagh_kenane(share, toughness)
+        modes[i] = np.stack([G.G_I, G.G_II, G.G_III], axis=1)
+    released = _mean_from_zero(lengths, modes.reshape(trials, -1)).reshape(modes.shape)
+    # every interface pays the toughness of its own mode ratio
+    needed = benzeggagh_kenane(_shear_share(released), toughness).sum(axis=1)
+    total, share = released.sum(axis=(1, 2)), _shear_share(released.sum(axis=1))
     energy = np.sqrt(np.divide(needed, total, out=np.full(trials, np.inf), where=total > 0.0))
 
     stress, energy = (np.where(r < _NEVER, r, np.inf) for r in (stress, energy))
@@ -182,6 +182,12 @@ def coupled_delamination_onset(
     nearest = int(np.argmin(np.abs(np.log(lengths) - where)))
     return CoupledOnset(first.interfaces, float(np.exp(value)), float(np.exp(where)),
                         float(np.interp(where, np.log(lengths), share)), bool(overlap[nearest]), lengths, stress, energy)
+
+
+def _shear_share(G: np.ndarray) -> np.ndarray:
+    """Shear share of the energies [I, II, III] on the last axis, from 0 to 1; zero where none is released (R15.3)."""
+    total = G.sum(axis=-1)
+    return np.clip(np.divide(G[..., 1:].sum(axis=-1), total, out=np.zeros_like(total), where=total > 0.0), 0.0, 1.0)
 
 
 def _mean_from_zero(x: np.ndarray, y: np.ndarray) -> np.ndarray:
