@@ -66,6 +66,15 @@ def test_default_loss_factors_are_isotropic_in_the_transverse_plane():
     assert L[3, 3] == pytest.approx(L[1, 1] - L[1, 2], rel=1e-3)
 
 
+def test_indefinite_plane_stress_loss_is_refused():
+    """The plane-stress loss stiffnesses refuse what the 3D one refuses (D6 MT-003)."""
+    with pytest.raises(ValueError, match="indefinite"):
+        DampingProperties.transversely_isotropic(0.0, 0.010, 0.015).loss_reduced_stiffness(CARBON)
+    turned = AnisotropicProperties3D(rotate_stiffness_3d(CARBON.stiffness_matrix(), 45.0))
+    with pytest.raises(ValueError, match="indefinite"):
+        DampingProperties(eta23=0.02).loss_transverse_shear_stiffness(turned)
+
+
 def test_zero_loss_is_undamped():
     np.testing.assert_array_equal(DampingProperties().loss_stiffness(CARBON), np.zeros((6, 6)))
 

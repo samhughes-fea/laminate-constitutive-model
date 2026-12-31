@@ -22,7 +22,7 @@ is not a bug.
 | [LM-011](#lm-011) | laminate | `PaganoPlate.nondimensional`: mid-plane shear stresses taken beside the mid-plane | Fixed | [#196](https://github.com/samhughes-fea/laminate-constitutive-model/issues/196) |
 | [MT-001](#mt-001) | materials | `ElasticProperties3D`: rounding decides whether a Poisson's ratio of exactly 0.5 is refused | Fixed | [#172](https://github.com/samhughes-fea/laminate-constitutive-model/issues/172) |
 | [MT-002](#mt-002) | materials | `AnisotropicProperties3D.from_compliance`: a singular compliance fails in three different ways | Fixed | [#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173) |
-| [MT-003](#mt-003) | materials | `DampingProperties`: the plane-stress loss stiffness can be indefinite, unrefused | Open | [#197](https://github.com/samhughes-fea/laminate-constitutive-model/issues/197) |
+| [MT-003](#mt-003) | materials | `DampingProperties`: the plane-stress loss stiffness can be indefinite, unrefused | Fixed | [#197](https://github.com/samhughes-fea/laminate-constitutive-model/issues/197) |
 | [MT-004](#mt-004) | materials | `DampingProperties.transversely_isotropic`: isotropy in the 2-3 plane overstated | Fixed | [#198](https://github.com/samhughes-fea/laminate-constitutive-model/issues/198) |
 | [MT-005](#mt-005) | materials | `laminate_at_temperature`: a second evaluation keeps the first temperature when the table's name is not its key | Open | [#201](https://github.com/samhughes-fea/laminate-constitutive-model/issues/201) |
 | [MT-006](#mt-006) | materials | `ElasticProperties3D.from_ply_constants`: the start of the fallback misstated, the growth of the 3D stiffness before it unstated | Fixed | [#202](https://github.com/samhughes-fea/laminate-constitutive-model/issues/202) |
@@ -259,7 +259,7 @@ before the fix (#175).
 
 ### MT-003
 
-**Status:** Open, found 2026-12-31 in a review of the layup derivatives, damping and plate
+**Status:** Fixed, found 2026-12-31 in a review of the layup derivatives, damping and plate
 solutions. Affects 0.11.0, the first version with damping, to 0.14.0.
 
 **Symptom.** `loss_reduced_stiffness` and `loss_transverse_shear_stiffness` return an indefinite
@@ -269,6 +269,10 @@ matrix, a material that releases energy in some strain state, for loss factors t
 **Evidence.** A carbon ply with `transversely_isotropic(0.0, 0.010, 0.015)` gives
 $\mathbf{Q}''$ an eigenvalue of −2.0 MPa beside 107.6 MPa. With a fibre loss factor of
 $10^{-4}$ or more it is positive definite ([#197](https://github.com/samhughes-fea/laminate-constitutive-model/issues/197)).
+
+**Fix.** Both methods raise the `ValueError` of `loss_stiffness` for an indefinite result. Every
+other value is unchanged. Verified by `test_indefinite_plane_stress_loss_is_refused`, which fails
+before the fix (#PRNUM).
 
 ### MT-004
 

@@ -437,6 +437,8 @@ and (R1.24) follow from those of $\mathbf{S}$:
 \tag{R1.28}
 \end{equation*}
 
+Each is refused when it is indefinite, as $\mathbf{C}''$ is.
+
 $\mathbf{C}''$ is a fourth-order tensor in Voigt form, like $\mathbf{C}$, so it turns
 into laminate or section axes by (R1.14) and (R1.21) unchanged. A structural code
 weights its strain energy with it: an element or section damping matrix is the

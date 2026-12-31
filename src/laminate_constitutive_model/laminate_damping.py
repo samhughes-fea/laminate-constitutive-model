@@ -30,6 +30,15 @@ _IN_PLANE = [0, 1, 5]
 _TRANSVERSE_SHEAR = [3, 4]
 
 
+def _dissipative(stiffness: np.ndarray) -> np.ndarray:
+    """The symmetric imaginary part of a complex stiffness, refused when it is indefinite."""
+    loss = 0.5 * (stiffness.imag + stiffness.imag.T)
+    if np.min(np.linalg.eigvalsh(loss)) < -1e-12 * float(np.max(np.abs(stiffness))):
+        raise ValueError("DampingProperties: the loss stiffness is indefinite for this elastic law "
+                         "(the loss factors are not dissipative together)")
+    return loss
+
+
 @dataclass(frozen=True)
 class DampingProperties:
     """Loss factors of a ply in its material axes, one per Voigt component.
@@ -242,10 +251,14 @@ class DampingProperties:
         -------
         numpy.ndarray
             Real, shape (3, 3).
+
+        Raises
+        ------
+        ValueError
+            If the loss factors make ``Q''`` indefinite, as for :meth:`loss_stiffness`.
         """
         S = self.complex_compliance(elastic)
-        Q = np.linalg.inv(S[np.ix_(_IN_PLANE, _IN_PLANE)]).imag
-        return 0.5 * (Q + Q.T)
+        return _dissipative(np.linalg.inv(S[np.ix_(_IN_PLANE, _IN_PLANE)]))
 
     def loss_transverse_shear_stiffness(self, elastic: ElasticMaterial3D) -> np.ndarray:
         """Transverse shear loss stiffness ``Q_s'' = Im Q_s*`` (2, 2), order [23, 13] (R1.28) [Pa].
@@ -259,7 +272,11 @@ class DampingProperties:
         -------
         numpy.ndarray
             Real, shape (2, 2).
+
+        Raises
+        ------
+        ValueError
+            If the loss factors make ``Q_s''`` indefinite, as for :meth:`loss_stiffness`.
         """
         S = self.complex_compliance(elastic)
-        Q = np.linalg.inv(S[np.ix_(_TRANSVERSE_SHEAR, _TRANSVERSE_SHEAR)]).imag
-        return 0.5 * (Q + Q.T)
+        return _dissipative(np.linalg.inv(S[np.ix_(_TRANSVERSE_SHEAR, _TRANSVERSE_SHEAR)]))
