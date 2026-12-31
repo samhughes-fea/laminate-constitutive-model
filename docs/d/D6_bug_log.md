@@ -237,7 +237,7 @@ affected
 **Fix.** The maintainer chose $S_{13}$ for $\tau_{13}$ everywhere (2026-12-31): the class
 and (R9.9) now use it, and the array functions are unchanged. Verified by
 `test_both_hashin_forms_divide_each_shear_stress_by_its_own_strength`, which fails before
-the fix (#PRNUM).
+the fix (#189).
 
 ### FC-005
 

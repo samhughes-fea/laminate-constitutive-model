@@ -19,7 +19,7 @@ All notable changes to this project are listed here. The format follows
 - A laminate made without a name is labelled by its current stacking sequence after `replace_ply` or `with_plies`, not by the first one (D6 LM-003). `Laminate.is_symmetric` applies its thickness tolerance as a fraction of the ply thickness, as documented; it was 1e-9 m for every ply thinner than 1 m (D6 LM-004). U7 no longer runs two limitations together (D6 LM-005). No stiffness, stress or failure result changes (#186, #187).
 - R9 and `TsaiWuCriterion` state that `"hoffman"` can give an open failure surface when Zt and Zc differ from Yt and Yc, and that the strength ratio is then conservative. No result changes (D6 FC-005) (#185, #187).
 - `first_ply_failure` with Hashin and a hygrothermal state no longer steps over the first failure when a ply's fibre stress changes sign along the load path. It returned a load factor that was too high, by up to 1.5 times in the cases found. Every other load factor is unchanged (R9 Section 3.10, D6 FC-003) (#183, #188).
-- `HashinCriterion("3d")` divides τ13 by S13, as `hashin_exposure` and `ply_exposures` do; it used S12. Its results change only where S13 differs from S12 and τ13 is not zero. The array functions, `hashin_2d` and `first_ply_failure` give the same results as before (R9.9, D6 FC-004) (#184, #PRNUM).
+- `HashinCriterion("3d")` divides τ13 by S13, as `hashin_exposure` and `ply_exposures` do; it used S12. Its results change only where S13 differs from S12 and τ13 is not zero. The array functions, `hashin_2d` and `first_ply_failure` give the same results as before (R9.9, D6 FC-004) (#184, #189).
 
 ## [0.14.0] - 2026-12-26
 
