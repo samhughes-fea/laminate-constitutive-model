@@ -302,7 +302,7 @@ $C_{33}$ has no upper limit on the way there. For $E_1 = 40$, $E_2 = 10$ GPa and
 12.6 GPa at $G_{23} = 3.57$ GPa, 95 GPa at 2.63 and 1018 GPa at 2.564, then 10.2 GPa at 2.55.
 $\mathbf{Q}$ and $\mathbf{Q}_s$ do not change ([#202](https://github.com/samhughes-fea/laminate-constitutive-model/issues/202)).
 
-**Fix.** The docstring and R1 Section 3.8 say so (#PRNUM). The defect is in the text, so
+**Fix.** The docstring and R1 Section 3.8 say so (#203). The defect is in the text, so
 `test_ply_constants_near_the_fallback_give_a_large_3d_stiffness` holds the documented behaviour and also
 passes before the fix.
 
@@ -317,7 +317,7 @@ up to $5\times10^{-6}$ away from 1 and does not correct it.
 directions change a turned stiffness by up to $4\times10^{-5}$ of its value
 ([#202](https://github.com/samhughes-fea/laminate-constitutive-model/issues/202)).
 
-**Fix.** The docstring states the tolerance and its effect (#PRNUM). A stricter check would refuse directions
+**Fix.** The docstring states the tolerance and its effect (#203). A stricter check would refuse directions
 that callers may already pass. The defect is in the text, so no test covers it.
 
 ## Failure criteria (FC)
