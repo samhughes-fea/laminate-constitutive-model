@@ -40,8 +40,6 @@
   drop is left out. The energy release rate is that of a long delamination, without a filler [R17].
 - **The coupled onset criterion** has not been compared with measured onset loads here. It takes one
   interface, or one group that delaminates together, per call, and some seconds for 10 plies or more [R15].
-  For a group of unlike interfaces its load can be too high by some 10 % ([LM-006](../d/D6_bug_log.md#lm-006), open);
-  the mirror-image pair of a symmetric laminate is not affected.
 - **Pagano's solution** covers simply supported cross-ply plates (plies at 0° and
   90°) under a sinusoidal load.
 - **Temperature dependence** is linear interpolation between tabulated cards, with

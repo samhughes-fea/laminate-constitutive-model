@@ -64,8 +64,9 @@ R_G(s) = \sqrt{\frac{G_c\big(\bar B(s)\big)}{\bar G(s)}} .
 The total $\bar G$ is a difference of two energies and involves no choice. The split does.
 Averaging each mode over the length, as {cite:t}`burhan2025` do, keeps the meaning of the modes at
 the front. The other candidate, the opening of the final delamination against the stress it removes, gives
-the same total but drifts towards shear as $s$ grows. When several interfaces delaminate
-together, $\bar G$ and $G_c$ are sums over them.
+the same total but drifts towards shear as $s$ grows. When several interfaces $j$
+delaminate together, both sides are sums over them, and each interface pays the toughness of its own mode ratio:
+$R_G^2 = \sum_j G_c(\bar B_j) / \sum_j \bar G_j$.
 
 ### 3.3 Onset
 
@@ -146,6 +147,7 @@ The measured errors are in [V11](../v/V11_coupled_onset.md); the tests are in
 | Result | Check | Test |
 |---|---|---|
 | (R15.2), (R15.3) | the work of the opening against the stress removed | `test_energy_condition_is_an_energy_balance` |
+| (R15.3), unlike interfaces | the energy of each interface, integrated along the growth | `test_unlike_interfaces_pay_their_own_toughness` |
 | (R15.4) | both conditions met, and nowhere at a lower load | `test_onset_meets_both_conditions` |
 | (R15.5) | thickness 1 and 10 µm | `test_thin_plies_are_governed_by_energy` |
 | (R15.6) | the exponent of $\bar G$; the trend of $R$ | `test_short_delaminations_release_energy_as_the_singularity_says`, `test_thick_plies_approach_the_strength_of_the_singularity` |

@@ -14,7 +14,7 @@ is not a bug.
 | [LM-003](#lm-003) | laminate | A laminate without a name keeps the label of its first stack | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
 | [LM-004](#lm-004) | laminate | `Laminate.is_symmetric`: the thickness tolerance is absolute, not relative | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
 | [LM-005](#lm-005) | laminate | U7: one limitation inserted in the middle of another | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
-| [LM-006](#lm-006) | laminate | `coupled_delamination_onset`: unlike interfaces are charged the toughness of one common mode ratio | Open | [#190](https://github.com/samhughes-fea/laminate-constitutive-model/issues/190) |
+| [LM-006](#lm-006) | laminate | `coupled_delamination_onset`: unlike interfaces are charged the toughness of one common mode ratio | Fixed | [#190](https://github.com/samhughes-fea/laminate-constitutive-model/issues/190) |
 | [LM-007](#lm-007) | laminate | `PlyDrop` with a filler ignores the transverse shear of an eigenstrain | Open | [#191](https://github.com/samhughes-fea/laminate-constitutive-model/issues/191) |
 | [LM-008](#lm-008) | laminate | Accuracy of the coupled onset and of the stress inside a ply overstated | Fixed | [#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192) |
 | [LM-009](#lm-009) | laminate | `CircularHole.edge_field`: the sign of τ23 and τ13 is that of the opposite position, unstated | Fixed | [#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192) |
@@ -129,7 +129,7 @@ covers it.
 
 ### LM-006
 
-**Status:** Open, found 2026-12-31 in a review of the free-edge family. Affects 0.14.0, the
+**Status:** Fixed, found 2026-12-31 in a review of the free-edge family. Affects 0.14.0, the
 first version with this function.
 
 **Symptom.** `coupled_delamination_onset` with two or more unlike interfaces can return a load
@@ -140,6 +140,9 @@ not at its own. For [45/−45/0/90] in 0.125 mm carbon/epoxy plies, $G_{\mathrm{
 $G_{\mathrm{II}c} = 500$ J/m², interfaces 0 and 2 get a factor of 45.5; with the mode ratio of
 each it is 40.7. Four laminates were 2 to 12 % too high. One interface alone, and the
 mirror-image pair of a symmetric laminate, are not affected ([#190](https://github.com/samhughes-fea/laminate-constitutive-model/issues/190)).
+
+**Fix.** Each interface is charged the toughness at its own mode ratio (R15 Section 3.2). Verified by
+`test_unlike_interfaces_pay_their_own_toughness`, which fails before the fix (#194).
 
 ### LM-007
 
