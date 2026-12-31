@@ -210,6 +210,22 @@ def test_profile_state_equals_the_linear_one():
     np.testing.assert_allclose(a.thin.interface_stress(H).traction, b.thin.interface_stress(H).traction, rtol=1e-8)
 
 
+def test_transverse_shear_eigenstrain_matches_a_section_mesh():
+    # [s_tt, s_nn, s_zz, t_nz, t_tz, t_tn] in MPa at 0.8 plies from the drop, 0.3 of a ply above the bottom of each,
+    # from an independent finite-element model of the section; the thin side in its own, turned axes
+    thick = [[0.7888, 0.9403, -0.0053, 0.0686, 0.0367, 0.8171], [-0.8469, -0.9072, -0.0593, 0.1768, 0.1630, 0.9411],
+             [-0.2729, -0.3016, -0.0462, -0.3069, 0.8815, -0.1080], [0.5723, 1.5739, -0.0330, 0.1501, 0.4302, -1.6442]]
+    thin = [[0.8462, 1.0390, -0.0082, 0.0180, 0.0147, 0.8534], [-0.9100, -0.9804, -0.0978, 0.1246, 0.1514, 0.9979],
+            [-0.0920, -0.2104, -0.0525, -0.1438, 0.7073, -0.0470], [0.6277, 1.4710, -0.0107, 0.0642, 0.2525, -2.4410]]
+    eigen = np.zeros((4, 6))
+    eigen[2, 3:5] = 2e-3, 1e-3
+    lam = Laminate.from_angles(CARD, LAYUP, H)
+    field = PlyDrop(lam, 2, filler=RESIN).solve([0.0] * 3, state=ThroughThicknessProfile.per_ply(eigenstrain=list(eigen)))
+    for side, want in ((field.thick, thick), (field.thin, thin)):
+        got = [side.stress(0.8 * H, (k + 0.3 - 2.0) * H) / 1e6 for k in range(4)]
+        np.testing.assert_allclose(got, want, atol=0.02)
+
+
 def test_bad_input_is_refused():
     lam = Laminate.from_angles(CARD, LAYUP, H)
     with pytest.raises(TypeError, match="Laminate"):

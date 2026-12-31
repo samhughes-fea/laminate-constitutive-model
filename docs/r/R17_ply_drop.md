@@ -44,7 +44,9 @@ w(z) = \int \Big[\varepsilon_z^{\mathrm{free}} - \frac{\boldsymbol C_{zp}}{C_{zz
 \tag{R17.2}
 \end{equation*}
 
-with $p$ the in-plane components. The two sides differ in it.
+with $p$ the in-plane components. The two sides differ in it. An eigenstrain with transverse shear components also moves
+the layers sideways, by $u_t = \int\gamma_{tz}^{\mathrm{free}}\,\mathrm{d}z$ and
+$u_n = \int\gamma_{nz}^{\mathrm{free}}\,\mathrm{d}z$. These enter (R17.3) beside $w$; they matter only next to a filler.
 
 ### 3.2 The joint
 
@@ -149,6 +151,7 @@ The measured errors are in [V13](../v/V13_ply_drop.md); the tests are in `tests/
 | (R17.1) to (R17.3) | an independent section mesh, four loads, with and without a filler | `test_matches_a_section_mesh` |
 | (R17.1) | resultants and strains of each side | `test_far_from_the_drop_each_side_is_classical` |
 | (R17.2) | a filler equal to the ply; a ply-by-ply state | `test_filler_of_the_same_ply_changes_nothing`, `test_profile_state_equals_the_linear_one` |
+| (R17.2), transverse shear | an independent section mesh | `test_transverse_shear_eigenstrain_matches_a_section_mesh` |
 | (R17.3) | the singularity of a 270° corner; the mirror image | `test_corner_has_the_singularity_of_williams`, `test_mirror_image` |
 | (R17.4) | the load each interface passes; refinement | `test_interface_carries_the_load_of_the_dropped_ply`, `test_both_sides_balance_the_plies_below_an_interface`, `test_averages_converge` |
 | (R17.5), (R17.6) | a published solution for a cracked layer; plies dropped on both faces | `test_long_delamination_is_hutchinson_and_suo`, `test_drop_on_both_faces` |
