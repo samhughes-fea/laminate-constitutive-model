@@ -351,7 +351,7 @@ neither says which constants have no source.
 IM7/8552 moduli and strengths are measured values of {cite:t}`camanho2007`. No public source was found for
 $\nu_{23}$ and $S_{23}$ of most cards ([#206](https://github.com/samhughes-fea/laminate-constitutive-model/issues/206)).
 
-**Fix.** The docstring and U4 say which values are published, by whom, and which are assumed (#PRNUM). The
+**Fix.** The docstring and U4 say which values are published, by whom, and which are assumed (#207). The
 defect is in the text, so `test_library_cards_hold_their_published_values`, which holds the three cards and the
 alloy to those sources, also passes before the fix.
 
