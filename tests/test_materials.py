@@ -121,6 +121,8 @@ def test_default_library_contents(library):
         # Tsai and Hahn (1980), as reprinted by Kaw (2006), Table 2.1.
         ("T300/5208", (181.0, 10.3, 0.28, 7.17), (1500.0, 1500.0, 40.0, 246.0, 68.0), (0.02, 22.5)),
         ("E-glass/epoxy", (38.6, 8.27, 0.26, 4.14), (1062.0, 610.0, 31.0, 118.0, 72.0), (8.6, 22.1)),
+        # Balashov, Burduk and Husar (2023), Table 2; no public source was found for the thermal expansion.
+        ("AS4/3501-6", (147.0, 10.3, 0.27, 7.0), (2280.0, 1725.0, 57.0, 228.0, 76.0), (-0.9, 27.0)),
         # Camanho, Maimi and Davila (2007), Tables 1 and 2, rounded; expansion from Stacey et al. (2019), Table 1.
         ("IM7/8552", (171.42, 9.08, 0.32, 5.29), (2326.2, 1200.1, 62.3, 199.8, 92.3), (-0.1, 31.0)),
         # Aluminum Association typical values; the shear strength is the yield stress over sqrt(3).
@@ -133,6 +135,13 @@ def test_library_cards_hold_their_published_values(library, name, moduli, streng
     assert (e.E1 / 1e9, e.E2 / 1e9, e.v12, e.G12 / 1e9) == pytest.approx(moduli, rel=5e-3)
     assert [v / 1e6 for v in (s.Xt, s.Xc, s.Yt, s.Yc, s.S12)] == pytest.approx(strengths, rel=5e-3)
     assert (h.alpha1 * 1e6, h.alpha2 * 1e6) == pytest.approx(alpha, rel=5e-3)
+
+
+def test_as4_card_expands_along_the_fibre_with_moisture(library):
+    # Daniel and Ishai (1994), as quoted by Halawa and Al-Huniti (2019), Table 3.
+    card = library.get("AS4/3501-6")
+    assert (card.hygrothermal.beta1, card.hygrothermal.beta2) == (0.01, 0.2)
+    assert card.density == 1580.0
 
 
 @pytest.mark.parametrize("theta", [0.0, 25.0, 45.0, 90.0, -60.0])
