@@ -115,6 +115,26 @@ def test_default_library_contents(library):
         assert card.hygrothermal is not None
 
 
+@pytest.mark.parametrize(
+    "name, moduli, strengths, alpha",
+    [
+        # Tsai and Hahn (1980), as reprinted by Kaw (2006), Table 2.1.
+        ("T300/5208", (181.0, 10.3, 0.28, 7.17), (1500.0, 1500.0, 40.0, 246.0, 68.0), (0.02, 22.5)),
+        ("E-glass/epoxy", (38.6, 8.27, 0.26, 4.14), (1062.0, 610.0, 31.0, 118.0, 72.0), (8.6, 22.1)),
+        # Camanho, Maimi and Davila (2007), Tables 1 and 2, rounded; expansion from Stacey et al. (2019), Table 1.
+        ("IM7/8552", (171.42, 9.08, 0.32, 5.29), (2326.2, 1200.1, 62.3, 199.8, 92.3), (-0.1, 31.0)),
+        # Aluminum Association typical values; the shear strength is the yield stress over sqrt(3).
+        ("Al-6061-T6", (68.9, 68.9, 0.33, 26.0), (276.0, 276.0, 276.0, 276.0, 276.0 / 3**0.5), (23.6, 23.6)),
+    ],
+)
+def test_library_cards_hold_their_published_values(library, name, moduli, strengths, alpha):
+    card = library.get(name)
+    e, s, h = card.elastic, card.strength, card.hygrothermal
+    assert (e.E1 / 1e9, e.E2 / 1e9, e.v12, e.G12 / 1e9) == pytest.approx(moduli, rel=5e-3)
+    assert [v / 1e6 for v in (s.Xt, s.Xc, s.Yt, s.Yc, s.S12)] == pytest.approx(strengths, rel=5e-3)
+    assert (h.alpha1 * 1e6, h.alpha2 * 1e6) == pytest.approx(alpha, rel=5e-3)
+
+
 @pytest.mark.parametrize("theta", [0.0, 25.0, 45.0, 90.0, -60.0])
 def test_3d_rotations_are_consistent(cfrp, theta):
     T_s, T_e = stress_rotation_3d(theta), strain_rotation_3d(theta)

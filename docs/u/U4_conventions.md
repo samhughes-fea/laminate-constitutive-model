@@ -24,16 +24,34 @@
 
 ## The default material library
 
-`create_default_library()` returns typical handbook values for examples and
+`create_default_library()` returns typical published values for examples and
 verification. Use certified allowables for design.
 
 | Name | Type | E1 (GPa) | E2 (GPa) | G12 (GPa) | Xt / Xc (MPa) | Source |
 |---|---|---|---|---|---|---|
 | `T300/5208` | carbon/epoxy | 181 | 10.3 | 7.17 | 1500 / 1500 | Tsai and Hahn |
-| `AS4/3501-6` | carbon/epoxy | 142 | 10.3 | 7.2 | 2280 / 1725 | Daniel and Ishai |
-| `IM7/8552` | carbon/epoxy | 171.4 | 9.08 | 5.29 | 2326 / 1200 | handbook |
+| `AS4/3501-6` | carbon/epoxy | 142 | 10.3 | 7.2 | 2280 / 1725 | Daniel and Ishai, mixed ([MT-008](../d/D6_bug_log.md#mt-008)) |
+| `IM7/8552` | carbon/epoxy | 171.4 | 9.08 | 5.29 | 2326 / 1200 | Camanho et al. |
 | `E-glass/epoxy` | glass/epoxy | 38.6 | 8.27 | 4.14 | 1062 / 610 | Tsai and Hahn |
-| `Al-6061-T6` | isotropic aluminium | 68.9 | 68.9 | 25.9 | 276 / 276 (yield) | handbook |
+| `Al-6061-T6` | isotropic aluminium | 68.9 | 68.9 | 25.9 | 276 / 276 (yield) | Aluminum Association |
+
+Where the values come from, as far as a public copy or reprint shows:
+
+- **T300/5208 and E-glass/epoxy**: the moduli, ν12, the five in-plane strengths, the
+  expansion coefficients and the densities are those of {cite:t}`tsai1980`, as reprinted by {cite:t}`kaw2006`.
+- **AS4/3501-6**: the card mixes two published sets, and its longitudinal moisture expansion is zero where
+  {cite:t}`daniel1994`, as quoted by {cite:t}`halawa2019`, give 0.01
+  ([MT-008](../d/D6_bug_log.md#mt-008), open).
+- **IM7/8552**: the moduli, ν12 and the five in-plane strengths are the measured values of
+  {cite:t}`camanho2007`, rounded. The thermal expansion (−0.1 and 31 × 10⁻⁶ /K) and the density are those used by
+  {cite:t}`stacey2019`; Camanho et al. measured −5.5 and 25.8 × 10⁻⁶ /K.
+- **Al-6061-T6**: the Aluminum Association's typical values. The shear strength is the yield stress over √3,
+  159 MPa, not a measured one.
+
+No public source was found for these, so treat them as assumed: ν23 of the composite cards, except 0.5 for
+IM7/8552, and with it G23 = E2 / (2 (1 + ν23)); S23 of all four; the thermal expansion of AS4/3501-6; and the
+moisture expansion of IM7/8552. G23 enters the transverse shear stiffness, and S23 the failure criteria that use
+the interlaminar stresses.
 
 ## Defaults
 
