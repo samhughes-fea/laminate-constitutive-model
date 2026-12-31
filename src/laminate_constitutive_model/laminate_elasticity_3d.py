@@ -9,10 +9,11 @@ the displacement field
 
 satisfies the edge conditions exactly, and the 3D equilibrium equations reduce to a
 first-order system X' = A_k X for X = [U, V, W, Tx, Ty, Z] where Tx, Ty and Z are the
-amplitudes of tau_xz, tau_yz and sigma_z. The transfer matrix exp(A_k h_k) carries the
-state across each ply (split into sub-layers for conditioning); the six face
-conditions tau_xz = tau_yz = 0 on both faces, sigma_z = 0 at the bottom and
-sigma_z = q0 at the top fix the three unknown bottom displacements.
+amplitudes of tau_xz, tau_yz and sigma_z. The transfer matrix exp(A_k t) carries the
+state across each sub-layer of thickness t. The matrix R that gives the tractions
+[Tx, Ty, Z] from the displacements [U, V, W] is zero on the free bottom face and is
+carried up with the transfer matrices; on the top face tau_xz = tau_yz = 0 and
+sigma_z = q0 give the displacements, which are then carried back down.
 
 This is the reference solution used to rank the plate theories: no kinematic
 assumption is made through the thickness, so sigma_z, interlaminar shear and the
@@ -103,8 +104,9 @@ class PaganoPlate:
     m, n : int, default 1
         Half-wave numbers of the load along x and y.
     sublayers : int, default 8
-        Sub-layers per ply for the transfer matrices; more improves conditioning for
-        thick plies.
+        Least number of sub-layers per ply for the transfer matrices. A ply that is thick
+        against the wavelength of the load gets more, so that the solution stays exact
+        to round-off.
 
     Raises
     ------
@@ -146,7 +148,8 @@ class PaganoPlate:
         self.p, self.q = m * np.pi / a, n * np.pi / b
         self.sublayers = int(sublayers)
         self._C = [rotate_stiffness_3d(ply.material.elastic.stiffness_matrix(), ply.angle) for ply in laminate.plies]
-        self._bottom = self._solve_bottom_state()
+        self._layers = self._segments()
+        self._states = self._solve_states()
 
     # Voigt order of the stiffness: [11, 22, 33, 23, 13, 12]
     def _system(self, k: int) -> np.ndarray:
@@ -175,18 +178,43 @@ class PaganoPlate:
     def _segments(self) -> List[Tuple[float, float, int]]:
         out = []
         for k, (z_b, z_t) in enumerate(self.laminate.ply_bounds()):
-            edges = np.linspace(z_b, z_t, self.sublayers + 1)
+            # growth of the state across the ply, exp(rate t): at most e^2 in one sub-layer
+            rate = float(np.max(np.abs(np.linalg.eigvals(self._scaled_system(k)).real)))
+            count = max(self.sublayers, int(np.ceil(rate * (z_t - z_b) / 2.0)))
+            edges = np.linspace(z_b, z_t, count + 1)
             out += [(float(z0), float(z1), k) for z0, z1 in zip(edges[:-1], edges[1:])]
         return out
 
-    def _solve_bottom_state(self) -> np.ndarray:
-        # propagate the three unit bottom displacement states (tractions zero at the bottom)
-        P = np.eye(6)
-        for z0, z1, k in self._segments():
-            P = _expm(self._system(k) * (z1 - z0)) @ P
-        M = P[3:, :3]  # top tractions from bottom displacements
-        U0 = np.linalg.solve(M, np.array([0.0, 0.0, self.q0]))
-        return np.concatenate([U0, np.zeros(3)])
+    @property
+    def _traction_scale(self) -> float:
+        """Stress per unit displacement that brings the two halves of the state to one size [Pa/m]."""
+        return max(float(np.abs(C).max()) for C in self._C) * float(np.hypot(self.p, self.q))
+
+    def _scaled_system(self, k: int) -> np.ndarray:
+        """The system matrix for the state with its tractions divided by ``_traction_scale``."""
+        d = np.repeat([1.0, self._traction_scale], 3)
+        return self._system(k) * d[None, :] / d[:, None]
+
+    def _solve_states(self) -> List[np.ndarray]:
+        """The scaled state at the bottom of each sub-layer (R10.9).
+
+        Chaining the transfer matrices instead loses the solution once the state grows by
+        more than about 1e8 through the thickness.
+        """
+        R = np.zeros((3, 3))  # tractions = R displacements; zero on the free bottom face
+        up = []
+        for z0, z1, k in self._layers:
+            P = _expm(self._scaled_system(k) * (z1 - z0))
+            F = P[:3, :3] + P[:3, 3:] @ R
+            up.append((F, R))
+            R = np.linalg.solve(F.T, (P[3:, :3] + P[3:, 3:] @ R).T).T
+            R = 0.5 * (R + R.T)
+        u = np.linalg.solve(R, np.array([0.0, 0.0, self.q0 / self._traction_scale]))
+        states = []
+        for F, R in reversed(up):
+            u = np.linalg.solve(F, u)
+            states.append(np.concatenate([u, R @ u]))
+        return states[::-1]
 
     def state_at(self, z: float) -> Tuple[np.ndarray, int]:
         """State vector at a height in the laminate.
@@ -205,12 +233,11 @@ class PaganoPlate:
             Index of the ply containing ``z``; a height on an interface belongs to the
             lower ply.
         """
-        X = self._bottom.copy()
-        for z0, z1, k in self._segments():
-            if z <= z1 + 1e-15:
-                return _expm(self._system(k) * (z - z0)) @ X, k
-            X = _expm(self._system(k) * (z1 - z0)) @ X
-        return X, self.laminate.n_plies - 1
+        i = next((i for i, (_, z1, _) in enumerate(self._layers) if z <= z1 + 1e-15), len(self._layers) - 1)
+        z0, z1, k = self._layers[i]
+        X = _expm(self._scaled_system(k) * (min(z, z1 + 1e-15) - z0)) @ self._states[i]
+        X[3:] *= self._traction_scale
+        return X, k
 
     def profile(self, points_per_ply: int = 21) -> PaganoProfile:
         """Stresses and displacements sampled through the thickness.
@@ -273,14 +300,14 @@ class PaganoPlate:
         h = lam.thickness
         S = self.a / h
         E2 = _transverse_modulus(lam.plies[0].material.elastic)
-        prof = self.profile(41)
+        prof = self.profile(2)
         top = -1
-        mid = int(np.argmin(np.abs(prof.z - lam.mid_plane)))
+        mid, _ = self.state_at(lam.mid_plane)
         return {
             "w": 100.0 * E2 * h**3 * self.centre_deflection() / (self.q0 * self.a**4),
             "sigma_x_top": prof.sigma_x[top] / (self.q0 * S * S),
             "sigma_x_bottom": prof.sigma_x[0] / (self.q0 * S * S),
             "sigma_y_top": prof.sigma_y[top] / (self.q0 * S * S),
-            "tau_xz_mid": prof.tau_xz[mid] / (self.q0 * S),
-            "tau_yz_mid": prof.tau_yz[mid] / (self.q0 * S),
+            "tau_xz_mid": float(mid[3]) / (self.q0 * S),
+            "tau_yz_mid": float(mid[4]) / (self.q0 * S),
         }
