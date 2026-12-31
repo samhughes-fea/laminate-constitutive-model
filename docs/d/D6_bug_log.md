@@ -15,7 +15,7 @@ is not a bug.
 | [LM-004](#lm-004) | laminate | `Laminate.is_symmetric`: the thickness tolerance is absolute, not relative | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
 | [LM-005](#lm-005) | laminate | U7: one limitation inserted in the middle of another | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
 | [LM-006](#lm-006) | laminate | `coupled_delamination_onset`: unlike interfaces are charged the toughness of one common mode ratio | Fixed | [#190](https://github.com/samhughes-fea/laminate-constitutive-model/issues/190) |
-| [LM-007](#lm-007) | laminate | `PlyDrop` with a filler ignores the transverse shear of an eigenstrain | Open | [#191](https://github.com/samhughes-fea/laminate-constitutive-model/issues/191) |
+| [LM-007](#lm-007) | laminate | `PlyDrop` with a filler ignores the transverse shear of an eigenstrain | Fixed | [#191](https://github.com/samhughes-fea/laminate-constitutive-model/issues/191) |
 | [LM-008](#lm-008) | laminate | Accuracy of the coupled onset and of the stress inside a ply overstated | Fixed | [#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192) |
 | [LM-009](#lm-009) | laminate | `CircularHole.edge_field`: the sign of τ23 and τ13 is that of the opposite position, unstated | Fixed | [#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192) |
 | [LM-010](#lm-010) | laminate | `PaganoPlate`: wrong results when the load wavelength is short against the thickness | Fixed | [#195](https://github.com/samhughes-fea/laminate-constitutive-model/issues/195) |
@@ -146,7 +146,7 @@ mirror-image pair of a symmetric laminate, are not affected ([#190](https://gith
 
 ### LM-007
 
-**Status:** Open, found 2026-12-31 in the same review. Affects 0.14.0, the first version with
+**Status:** Fixed, found 2026-12-31 in the same review. Affects 0.14.0, the first version with
 this class.
 
 **Symptom.** `PlyDrop` with a `filler` gives no stress for an eigenstrain that has only
@@ -156,6 +156,9 @@ transverse shear components (23 and 13).
 leaves that out. For 0.2 % and 0.1 % in one ply of a [45/−45/30/−60] laminate an independent
 section mesh gives up to 2.4 MPa at 0.8 plies from the drop. Temperature, moisture and drops
 without a filler are not affected ([#191](https://github.com/samhughes-fea/laminate-constitutive-model/issues/191)).
+
+**Fix.** The free transverse shear strain moves the nodes of each side sideways in the joint (R17 Section 3.1).
+Verified by `test_transverse_shear_eigenstrain_matches_a_section_mesh`, which fails before the fix (#210).
 
 ### LM-008
 

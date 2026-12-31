@@ -25,6 +25,7 @@ from .laminate_edge_delamination import (
 from .laminate_free_edge import _PLANE, FreeEdge, FreeEdgeField, _classical_stress, _free_edge_strain, _three
 from .laminate_hygrothermal import HygrothermalEngine, ThroughThicknessState
 from .laminate_materials import MaterialCard
+from .laminate_materials_3d import strain_rotation_3d
 from .laminate_mechanics import Laminate, Ply
 
 #: [N_n, N_tn, M_n] among the resultants [N, M] in front axes
@@ -51,12 +52,13 @@ def _interface_stiffness(g: FreeEdge) -> np.ndarray:
 
 
 def _rise(g: FreeEdge, stack: Laminate, first: int, far: _FarStress, state: Optional[ThroughThicknessState],
-          engine: HygrothermalEngine) -> np.ndarray:
-    """u_z at the nodes of ``g`` from its classical state, zero at its bottom [m] (R17.2).
+          engine: HygrothermalEngine, angle: float) -> np.ndarray:
+    """[u_t, u_n, u_z] at the nodes of ``g`` from the through-thickness strains of its classical state, zero
+    at its bottom, in front axes at ``angle``: shape (nodes, 3) [m] (R17.2).
 
     Ply k of ``g`` is ply ``first + k`` of ``stack``, where the state is defined.
     """
-    u, z = np.zeros(2 * len(g._nodes) - 1), g._nodes * g._h
+    u, z = np.zeros((2 * len(g._nodes) - 1, 3)), g._nodes * g._h
     plane = list(_PLANE)
     for i in range(len(g._nodes) - 1):
         k, half = i // g._per_ply, 0.5 * (z[i + 1] - z[i])
@@ -64,18 +66,20 @@ def _rise(g: FreeEdge, stack: Laminate, first: int, far: _FarStress, state: Opti
         # eps_z = -C_3p eps_p / C_33 where sigma_z is zero, with eps_p from the classical stress
         reduced = C[np.ix_(plane, plane)] - np.outer(C[plane, 2], C[2, plane]) / C[2, 2]
         row = -np.linalg.solve(reduced, C[2, plane]) / (C[2, 2] * g._scale)
-        expansion = np.zeros(1)
+        expansion = np.zeros((1, 3))
         if state is not None:
             T, M, E = (np.atleast_1d(v) for v in state.ply_polynomials(stack, first + k))
             props = engine.properties_of(ply)
-            expansion = np.zeros(max(len(T), len(M), len(np.atleast_2d(E))))
-            expansion[:len(T)] += T * props.alpha_vector()[2]
-            expansion[:len(M)] += M * props.beta_vector()[2]
-            expansion[:len(np.atleast_2d(E))] += np.atleast_2d(E)[:, 2]
+            E = np.atleast_2d(E)
+            expansion = np.zeros((max(len(T), len(M), len(E)), 3))
+            expansion[:len(T), 2] += T * props.alpha_vector()[2]
+            expansion[:len(M), 2] += M * props.beta_vector()[2]
+            # free gamma_tz, gamma_nz and eps_z; a ply's expansion has no transverse shear, an eigenstrain may
+            expansion[:len(E)] += np.linalg.solve(strain_rotation_3d(ply.angle - angle), E.T)[[4, 3, 2]].T
         bottom, top = stack.z_interfaces[first + k:first + k + 2]
         low, mid, high = (
-            float(row @ far(k, y)) + float(np.polynomial.polynomial.polyval((2.0 * y - bottom - top) / (top - bottom),
-                                                                            expansion))
+            np.array([0.0, 0.0, float(row @ far(k, y))])
+            + np.polynomial.polynomial.polyval((2.0 * y - bottom - top) / (top - bottom), expansion)
             for y in (z[i], z[i] + half, z[i + 1]))
         u[2 * i + 1] = u[2 * i] + half * (5.0 * low + 8.0 * mid - high) / 12.0
         u[2 * i + 2] = u[2 * i] + half * (low + 4.0 * mid + high) / 3.0
@@ -241,10 +245,10 @@ class PlyDrop:
         unit = B._scale * B._h / A._scale
         forces = -A._h * A._face_load(far)[0]
         forces[self._dofs] += unit * B._face_load(past)[0]
-        rise = _rise(B, self._stack, first, past, active, engine)
+        rise = _rise(B, self._stack, first, past, active, engine, A._angle)
         nodes = slice(self._dofs.start // 3, self._dofs.stop // 3)
-        rise -= _rise(A, A._laminate, 0, far, active, engine)[nodes]
-        rhs = np.concatenate([np.kron(rise, [0.0, 0.0, 1.0]), forces])
+        rise -= _rise(A, A._laminate, 0, far, active, engine, A._angle)[nodes]
+        rhs = np.concatenate([rise.ravel(), forces])
         x = np.linalg.solve(self._r, self._q.conj().T @ rhs)
         size = max(np.abs(rhs).max(), A._h * np.abs(e[:3]).max())
         if np.abs(self._system @ x - rhs).max() > _RESIDUAL * size:

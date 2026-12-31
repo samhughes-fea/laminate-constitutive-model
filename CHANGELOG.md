@@ -26,6 +26,7 @@ All notable changes to this project are listed here. The format follows
 - `ElasticProperties3D.from_ply_constants` and R1 say where the fallback `v23 = 0` starts and how large the 3D stiffness is just before it (D6 MT-006), and `ply_axes_3d` states its tolerance on the length of the directions (D6 MT-007). D6 logs an open fault: `laminate_at_temperature` keeps the first temperature on a second evaluation when the table's name is not its key (MT-005). No result changes (#202, #203).
 - U4 and `create_default_library` say where each value of the default material library comes from and which have no known source (D6 MT-009). D6 logs an open fault: the AS4/3501-6 card mixes two published sets of values and has no longitudinal moisture expansion (MT-008). No result changes (#205, #206, #207).
 - `coupled_delamination_onset` charges each of several unlike interfaces the toughness at its own mode ratio, not at the ratio of their summed energy. The onset load it gave was up to 12 % too high in the laminates tried, which is unsafe. One interface, and the mirror-image pair of a symmetric laminate, give the same result as before (R15 Section 3.2, D6 LM-006) (#190, #194).
+- `PlyDrop` with a filler counts the transverse shear components (23 and 13) of an eigenstrain; it ignored them. Temperature and moisture states, eigenstrains without those components and drops without a filler give the same result as before (R17 Section 3.1, D6 LM-007) (#191, #210).
 
 ## [0.14.0] - 2026-12-26
 
