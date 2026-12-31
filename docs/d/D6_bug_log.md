@@ -18,8 +18,8 @@ is not a bug.
 | [LM-007](#lm-007) | laminate | `PlyDrop` with a filler ignores the transverse shear of an eigenstrain | Open | [#191](https://github.com/samhughes-fea/laminate-constitutive-model/issues/191) |
 | [LM-008](#lm-008) | laminate | Accuracy of the coupled onset and of the stress inside a ply overstated | Fixed | [#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192) |
 | [LM-009](#lm-009) | laminate | `CircularHole.edge_field`: the sign of τ23 and τ13 is that of the opposite position, unstated | Fixed | [#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192) |
-| [LM-010](#lm-010) | laminate | `PaganoPlate`: wrong results when the load wavelength is short against the thickness | Open | [#195](https://github.com/samhughes-fea/laminate-constitutive-model/issues/195) |
-| [LM-011](#lm-011) | laminate | `PaganoPlate.nondimensional`: mid-plane shear stresses taken beside the mid-plane | Open | [#196](https://github.com/samhughes-fea/laminate-constitutive-model/issues/196) |
+| [LM-010](#lm-010) | laminate | `PaganoPlate`: wrong results when the load wavelength is short against the thickness | Fixed | [#195](https://github.com/samhughes-fea/laminate-constitutive-model/issues/195) |
+| [LM-011](#lm-011) | laminate | `PaganoPlate.nondimensional`: mid-plane shear stresses taken beside the mid-plane | Fixed | [#196](https://github.com/samhughes-fea/laminate-constitutive-model/issues/196) |
 | [MT-001](#mt-001) | materials | `ElasticProperties3D`: rounding decides whether a Poisson's ratio of exactly 0.5 is refused | Fixed | [#172](https://github.com/samhughes-fea/laminate-constitutive-model/issues/172) |
 | [MT-002](#mt-002) | materials | `AnisotropicProperties3D.from_compliance`: a singular compliance fails in three different ways | Fixed | [#173](https://github.com/samhughes-fea/laminate-constitutive-model/issues/173) |
 | [MT-003](#mt-003) | materials | `DampingProperties`: the plane-stress loss stiffness can be indefinite, unrefused | Open | [#197](https://github.com/samhughes-fea/laminate-constitutive-model/issues/197) |
@@ -184,7 +184,7 @@ stresses in edge axes agree, and no onset check depends on the sign ([#192](http
 
 ### LM-010
 
-**Status:** Open, found 2026-12-31 in a review of the layup derivatives, damping and plate
+**Status:** Fixed, found 2026-12-31 in a review of the layup derivatives, damping and plate
 solutions. Affects every version to 0.14.0.
 
 **Symptom.** `PaganoPlate` gives wrong displacements and stresses, without a warning, for a thick
@@ -196,9 +196,14 @@ values are meaningless; at 0.2 the constructor raises `LinAlgError`. The transfe
 whole thickness are multiplied together, and their growth multiplies the round-off
 ([#195](https://github.com/samhughes-fea/laminate-constitutive-model/issues/195)). V6, V7 and the examples stay at $a/h \ge 2$.
 
+**Fix.** The traction-to-displacement matrix is carried up through the sub-layers instead of
+the product (R10.8), and plies are split as finely as the growth needs. Results at $a/(mh) \ge 1$ move
+by round-off only. Verified by `test_short_load_wavelength_meets_the_face_tractions`, which
+fails before the fix (#200).
+
 ### LM-011
 
-**Status:** Open, found 2026-12-31 in the same review. Affects every version to 0.14.0.
+**Status:** Fixed, found 2026-12-31 in the same review. Affects every version to 0.14.0.
 
 **Symptom.** `PaganoPlate.nondimensional` gives `tau_xz_mid` and `tau_yz_mid` at the nearest of 41
 points per ply, which for some stacks of unequal plies is not on the mid-plane.
@@ -206,6 +211,9 @@ points per ply, which for some stacks of unequal plies is not on the mid-plane.
 **Evidence.** For [0/90] with plies of 0.3 and 0.7 mm at $a/h = 10$, $\tau_{xz}$ is 0.6 % high and
 $\tau_{yz}$ 1.8 % low against `state_at(mid_plane)`. Stacks of equal plies are not affected
 ([#196](https://github.com/samhughes-fea/laminate-constitutive-model/issues/196)).
+
+**Fix.** Both values are evaluated on the mid-plane. Verified by
+`test_nondimensional_shear_is_taken_on_the_mid_plane`, which fails before the fix (#200).
 
 ## Materials (MT)
 
