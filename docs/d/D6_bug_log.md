@@ -14,7 +14,7 @@ is not a bug.
 | [LM-003](#lm-003) | laminate | A laminate without a name keeps the label of its first stack | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
 | [LM-004](#lm-004) | laminate | `Laminate.is_symmetric`: the thickness tolerance is absolute, not relative | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
 | [LM-005](#lm-005) | laminate | U7: one limitation inserted in the middle of another | Fixed | [#186](https://github.com/samhughes-fea/laminate-constitutive-model/issues/186) |
-| [LM-006](#lm-006) | laminate | `coupled_delamination_onset`: unlike interfaces are charged the toughness of one common mode ratio | Open | [#190](https://github.com/samhughes-fea/laminate-constitutive-model/issues/190) |
+| [LM-006](#lm-006) | laminate | `coupled_delamination_onset`: unlike interfaces are charged the toughness of one common mode ratio | Fixed | [#190](https://github.com/samhughes-fea/laminate-constitutive-model/issues/190) |
 | [LM-007](#lm-007) | laminate | `PlyDrop` with a filler ignores the transverse shear of an eigenstrain | Open | [#191](https://github.com/samhughes-fea/laminate-constitutive-model/issues/191) |
 | [LM-008](#lm-008) | laminate | Accuracy of the coupled onset and of the stress inside a ply overstated | Fixed | [#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192) |
 | [LM-009](#lm-009) | laminate | `CircularHole.edge_field`: the sign of τ23 and τ13 is that of the opposite position, unstated | Fixed | [#192](https://github.com/samhughes-fea/laminate-constitutive-model/issues/192) |
@@ -32,7 +32,7 @@ is not a bug.
 | [FC-001](#fc-001) | failure | `HashinCriterion`: `strength_ratio` is inf under transverse compression below Yc | Fixed | [#87](https://github.com/samhughes-fea/laminate-constitutive-model/issues/87) |
 | [FC-002](#fc-002) | failure | `ply_exposure_gradients`: Puck gradient differs from a central difference under transverse compression | Not a defect | [#83](https://github.com/samhughes-fea/laminate-constitutive-model/issues/83) |
 | [FC-003](#fc-003) | failure | `first_ply_failure`: with Hashin and a residual stress, the first failure can be stepped over | Fixed | [#183](https://github.com/samhughes-fea/laminate-constitutive-model/issues/183) |
-| [FC-004](#fc-004) | failure | The two Hashin forms divide τ13 by different shear strengths | Open | [#184](https://github.com/samhughes-fea/laminate-constitutive-model/issues/184) |
+| [FC-004](#fc-004) | failure | The two Hashin forms divide τ13 by different shear strengths | Fixed | [#184](https://github.com/samhughes-fea/laminate-constitutive-model/issues/184) |
 | [FC-005](#fc-005) | failure | `TsaiWuCriterion("hoffman")`: wrong strength ratio when the surface is open | Fixed | [#185](https://github.com/samhughes-fea/laminate-constitutive-model/issues/185) |
 | [EX-001](#ex-001) | examples | Example 08's committed figure changes on every run | Fixed | [#103](https://github.com/samhughes-fea/laminate-constitutive-model/issues/103) |
 | [EX-002](#ex-002) | examples | The shared plot style is never applied to the example figures | Fixed | [#138](https://github.com/samhughes-fea/laminate-constitutive-model/issues/138) |
@@ -129,7 +129,7 @@ covers it.
 
 ### LM-006
 
-**Status:** Open, found 2026-12-31 in a review of the free-edge family. Affects 0.14.0, the
+**Status:** Fixed, found 2026-12-31 in a review of the free-edge family. Affects 0.14.0, the
 first version with this function.
 
 **Symptom.** `coupled_delamination_onset` with two or more unlike interfaces can return a load
@@ -140,6 +140,9 @@ not at its own. For [45/−45/0/90] in 0.125 mm carbon/epoxy plies, $G_{\mathrm{
 $G_{\mathrm{II}c} = 500$ J/m², interfaces 0 and 2 get a factor of 45.5; with the mode ratio of
 each it is 40.7. Four laminates were 2 to 12 % too high. One interface alone, and the
 mirror-image pair of a symmetric laminate, are not affected ([#190](https://github.com/samhughes-fea/laminate-constitutive-model/issues/190)).
+
+**Fix.** Each interface is charged the toughness at its own mode ratio (R15 Section 3.2). Verified by
+`test_unlike_interfaces_pay_their_own_toughness`, which fails before the fix (#194).
 
 ### LM-007
 
@@ -434,7 +437,7 @@ before the fix (#188).
 
 ### FC-004
 
-**Status:** Open, found 2026-12-31 in the same review. Affects at least 0.9.0 to 0.14.0.
+**Status:** Fixed, found 2026-12-31 in the same review. Affects at least 0.9.0 to 0.14.0.
 
 **Symptom.** For $S_{13} \ne S_{12}$ and $\tau_{13} \ne 0$ the array functions
 (`hashin_exposure`, `ply_exposures` and their gradients) and `HashinCriterion("3d")` differ.
@@ -442,8 +445,13 @@ before the fix (#188).
 **Evidence.** The array functions divide $\tau_{13}$ by $S_{13}$; the class and (R9.9)
 divide it by $S_{12}$. With $S_{12} = 70$ and $S_{13} = \tau_{13} = 90$ MPa the exposures
 are 1.000 and 1.286. Plane stress, and materials with the default $S_{13} = S_{12}$, are not
-affected. Which strength to use is the maintainer's decision
+affected
 ([#184](https://github.com/samhughes-fea/laminate-constitutive-model/issues/184)).
+
+**Fix.** The maintainer chose $S_{13}$ for $\tau_{13}$ everywhere (2026-12-31): the class
+and (R9.9) now use it, and the array functions are unchanged. Verified by
+`test_both_hashin_forms_divide_each_shear_stress_by_its_own_strength`, which fails before
+the fix (#189).
 
 ### FC-005
 
