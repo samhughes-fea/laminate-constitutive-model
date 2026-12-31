@@ -124,29 +124,36 @@ Across a ply (or a sub-layer) of thickness $\Delta z$, (R10.6) integrates exactl
 
 The plies are perfectly bonded, so the displacements and the tractions on planes
 $z = \text{const}$, which are all six entries of $\mathbf{X}$, are continuous at
-interfaces. Chaining (R10.7) from the bottom face to the top gives
+interfaces. Split $\mathbf{X}$ into the displacements $\mathbf{u} = [U, V, W]^\mathsf{T}$
+and the tractions $\mathbf{t} = [T_x, T_y, Z]^\mathsf{T}$, and write the transfer matrix of
+sub-layer $i$, from height $z_i$ to $z_{i+1}$, in 3 x 3 blocks $\mathbf{P}_{uu}$,
+$\mathbf{P}_{ut}$, $\mathbf{P}_{tu}$ and $\mathbf{P}_{tt}$. At every height the tractions are
+$\mathbf{t}_i = \mathbf{R}_i\mathbf{u}_i$, where $\mathbf{R}_i$ is the stiffness of the part
+of the plate below. The bottom face is free of traction, so $\mathbf{R}_0 = \mathbf{0}$, and
+(R10.7) gives
 
 \begin{equation*}
-\mathbf{X}(z_N) = \mathbf{P}_t\,\mathbf{X}(z_0),\qquad
-\mathbf{P}_t = \prod_{\text{layers, top to bottom}}\exp\left(\mathbf{A}_k\,\Delta z\right).
+\mathbf{u}_{i+1} = \mathbf{F}_i\mathbf{u}_i,\qquad
+\mathbf{F}_i = \mathbf{P}_{uu} + \mathbf{P}_{ut}\mathbf{R}_i,\qquad
+\mathbf{R}_{i+1} = \left(\mathbf{P}_{tu} + \mathbf{P}_{tt}\mathbf{R}_i\right)\mathbf{F}_i^{-1}.
 \tag{R10.8}
 \end{equation*}
 
-The bottom face is traction-free, so $\mathbf{X}(z_0) = [U_0, V_0, W_0, 0, 0, 0]$ with
-three unknowns. The top face has $T_x = T_y = 0$ and $Z = q_0$, which are the last
-three rows of (R10.8):
+The top face has $T_x = T_y = 0$ and $Z = q_0$, so its displacements follow from a 3 x 3
+system, and those below from (R10.8) on the way down:
 
 \begin{equation*}
-\mathbf{P}_{t,\mathrm{lower\,left}}
-\begin{bmatrix}U_0\\ V_0\\ W_0\end{bmatrix}
-= \begin{bmatrix}0\\ 0\\ q_0\end{bmatrix},
+\mathbf{R}_N\,\mathbf{u}_N = \begin{bmatrix}0\\ 0\\ q_0\end{bmatrix},\qquad
+\mathbf{u}_i = \mathbf{F}_i^{-1}\mathbf{u}_{i+1},\qquad
+\mathbf{t}_i = \mathbf{R}_i\mathbf{u}_i .
 \tag{R10.9}
 \end{equation*}
 
-a 3 x 3 linear system, where $\mathbf{P}_{t,\mathrm{lower\,left}}$ is rows 4 to 6 and
-columns 1 to 3 of $\mathbf{P}_t$. Solving it fixes $\mathbf{X}(z_0)$, and (R10.7)
-then gives $\mathbf{X}$ at any height, and (R10.3) every stress. No approximation
-has been made: the solution is exact to round-off.
+(R10.7) then gives $\mathbf{X}$ at any height from the state at the bottom of its sub-layer,
+and (R10.3) every stress. No approximation has been made: the solution is exact to
+round-off. Multiplying the transfer matrices of the whole plate together gives the same
+equations, but the state grows exponentially with $z$, and for a load wavelength shorter
+than the thickness the product loses every digit.
 
 ### 3.5 Normalised results
 
@@ -234,12 +241,13 @@ $N_{x,x} + N_{xy,y} = 0$, makes both vanish again at the top face.
 
 1. Reject any ply not at $0°$ or $90°$.
 2. Rotate each ply's 3D stiffness to laminate axes by (R1.14).
-3. Split each ply into `sublayers` equal layers (default 8). The exponential of
-   $\mathbf{A}_k\Delta z$ grows like $e^{p\,\Delta z}$, and thinner layers keep the
-   chained product (R10.8) well conditioned for thick plates.
+3. Split each ply into `sublayers` equal layers (default 8), or more where a state would
+   grow by more than $e^2$ across one, from the largest real part of the eigenvalues of
+   $\mathbf{A}_k$. The tractions are divided by one stiffness, so that both halves of
+   $\mathbf{X}$ have the same size.
 4. Compute the exponentials with SciPy when it is installed, else by scaling and
-   squaring with a Padé approximant; chain them, solve (R10.9), and store
-   $\mathbf{X}(z_0)$.
+   squaring with a Taylor series; carry $\mathbf{R}$ up by (R10.8), solve (R10.9), and
+   store the state at the bottom of each sub-layer.
 5. On request, propagate to any height by (R10.7) and evaluate (R10.3).
 
 ## 5. Implementation
@@ -261,8 +269,8 @@ $N_{x,x} + N_{xy,y} = 0$, makes both vanish again at the top face.
    loads need a Fourier series of such solutions, which the package does not sum.
 2. **Normalisation.** $\bar w$ uses $E_2$ of the first ply; compare with published
    tables only for laminates of one material.
-3. **Conditioning.** Very thick plates (small $S$) or high half-wave numbers need more
-   sub-layers; the solution is exact only to the round-off of the chained product.
+3. **Round-off.** The solution is exact to round-off for any wavelength; about 14 digits agree
+   with 900-digit arithmetic at $a/h = 1000$ and 13 at $a/h = 0.2$.
 
 ## 7. Verification
 
