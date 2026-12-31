@@ -95,7 +95,7 @@ Every error is raised when an object is built or a function is called, never lat
 |---|---|---|
 | `ValueError` | `ElasticProperties3D` | a modulus is not positive and finite, a Poisson ratio is not finite, or the compliance matrix is not positive definite (an isotropic Poisson ratio of 0.5 included) |
 | `ValueError` | `AnisotropicProperties3D` | the stiffness is not 6 × 6, finite, symmetric and positive definite |
-| `ValueError` | `DampingProperties` | a loss factor is negative or not finite; `from_vector` without six values; loss factors that give an indefinite loss stiffness (raised by `loss_stiffness`) |
+| `ValueError` | `DampingProperties` | a loss factor is negative or not finite; `from_vector` without six values; loss factors that give an indefinite loss stiffness (raised by `loss_stiffness`, `loss_reduced_stiffness` and `loss_transverse_shear_stiffness`) |
 | `ValueError` | `StrengthProperties3D` | a strength is not positive and finite |
 | `ValueError` | `MaterialCard` | the name is empty or the density is negative |
 | `DuplicateMaterialError` (a `ValueError`) | `MaterialLibrary.register` | the name is taken and `overwrite` is False |
