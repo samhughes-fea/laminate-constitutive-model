@@ -160,10 +160,15 @@ class ElasticProperties3D:
         A wall laminate (CLT plus first-order transverse shear) uses ``E1``, ``E2``,
         ``v12``, ``G12``, ``G13`` and ``G23`` only. The out-of-plane constants it does not
         use are those of a transversely isotropic ply, ``E3 = E2``, ``v13 = v12`` and
-        ``v23 = E2 / (2 G23) - 1``. Where these are not admissible (a ``G23`` well below
-        ``E2 / 4`` gives ``v23`` near or above 1) ``v23 = 0`` is used instead, and then
-        ``v13 = 0`` as well. Unlike
+        ``v23 = E2 / (2 G23) - 1``. Where these are not admissible (``v23`` at or above
+        ``1 - 2 v12^2 E2 / E1``, which is a ``G23`` just above ``E2 / 4`` or lower)
+        ``v23 = 0`` is used instead, and then ``v13 = 0`` as well. Unlike
         :meth:`transversely_isotropic`, ``G13`` may differ from ``G12``.
+
+        Just before that limit the 3D stiffness is very large in the 2-3 plane: for
+        ``E2 / G23 = 3.9`` ``C33`` can be 100 times ``E2`` (R1 Section 3.8). ``Q`` and the
+        transverse shear stiffness are not affected. For an analysis with the full 6 x 6,
+        give a measured ``v23`` to :class:`ElasticProperties3D` itself.
 
         Parameters
         ----------
@@ -773,7 +778,9 @@ def ply_axes_3d(theta_deg: float, direction_1: ArrayLike, direction_2: ArrayLike
     theta_deg : float
         Ply angle from ``d1`` toward ``d2`` [deg].
     direction_1, direction_2 : array_like, shape (3,)
-        Orthonormal in-plane directions, in the target axes.
+        Orthonormal in-plane directions, in the target axes. Their product may
+        differ from zero by 1e-12. A length may differ from 1 by 5e-6 and is not corrected,
+        which changes a stiffness turned with the result by up to 4e-5 of its value.
 
     Returns
     -------

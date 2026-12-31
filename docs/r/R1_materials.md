@@ -324,7 +324,11 @@ E_3 = E_2,\quad \nu_{13} = \nu_{12},\quad \nu_{23} = \frac{E_2}{2G_{23}} - 1.
 \tag{R1.22}
 \end{equation*}
 
-Where (R1.4) fails for these, $\nu_{23} = 0$ is taken, and then $\nu_{13} = 0$. None
+Where (R1.4) fails for these, that is for $\nu_{23} \ge 1 - 2\nu_{12}^2E_2/E_1$ or a
+$G_{23}$ from just above $E_2/4$ down, $\nu_{23} = 0$ is taken, and then $\nu_{13} = 0$. As
+$\nu_{23}$ rises to that limit, $C_{22}$, $C_{33}$ and $C_{23}$ grow without bound: with
+$E_1 = 40$, $E_2 = 10$ GPa and $\nu_{12} = 0.3$, $C_{33}$ is 13 GPa at $G_{23} = 3.57$ GPa and
+95 GPa at 2.63 GPa. An analysis with the full $6 \times 6$ needs a measured $\nu_{23}$ there. None
 of (R1.17) and (R1.18) depends on $E_3$, $\nu_{13}$ or $\nu_{23}$, so the wall's
 $\mathbf{Q}$ and transverse shear stiffness are the given ones whichever is taken.
 
@@ -419,6 +423,10 @@ $\mathbf{C}'' = \eta\,\mathbf{C}$. Otherwise $\mathbf{C}'$ differs from $\mathbf
 at second order in the loss factors, and $\mathbf{C}''$ is first order in them. For an
 orthotropic law the shear terms are uncoupled, so $C''_{44} = \eta_{23}G_{23}$, and so
 on, exactly.
+
+For a law that is isotropic in the 2-3 plane, $\mathbf{C}''$ is isotropic there only when
+$\eta_{22} = \eta_{33} = \eta_{23}$: isotropy needs $S^*_{44} = 2(S^*_{22} - S^*_{23})$, and
+(R1.26) gives $S^*_{23}$ the loss factor of $E_2$.
 
 The plane-stress loss stiffnesses follow from the blocks of $\mathbf{S}^*$ as (R1.23)
 and (R1.24) follow from those of $\mathbf{S}$:

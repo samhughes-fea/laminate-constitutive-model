@@ -44,8 +44,9 @@
   90°) under a sinusoidal load.
 - **Temperature dependence** is linear interpolation between tabulated cards, with
   no extrapolation by default.
-- **Material library.** The default cards are handbook values for examples and
-  verification, not design allowables.
+- **Material library.** The default cards are typical published values for examples and
+  verification, not design allowables, and some of their constants have no known source
+  ([U4](U4_conventions.md)).
 - **`apply_operating_temperature`** is deprecated: it expects shell-fem's mesh and
   load case, and shell-fem now has its own. Use `laminate_at_temperature` here.
 
