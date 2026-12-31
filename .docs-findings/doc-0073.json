@@ -1,0 +1,35 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0073",
+  "module": "src/laminate_constitutive_model/laminate_edge_onset.py",
+  "domain": "documentation",
+  "subclass": "boundary_leak",
+  "detected_by": "detector:layout@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "hierarchy_conformance() where leak",
+      "result": [
+        {
+          "from": "laminate_constitutive_model.laminate_edge_onset",
+          "to": "laminate_constitutive_model.laminate_free_edge",
+          "distance": 0,
+          "up": 0,
+          "down": 0,
+          "leak": true,
+          "symbol": "laminate_constitutive_model.laminate_free_edge._distance"
+        }
+      ],
+      "extractor": "python-deps@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_edge_onset.py, max_tokens=8000)",
+    "bundle_hash": "sha256:ac494a1f577d2802f1d153388ff836fb6005169ac526a646aef825e6f082ee6b",
+    "tokens": 2245,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "code_fix",
+  "status": "open",
+  "severity": "medium"
+}

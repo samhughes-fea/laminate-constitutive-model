@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0.0",
+  "finding_id": "doc-0011",
+  "module": "src/laminate_constitutive_model/laminate_free_edge.py",
+  "domain": "documentation",
+  "subclass": "doc_stale",
+  "detected_by": "detector:coverage@0.5.0",
+  "evidence": {
+    "graph_evidence": {
+      "query": "unmapped()",
+      "result": {
+        "undocumented": [
+          "laminate_constitutive_model.laminate_free_edge.EdgeDelamination",
+          "laminate_constitutive_model.laminate_free_edge.EdgeDelamination.critical_interface",
+          "laminate_constitutive_model.laminate_free_edge.FreeEdge.decay_length",
+          "laminate_constitutive_model.laminate_free_edge.FreeEdge.edge_angle",
+          "laminate_constitutive_model.laminate_free_edge.FreeEdge.laminate",
+          "laminate_constitutive_model.laminate_free_edge.FreeEdge.solve",
+          "laminate_constitutive_model.laminate_free_edge.FreeEdgeField.edge",
+          "laminate_constitutive_model.laminate_free_edge.FreeEdgeField.edge_resultants",
+          "laminate_constitutive_model.laminate_free_edge.FreeEdgeField.interface_stress",
+          "laminate_constitutive_model.laminate_free_edge.FreeEdgeField.strain",
+          "laminate_constitutive_model.laminate_free_edge.InterfaceStress"
+        ],
+        "coverage": 0.353,
+        "threshold": 1
+      },
+      "extractor": "python-symbols@0.1.0",
+      "authoritative": true
+    }
+  },
+  "context_acquired": {
+    "query": "graphify(scope=src/laminate_constitutive_model/laminate_free_edge.py, max_tokens=8000)",
+    "bundle_hash": "sha256:1b7b6e5e00b73494009b8c108438ee22036fbf9d37c97b1ce69e26cfad6d1dd5",
+    "tokens": 7941,
+    "summary_source": "name_only"
+  },
+  "proposed_resolution": "doc_fix",
+  "status": "open",
+  "severity": "low"
+}
