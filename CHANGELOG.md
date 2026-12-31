@@ -20,6 +20,7 @@ All notable changes to this project are listed here. The format follows
 - R9 and `TsaiWuCriterion` state that `"hoffman"` can give an open failure surface when Zt and Zc differ from Yt and Yc, and that the strength ratio is then conservative. No result changes (D6 FC-005) (#185, #187).
 - `first_ply_failure` with Hashin and a hygrothermal state no longer steps over the first failure when a ply's fibre stress changes sign along the load path. It returned a load factor that was too high, by up to 1.5 times in the cases found. Every other load factor is unchanged (R9 Section 3.10, D6 FC-003) (#183, #188).
 - R15 and R13 state the measured accuracy of the coupled onset load (the step between trial lengths adds up to 0.8 %, or 1.3 % for very thin plies, not 0.4 %) and of a point stress inside a ply (D6 LM-008), and `CircularHole.edge_field` says which sign t23 and t13 have in ply axes (D6 LM-009). D6 logs two open faults in `coupled_delamination_onset` with unlike interfaces (LM-006) and `PlyDrop` with a filler (LM-007). No result changes (#192, #193).
+- `DampingProperties.transversely_isotropic` and R1 say that the loss stiffness is isotropic in the 2-3 plane only when G23 has the loss factor of E2 (D6 MT-004). D6 logs three open faults: `PaganoPlate` for a load wavelength shorter than the thickness (LM-010) and at the mid-plane of some unequal plies (LM-011), and an indefinite plane-stress loss stiffness that is not refused (MT-003). No result changes (#198, #199).
 
 ## [0.14.0] - 2026-12-26
 
