@@ -482,7 +482,7 @@ class HashinCriterion(FailureCriterion):
     def _modes_3d(self, s, st) -> Dict[str, float]:
         s1, s2, s3, t23, t13, t12 = s
         modes = {}
-        long_shear = (t12**2 + t13**2) / st.S12**2
+        long_shear = (t12 / st.S12) ** 2 + (t13 / st.S13) ** 2
         if s1 >= 0.0:
             modes[FailureMode.FIBER_TENSION.value] = (s1 / st.Xt) ** 2 + long_shear
         else:
