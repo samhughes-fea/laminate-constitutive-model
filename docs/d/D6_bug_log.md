@@ -272,7 +272,7 @@ $10^{-4}$ or more it is positive definite ([#197](https://github.com/samhughes-f
 
 **Fix.** Both methods raise the `ValueError` of `loss_stiffness` for an indefinite result. Every
 other value is unchanged. Verified by `test_indefinite_plane_stress_loss_is_refused`, which fails
-before the fix (#PRNUM).
+before the fix (#209).
 
 ### MT-004
 
